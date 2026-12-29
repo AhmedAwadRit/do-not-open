@@ -131,7 +131,7 @@ lock('upperbody', 'Upper Body Strength',
   'The wheel does not turn when it is locked. Insist.', { cam: 'fall', fx: 'thud' });
 lock('wrongkey', 'Wrong Key',
   'The little drawer key goes in beautifully and then stops being a key. Half of it is in the lock for ever. The Company is delighted: nobody can open the door now. They give you a certificate and seal up the lift.',
-  'A small key in a large keyhole.', { fx: 'snap', cam: 'step', fade: '#c9a24b' });
+  'A small key in a large keyhole.', { fx: 'snap', cam: 'turn', fade: '#c9a24b' });
 lock('spareKey', 'Under the Mat',
   'Of course it was. It opens on a hallway: coats, a bowl of keys, a light left on. It smells of toast. "You\'re late," someone calls from the kitchen, not crossly. You wipe your feet. It is, after all, what the mat is for.',
   'Where does anyone keep the spare?', { door: 'hallway' });
@@ -168,7 +168,7 @@ button('showingoff', 'Showing Off',
   'Stop the countdown. But make it look good.', { fx: 'confetti', cam: 'turn' });
 button('paused', 'Paused Indefinitely',
   'You cut the power and the number stops. It\'s been stopped ever since. They\'ve built a small museum round it. Schoolchildren come. Nobody is allowed near the fuse box, and there is a guard on that now, too.',
-  'A countdown needs electricity.', { fx: 'blackout', cam: 'step', fade: '#0b0d0c' });
+  'A countdown needs electricity.', { fx: 'click', cam: 'museum' });
 button('notmyproblem', 'Somebody Else\'s Problem',
   'You press it, and then you get in the lift. The doors close on the number 31. Up in the lobby you hold the door for the new starter coming the other way. "Anything I should know?" they ask. "It\'s all in the handbook," you say.',
   'Start the countdown. Go home.', { cam: 'lift', fx: 'alarm' });
@@ -183,7 +183,7 @@ button('itwasthecat', 'It Was the Cat',
   'You lift the cover. Someone else can do the pressing.', { door: 'lab' });
 button('inorder', 'In Order',
   'One to seven. Each plays a note and the notes make a scale. On the seventh there is a pause where the eighth should be, and the whole building leans in. Behind the door, someone can\'t bear it any longer and sings it.',
-  'Seven small white buttons, numbered. You know how to count.', { door: 'light', fx: 'notes' });
+  'Seven small white buttons, numbered. You know how to count.', { door: 'choir', fx: 'notes' });
 button('backwards', 'Backwards',
   'Seven to one. The scale goes down and so does the room: past the foundations, past the other basements, past a pink room where a guard is pressing buttons in order. You wave. The floor keeps going.',
   'Seven small white buttons, numbered. You know how to count down.', { cam: 'descend', fade: '#0b0d0c' });
@@ -192,7 +192,7 @@ button('gold', 'All of Them',
   'All seven, in any old order. Then see what the pedestal has for you.', { fx: 'confetti', cam: 'pedestal', fade: '#c9a24b' });
 button('overkill', 'Overkill',
   'You press the red button with an axe. It is pressed. It is, by some distance, the most pressed a button has ever been. The countdown display reads OW and then, after a moment\'s thought, 0.',
-  'Combine two things behind glass.', { fx: 'smash', cam: 'step', fade: '#c1121f' });
+  'Combine two things behind glass.', { fx: 'smash', cam: 'pedestal', fade: '#c1121f' });
 button('followwire', 'Follow the Wire',
   'With the side panel off you can see that the button has one wire. It goes down through the floor and up through the wall and into the back of a small brass bell on the other side of the door. Someone is woken by it every time. They\'d like it if you stopped.',
   'The pedestal has four screws and nothing to hide.', { fx: 'bell', cam: 'pedestal' });
@@ -214,7 +214,7 @@ phone('longdistance', 'Long Distance',
   'The door has an extension. Someone wrote it where the ordinary light won\'t show it.', { cam: 'doorstare', fade: '#2e4a43' });
 phone('foryou', 'It\'s For You',
   'The line should be engaged. It rings. You answer, sounding older. "Oh, it\'s *this* call," you say. "Right. Don\'t open it. No, wait. Which one are you? What colour are the walls?" You tell yourself. There\'s a long silence. "Oh, no," you say.',
-  'Ring the phone you are ringing from. The number is on the label.', { cam: 'step', fade: '#e9a0ad' });
+  'Ring the phone you are ringing from. The number is on the label.', { fx: 'blue', cam: 'spin', fade: '#8fb4ea' });
 phone('mother', 'Call Your Mother',
   'She picks up on the first ring. It is the middle of the night and she wants to know if you\'ve eaten. You talk about the garden. You don\'t mention the door. "Well, whatever it is," she says, "you don\'t have to be the one who sits there." You had not thought of that.',
   'You brought one personal thing to work. Turn it over.', { cam: 'sit', fade: '#e8b25a' });
@@ -276,10 +276,10 @@ slot('handshake', 'Handshake',
   'It is a letterbox. You have arms.', { cam: 'letterbox', fade: '#2e4a43' });
 slot('theirturn', 'Their Turn',
   'You post them the key. There\'s a long, long silence. Then, from the other side, in a lock you\'ve never seen, a key turns. You\'ve never wondered what they had been told about *you*.',
-  'If you can\'t decide whether to use the key, let someone else.', { door: 'light', slow: true });
+  'If you can\'t decide whether to use the key, let someone else.', { door: 'bluefear', slow: true });
 slot('accepted', 'Accepted With Immediate Effect',
   'You sign the form and post it through the only slot in the room. It comes back stamped. You\'re free to go, it says, and lists the ways: there is only one, and it isn\'t the lift.',
-  'Resign. In writing. To whom, exactly?', { door: 'light', enter: true });
+  'Resign. In writing. To whom, exactly?', { door: 'outside', enter: true });
 slot('policy', 'Company Policy',
   'They read the whole handbook in the time it takes you to sit down. Then the notes begin. *Rule 2: what red button? Rule 6: what rug?* By four they\'ve formed a union. By six you\'re both on strike.',
   'They have never been told the rules. Lend them your copy.', { cam: 'letterbox', fade: '#e8b25a' });
@@ -306,7 +306,7 @@ slot('knockknock', 'Knock Knock',
   'The intercom has a sense of humour. Start the oldest joke there is.', { door: 'comedy' });
 slot('please', 'The Magic Word',
   'You say please, and please, and please. Something heavy turns over. "Do you know," says the door, opening, "in sixty years, not one of you asked." There\'s nothing much inside. It was never about what was inside.',
-  'Has anyone tried being polite? More than twice?', { door: 'light' });
+  'Has anyone tried being polite? More than twice?', { door: 'nook' });
 slot('staring', 'Staring Contest',
   'The dark in the peephole turns out to be a pupil. You don\'t look away. It doesn\'t look away. Your eyes stream. At last there is a huge wet click, and the whole door blinks. You win. You\'re not told what.',
   'Look through the peephole. Do not be the first to stop.', { fx: 'eye', cam: 'peep' });
@@ -355,7 +355,7 @@ damage('freshcoat', 'Fresh Coat',
   'The walls have been painted a great many times. See what heat does.', { fx: 'melt', cam: 'spin', fade: '#e9a0ad' });
 damage('coldstorage', 'Cold Storage',
   'Steel shrinks. At five degrees there\'s a gap round the door you could slide a letter through, and at four there\'s a gap you could slide a guard through. Inside it\'s twenty-two degrees and somebody has put a blanket out.',
-  'Metal shrinks when it\'s unhappy.', { fx: 'frost', door: 'light' });
+  'Metal shrinks when it\'s unhappy.', { fx: 'frost', door: 'cosy' });
 damage('stuffy', 'Stuffy',
   'With the fan off the air gets thick and sweet. You sit down for a second. You have the best idea anyone has ever had about the door and you say it out loud so you won\'t forget. The tape of the room, when they play it, is eleven minutes of you snoring and one voice taking notes.',
   'You hardly notice the ventilation. Try not having any.', { cam: 'sleep', fade: '#2b2430' });
@@ -413,7 +413,7 @@ room('lunchbreak', 'Lunch Break',
   'You\'re entitled to a break. Take all of it.', { cam: 'doorstare', fx: 'thud' });
 room('fifthcup', 'Fifth Cup',
   'After the fifth tea you can hear colours and the clock has stopped being polite. You\'re vibrating at roughly the same speed as the door. It would be silly not to walk through it. You\'re out the other side before you remember to be solid.',
-  'Kettle. Mug. Repeat until something gives.', { fx: 'shake', door: 'light', enter: true });
+  'Kettle. Mug. Repeat until something gives.', { fx: 'shake', door: 'colours', enter: true });
 room('hideseek', 'Hide and Seek',
   'After an hour someone on the speaker says "...ninety-nine, a hundred." After two, you hear them looking. After three, you hear them give up. It\'s cosy in here. There are eleven other guards in here. Nobody has ever been found.',
   'The locker is roomy. Stay in it.', { fx: 'locker', fade: '#0b0d0c' });
@@ -425,7 +425,7 @@ room('onitsedge', 'On Its Edge',
   'Can\'t decide? You have change.', { fx: 'coin', cam: 'step', fade: '#c9a24b' });
 room('everyrule', 'Every Single Rule',
   'You talked to it, fed it and knocked. You moved the rug and spun in the chair. You rang someone. And then, with the other nine lying in pieces around you, you did number one. The handbook\'s last page, which had always been stuck, comes unstuck: WELL DONE. IT WAS A CHECKLIST.',
-  'Read the rules in the handbook. Break two to ten. Save the first for last.', { door: 'light', fx: 'confetti' });
+  'Read the rules in the handbook. Break two to ten. Save the first for last.', { door: 'checklist', fx: 'confetti' });
 
 /* ------------------------------------------------------------------ */
 const outside = drawer('Outside the Room', 'Things done by the person holding the mouse.');
@@ -435,7 +435,7 @@ outside('instincts', 'Good Instincts',
   'It says so right there on the title screen.', { title: true });
 outside('statue', 'Statue',
   'You haven\'t moved in two minutes. Dust is interested in you. In the morning they hang a coat on you, and by spring there\'s a small brass sign at your feet: GUARD, c. 2026. PLEASE DO NOT TOUCH.',
-  'Go and make a cup of tea. A real one. Don\'t pause.', { cam: 'step', fade: '#c9c4b4' });
+  'Go and make a cup of tea. A real one. Don\'t pause.', { cam: 'statue' });
 outside('lookedaway', 'You Looked Away',
   'You went to another window. It\'s all right. Everyone does. But you had one job, and it was to watch it, and the door is open now, and there are wet footprints going past your chair, toward the glass, toward the side you\'re on.',
   'This only works if you are guarding. Go and look at something else for a bit.', { door: 'dark', fx: 'footprints' });
@@ -447,7 +447,7 @@ outside('cheater', 'Up Up Down Down',
   'An old code. Ten inputs. Your thumbs know it.', { door: 'devgrid' });
 outside('coat', 'Didn\'t Even Take Your Coat Off',
   'The lift hadn\'t closed behind you. Control was still saying "welcome". The door is open, the job is over, and your predecessor\'s chair is still warm. A new record, by some margin. The record was also yours.',
-  'You know the codes by heart now. How fast are your hands?', { door: 'light' });
+  'You know the codes by heart now. How fast are your hands?', { door: 'record' });
 outside('habit', 'Creature of Habit',
   'That is three times running that you\'ve ended it the same way. The door has begun to leave it out for you, like a favourite cup. "The usual?" it says.',
   'Find an ending you like. Really commit to it.', { cam: 'doorstare', fade: '#e9a0ad' });

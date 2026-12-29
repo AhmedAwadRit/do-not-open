@@ -139,7 +139,7 @@ export function createGfx(el) {
   const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.28, 0.7, 0.92); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.17, 0.6, 0.96); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass(Grade); composer.addPass(grade);
   const G = { renderer, scene, camera, composer, bloom, grade: grade.uniforms, quality: 1, THREE };

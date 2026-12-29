@@ -3,12 +3,13 @@ import { THREE, C, M, mat, own, box, cyl, ball, plane, rot, group, at, print, ty
 import { buildChamber } from './chamber.js';
 import { person, guard } from './people.js';
 import { itemModel } from './items.js';
+import { DRESS } from './props.js';
 
 const io = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2), out = (k) => 1 - Math.pow(1 - k, 3), inn = (k) => k * k * k, lin = (k) => k;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export function createStage(G, R, P, ui, audio, uv) {
-  const S = { active: false }; let jobs = [], ticks = [], props = [], token = 0, shake = 0, chamber = null, base = null, hold = null;
+  const S = { active: false }; let jobs = [], ticks = [], props = [], undo = null, token = 0, shake = 0, chamber = null, base = null, hold = null;
   const cam = G.camera, gr = G.grade;
   const tween = (dur, fn, e = io) => { const my = token; return new Promise((res) => jobs.push({ t: 0, dur, fn: (k) => fn(e(k)), res, my })); };
   const wait = (d) => tween(d, () => {}, lin);
@@ -22,6 +23,8 @@ export function createStage(G, R, P, ui, audio, uv) {
   const sfx = (n, a) => audio.play(n, a);
   const dim = (to, d = 0.5) => { const a = R.dim ?? 1; return tween(d, (k) => (R.dim = a + (to - a) * k), lin); };
   const visitor = (o, stop = 1.9, x = 0) => { R.liftForce = 1; prop(o); o.position.set(x, 0, 4.7); o.rotation.y = Math.PI; sfx('ding'); return tween(1.7, (k) => { o.position.z = 4.7 - (4.7 - stop) * k; o.position.y = Math.abs(Math.sin(k * 14)) * 0.025; }); };
+  const after = (d, f) => wait(d).then(f);
+  const carry = (o, p, r, s = 1) => { const h = prop(group(o), G.scene); o.scale.setScalar(s); o.rotation.set(...r); const off = V(...p); tick((dt, t) => { h.position.copy(base.p).add(off.clone().applyQuaternion(base.q)); h.quaternion.copy(base.q); h.position.y += Math.sin(t * 2) * 0.002; }); };
   const particles = (n, make, area, fall, spin = 3) => { const ps = Array.from({ length: n }, () => { const o = make(); o.position.set(range(-area, area), range(3.4, 7), range(-3.4, 3)); o.userData.r = [rnd() * spin, rnd() * spin, rnd() * spin]; o.userData.v = range(0.7, 1.3) * fall; o.castShadow = false; return prop(o); }); tick((dt, t) => ps.forEach((o, i) => { if (o.position.y > 0.02) { o.position.y -= o.userData.v * dt; o.position.x += Math.sin(t * 2 + i) * dt * 0.25; o.rotation.x += o.userData.r[0] * dt; o.rotation.y += o.userData.r[1] * dt; } else { o.rotation.set(-Math.PI / 2, 0, o.rotation.z); } })); };
 
   /* ---------------------------------------------------------------- behind the door */
@@ -42,7 +45,7 @@ export function createStage(G, R, P, ui, audio, uv) {
     if (sc.slow) { await wait(1.6); }
     if (id === 'delegation') { R.hideInsp = true; const i = prop(person({ coat: '#3a3f55', hat: true })); i.position.set(0.3, 0, -1.4); i.rotation.y = Math.PI; await wait(1.2); await tween(2, (k) => { i.position.z = -1.4 - k * 5; i.position.y = Math.abs(Math.sin(k * 16)) * 0.03; }); await swing(0, 1.6); sfx('clunk'); return; }
     await wait(sc.slow ? 1 : 1.1);
-    const go = move(V(0, 1.55, sc.enter ? -2.6 : -2.15), V(0, kind === 'stars' ? 2 : 1.35, -7.5), sc.enter ? 2 : 2.6, { e: out });
+    const go = move(V(0, 1.55, sc.enter ? -2.9 : -2.75), V(0, kind === 'stars' ? 2 : 1.35, -7.5), sc.enter ? 2 : 2.6, { e: out });
     if (kind === 'flicker') { for (const k of ['water', 'hell', 'party', 'cats', 'bedroom', 'mouth', 'stars', 'light']) { await wait(0.36); load(k); R.lights.chamber.intensity = R.lights.chamber.userData.max; sfx('channel'); } }
     await Promise.all([sw, go]);
     if (sc.enter) { if (chamber.bright) wash('#fff6e4', 0.94, 2.2); await move(V(0, 1.5, -4.9), V(0, 1.4, -8.6), 2.4, { e: io }); }
@@ -52,14 +55,16 @@ export function createStage(G, R, P, ui, audio, uv) {
 
   /* ---------------------------------------------------------------- camera moves */
   const CAM = {
-    async lift() { R.liftForce = 1; R.hideRelief = false; const f = base.p.z < 0 ? 1.5 : 1.1; await move(V(0, 1.6, 2.5), V(0, 1.5, 5), f); await move(V(0.25, 1.6, 4.85), V(0.2, 1.5, 6), 1.1); await move(V(0.25, 1.6, 4.9), V(0, 1.42, -4), 1.1); R.liftForce = 0; sfx('ding'); await wait(1.1); const fl = ['B-18', 'B-15', 'B-11', 'B-6', 'B-2', 'G']; sfx('rumble'); shake = 0.12; tick((dt, t) => { base.p.y = 1.6 + Math.sin(t * 30) * 0.002; }); for (const x of fl) { R.liftText = x; await wait(0.14); } },
+    async lift() { R.liftForce = 1; R.hideRelief = false; const f = base.p.z < 0 ? 1.5 : 1.1; await move(V(0, 1.6, 2.5), V(0, 1.5, 5), f); await move(V(0.25, 1.6, 4.85), V(0.2, 1.5, 6), 1.1); await move(V(0.25, 1.6, 4.9), V(0, 1.42, -4), 1.1); await wait(DRESS[S.id] ? 1.4 : 0); R.liftForce = 0; sfx('ding'); await wait(1.1); const fl = ['B-18', 'B-15', 'B-11', 'B-6', 'B-2', 'G']; sfx('rumble'); shake = 0.12; tick((dt, t) => { base.p.y = 1.6 + Math.sin(t * 30) * 0.002; }); for (const x of fl) { R.liftText = x; await wait(0.14); } },
     async sit() { await move(V(2.62, 1.16, 0.12), V(0, 1.35, -4), 1.5); move(V(2.5, 1.18, 0.05), V(0, 1.4, -4), 8, { e: lin }); await wait(2); },
     async fall() { shake = 0.8; await move(V(base.p.x, 0.16, base.p.z + 0.3), V(base.p.x + 0.5, 0.5, base.p.z - 3), 0.55, { roll: 1.35, e: inn }); sfx('knock'); shake = 0.6; await wait(1.8); },
     async step() { const d = V(0, 0, -1).applyQuaternion(base.q); await move(base.p.clone().addScaledVector(d, -0.45).setY(Math.max(1.2, base.p.y)), base.p.clone().addScaledVector(d, 2), 2.6, { e: out }); await wait(0.6); },
-    async pedestal() { await move(V(-1.5, 1.5, -1.3), V(-1.97, 0.93, -2.18), 1.2); await wait(1.7); },
+    async pedestal() { await move(V(-1.62, 1.48, -1.42), V(-1.95, 0.99, -2.2), 1.2); await wait(1.9); },
+    async museum() { await move(V(-0.9, 1.75, 0.3), V(-1.95, 0.75, -2.0), 1.6); await wait(2.4); },
+    async statue() { await wash('#c9c4b4', 1, 0.8); base.p.set(-0.75, 1.5, -1.75); base.q.copy(q(base.p, V(0, 1.12, 0.3))); await wash('#c9c4b4', 0, 1.2); await move(V(0.85, 1.35, -1.5), V(0, 1.1, 0.3), 3.6); },
     async turn() { await move(V(-0.1, 1.6, -0.4), V(0, 1.45, 4), 1.2); await wait(2.4); },
     async descend() { await move(V(0, 1.6, 1.4), V(0, 1.2, -4), 1); sfx('rumble'); let n = 0; tick((dt) => { n += dt; shake = 0.3; R.dim = Math.max(0, Math.sin(n * (3 + n * 1.6)) > 0 ? 1 : 0.06); base.p.y = 1.6 - Math.min(0.5, n * 0.1); }); await wait(3.4); },
-    async doorstare() { await move(V(0, 1.6, -1.3), V(0, 1.42, -4), 1.5); move(V(0, 1.58, -2), V(0, 1.42, -4), 7, { e: lin }); await wait(2.4); },
+    async doorstare() { if (['lunchbreak', 'duet', 'habit'].includes(S.id)) { await move(V(0, 1.4, -0.9), V(0, 0.55, -3.9), 1.5); move(V(0, 1.2, -1.35), V(0, 0.4, -3.6), 7, { e: lin }); return void (await wait(2.6)); } await move(V(0, 1.6, -1.3), V(0, 1.42, -4), 1.5); move(V(0, 1.58, -2), V(0, 1.42, -4), 7, { e: lin }); await wait(2.4); },
     async fadeaway() { move(V(3.9, 2.85, -3.4), V(0, 0.4, 0.8), 4.5); tween(4, (k) => (gr.mono.value = k * 0.6)); const g = prop(guard('#23352f')); g.position.set(P.pos.x, 0, P.pos.z); g.lookAt(4, 0, -3.5); g.userData.arms[1].rotation.x = -2.8; g.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; } }); tick((dt, t) => { g.userData.arms[1].rotation.z = Math.sin(t * 6) * 0.35; const a = Math.max(0, 1 - S.t / 4.4); g.traverse((o) => { if (o.material) o.material.opacity = a; }); }); await wait(4.4); },
     async cctv() { await move(V(3.62, 1.72, -0.78), V(4.3, 1.7, -0.78), 1.3); R.cctvNoise = 1; const g = R.ghost; g.visible = true; g.position.set(4.0, 1.05, -3.3); await wait(2.8); },
     async spin() { await move(V(0, 1.62, 0.2), V(0, 1.55, -4), 1); const q0 = base.q.clone(); tween(9, (k) => base.q.copy(q0).premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), k * Math.PI * 2)), lin); await wait(3.2); },
@@ -67,14 +72,14 @@ export function createStage(G, R, P, ui, audio, uv) {
     async letterbox() { R.flap = 0.5; await move(V(0, 0.92, -3.25), V(0, 0.79, -4), 1.4); R.flap = 1; sfx('flap'); await wait(2); },
     async peep() { base.p.set(0, 1.62, -3.6); await wait(0.2); ui.eye(1); await wait(1.8); ui.eye(2); sfx('splash'); shake = 0.7; R.doorShake = 1; await wait(1.4); },
     async flap() { await move(V(0, 0.42, -3.0), V(0, 0.2, -4), 1.4); R.catFlap = 2; sfx('flap'); await wait(1.8); },
-    async hollow() { await move(V(-3.1, 1.35, -2.5), V(-3.2, 1.05, -4), 1); await wait(0.5); await move(V(-3.2, 1.1, -3.9), V(-3.2, 1.05, -5), 1.6, { e: inn }); await wash('#2a1a10', 1, 0.3); R.root.visible = false; const back = prop(new THREE.Group(), G.scene); const soil = mat('#4a3426', { rough: 1 }); back.add(plane(16, 16, soil, 0, -0.01, 0), box(2.7, 2.95, 0.3, '#1a2f29', 0, 1.47, 0), box(0.02, 2.6, 0.32, mat('#ffe9b0', { glow: '#ffdf9a', emissiveIntensity: 3 }), 1.12, 1.35, 0.01), box(2.2, 0.03, 0.34, mat('#ffe9b0', { glow: '#ffdf9a', emissiveIntensity: 3 }), 0, 0.02, 0.02)); back.children[0].rotation.x = -Math.PI / 2; for (let i = 0; i < 40; i++) { const r = cyl(0.01, 0.03, range(0.5, 2), '#6b4a30', range(-5, 5), 3.4, range(-5, 3), 6); r.rotation.set(range(-0.4, 0.4), 0, range(-0.4, 0.4)); back.add(r); } const l = new THREE.HemisphereLight('#ffe2b8', '#2a1a10', 0.7); back.add(l); G.scene.background.set('#1a100a'); base.p.set(3.4, 1.5, 3.6); base.q.copy(q(base.p, V(0, 1.2, 0))); G.scene.environmentIntensity = 0.1; await wash('#2a1a10', 0, 0.8); let a = 0.75; tick((dt) => { a += dt * 0.16; base.p.set(Math.sin(a) * 4.6, 1.5, Math.cos(a) * 4.6); base.q.copy(q(base.p, V(0, 1.2, 0))); }); await wait(2.6); },
+    async hollow() { await move(V(-3.1, 1.35, -2.5), V(-3.2, 1.05, -4), 1); await wait(0.5); await move(V(-3.2, 1.1, -3.9), V(-3.2, 1.05, -5), 1.6, { e: inn }); await wash('#2a1a10', 1, 0.3); R.root.visible = false; const back = prop(new THREE.Group(), G.scene); const soil = mat('#4a3426', { rough: 1 }); back.add(plane(16, 16, soil, 0, -0.01, 0), box(2.7, 2.95, 0.3, '#1a2f29', 0, 1.47, 0), box(0.02, 2.6, 0.32, mat('#ffe9b0', { glow: '#ffdf9a', emissiveIntensity: 3 }), 1.12, 1.35, 0.01), box(2.2, 0.03, 0.34, mat('#ffe9b0', { glow: '#ffdf9a', emissiveIntensity: 3 }), 0, 0.02, 0.02)); back.children[0].rotation.x = -Math.PI / 2; for (let i = 0; i < 40; i++) { const r = cyl(0.01, 0.03, range(0.5, 2), '#6b4a30', range(-5, 5), 3.4, range(-5, 3), 6); r.rotation.set(range(-0.4, 0.4), 0, range(-0.4, 0.4)); back.add(r); } const l = new THREE.HemisphereLight('#ffe2b8', '#8a5a3a', 2.2); back.add(l); G.scene.background.set('#3a2417'); base.p.set(3.4, 1.5, 3.6); base.q.copy(q(base.p, V(0, 1.2, 0))); G.scene.environmentIntensity = 0.1; const gl = new THREE.PointLight('#ffdf9a', 9, 0, 1.5); gl.position.set(1.3, 1.3, 0.9); prop(gl, G.scene); await wash('#2a1a10', 0, 0.8); let a = 0.75; tick((dt) => { a += dt * 0.16; base.p.set(Math.sin(a) * 4.6, 1.5, Math.cos(a) * 4.6); base.q.copy(q(base.p, V(0, 1.2, 0))); }); await wait(2.6); },
     async float() { tween(5, (k) => (R.flood = 0.55 + k * 1.75)); R.fishLoose = true; const f = itemModel('duck'); f.scale.setScalar(2); const g = prop(R.fish.clone()); g.visible = true; g.scale.setScalar(2.4); tick((dt, t) => { base.p.y = Math.max(base.p.y, R.waterY + 0.22) + Math.sin(t * 1.4) * 0.002; const a = S.t * 0.55; g.position.set(Math.sin(a) * 2.2, R.waterY - 0.16 + Math.sin(t * 2) * 0.03, -1.4 + Math.cos(a) * 1.3); g.rotation.y = a + Math.PI; }); await move(V(0, 2.4, 1.6), V(0, 1.9, -4), 5, { e: lin }); },
     async sleep() { await move(V(2.62, 1.1, 0.12), V(0.2, 1.0, -4), 1.4); for (const [a, d] of [[0.7, 0.8], [0.2, 0.5], [0.85, 0.9], [0.45, 0.5], [1, 1.2]]) await tween(d, (k) => ui.lids(a * k + (ui._lid || 0) * (1 - k))).then(() => (ui._lid = a)); R.doorAngle = 0.5; load('light'); R.lights.chamber.intensity = 20; await wait(0.7); await tween(1.4, (k) => { ui.lids(1 - k * 0.6); R.doorAngle = 0.5 * (1 - k); R.lights.chamber.intensity = 20 * (1 - k); }); sfx('clunk'); },
     async window() { await move(V(-2.7, 1.65, -2.4), V(-4.5, 1.7, -2.4), 1); await wait(0.5); await move(V(-3.75, 1.7, -2.4), V(-5, 1.72, -2.4), 2.4); },
     async camera() { await move(V(3.9, 2.85, -3.35), V(0.4, 0.6, 1.4), 1.6); await wait(2); },
-    async ascend() { await move(V(-3.1, 1.3, -1.7), V(-4, 2.6, -2.4), 1.2); move(V(-3.7, 3.05, -2.1), V(-3.9, 6, -2.3), 3.2, { e: io }); await wait(2.6); },
+    async ascend() { await move(V(-2.35, 1.35, -1.35), V(-3.8, 1.5, -2.4), 1.3); await move(V(-2.7, 2.3, -1.6), V(-3.75, 3.3, -2.35), 1.7); await move(V(-3.35, 2.95, -2.1), V(-3.7, 5, -2.35), 1.3); },
     async tank() { await move(V(-3.35, 1.16, 1.2), V(-4.2, 1.06, 1.2), 1.3); await wait(2.4); },
-    async hatch() { await move(V(-0.3, 1.65, 1.75), V(-0.35, 0, 0.75), 1.2); await wait(2.4); },
+    async hatch() { await move(V(0.9, 2.1, 2.9), V(-0.35, 0.4, 0.6), 1.2); await wait(2.4); },
     async mirror() { await move(V(-3.45, 1.55, 3.15), V(-3.45, 1.55, 4), 1.2); await wait(2.6); },
     async vend() { await move(V(-2.3, 1.55, 1.7), V(-4.5, 1.2, 2.72), 1.1); await wait(2.4); },
     async vent() { await move(V(-3.7, 0.42, -0.7), V(-4.6, 0.42, -0.7), 1.2); await wash('#050505', 1, 0.7); await wait(0.6); R.root.visible = false; const c = buildChamber('blueempty'); const g = guard('#2d3f78'); g.position.set(0, 0, -3.4); g.rotation.y = Math.PI; c.o.add(g); prop(c.o, G.scene); const l = new THREE.PointLight('#e8f0ff', 26, 0, 1.4); l.position.set(0, 2.7, -7); prop(l, G.scene); base.p.set(2.2, 2.75, -5.2); base.q.copy(q(base.p, V(0, 0.9, -8.2))); G.scene.environmentIntensity = 0.3; ui.grille(true); await wash('#050505', 0, 1); tick(() => { if (S.t > 5) g.userData.head.rotation.x = -0.25; }); await wait(2.4); },
@@ -100,6 +105,7 @@ export function createStage(G, R, P, ui, audio, uv) {
     eye() { ui.peep(true); }, hole() { sfx('axewall'); shake = 0.6; const h = prop(mesh(new THREE.CircleGeometry(0.42, 9), new THREE.MeshBasicMaterial({ color: '#120a06' }), -3.2, 1.05, -3.975)); h.scale.y = 1.35; R.puff(-3.2, 1, -3.7); },
     flood() { }, off() { tween(1.1, (k) => (gr.off.value = Math.min(1, k)), lin); sfx('clockstop'); }, darkguards() { for (let i = 0; i < 26; i++) { const g = guard(['#5a6a88', '#66788f', '#4d5c78'][i % 3]); const a = (i / 26) * Math.PI * 2, r = i % 2 ? 2.4 : 3.4; g.position.set(Math.sin(a) * r * 1.1, 0, Math.cos(a) * r); if (Math.abs(g.position.x) > 4.2 || g.position.z < -3.6 || g.position.z > 3.7) continue; g.lookAt(1.08, 0, 4); prop(g); } light(0, '#8fa6e8', 0, 0, 2.9, 0); tween(3, (k) => (R.lights.fx[0].intensity = k * 3.4)); },
     melt() { sfx('pour'); const m = R.wallMat; m.map = null; m.needsUpdate = true; m.color.set(C.pink); const cs = ['#8fb4ea', C.pink, '#8fb4ea', '#e77f98'].map((c) => new THREE.Color(c)); const a = new THREE.Color(); tick(() => { const k = Math.min(3.99, S.t * 0.9), i = Math.floor(k); a.copy(i ? cs[i - 1] : new THREE.Color(C.pink)).lerp(cs[i], k - i); m.color.copy(a); m.roughness = 0.12; }); gr.warp.value = 0.7; const drip = Array.from({ length: 90 }, () => { const s = rnd() > 0.5 ? 1 : -1; const d = prop(ball(0.016, mat('#e77f98', { rough: 0.05 }), s * 4.47, range(0.5, 3.1), range(-3.8, 3.8), 8)); d.scale.y = range(2, 9); d.userData.v = range(0.15, 0.6); return d; }); tick((dt) => drip.forEach((d) => { d.position.y -= d.userData.v * dt; if (d.position.y < 0) d.position.y = 3.1; })); },
+    click() { sfx('breaker'); R.cdText = '31'; }, blue() { const m = R.wallMat; tween(3.4, (k) => { if (k > 0.05 && m.map) { m.map = null; m.needsUpdate = true; } m.color.set(C.pink).lerp(new THREE.Color('#8fb4ea'), k); }); },
     frost() { tween(2, (k) => gr.tint.value.set(1 - 0.2 * k, 1 - 0.05 * k, 1 + 0.12 * k)); ui.frost(true); }, daylight() { sfx('glassbreak'); light(0, '#fff3c8', 0, -3.6, 1.8, -2.4); tween(3.4, (k) => { R.lights.fx[0].intensity = k * 60; R.meadow.material.emissiveIntensity = 0.85 + k * 1.6; }, inn); },
     spark() { sfx('spark'); shake = 1; flash('#e8f6ff', 1, 0.3); let n = 0; tick((dt) => { n += dt; R.dim = n < 1.6 && rnd() > 0.5 ? 1.4 : 0; if (n < 1.4 && rnd() < dt * 8) flash('#dff2ff', 0.6, 0.12); }); },
     plant() { sfx('strain'); }, fish() { R.fishPose = (f, t) => { f.position.lerp(V(0.02, 0.27 + Math.sin(t * 1.4) * 0.008, 0.1), 0.05); const k = Math.min(1, S.t / 2); f.rotation.y += ((S.t < 3 ? 0.15 : Math.PI - 0.15) - f.rotation.y) * 0.05; f.scale.setScalar(1.7 + k * 0.9); f.userData.tail.rotation.y = Math.sin(t * 5) * 0.3; }; setTimeout(() => S.active && sfx('mail'), 2200); },
@@ -111,12 +117,13 @@ export function createStage(G, R, P, ui, audio, uv) {
 
   /* ---------------------------------------------------------------- running */
   S.play = async (ending, onCard) => {
-    S.stop(true); const my = ++token; S.active = true; S.t = 0; const sc = ending.scene; S.skip = () => { if (S.active && my === token && !S.carded) { S.carded = true; onCard(); } }; S.carded = false;
+    S.stop(true); const my = ++token; S.active = true; S.t = 0; S.id = ending.id; const sc = ending.scene; S.skip = () => { if (S.active && my === token && !S.carded) { S.carded = true; onCard(); } }; S.carded = false;
     base = { p: cam.position.clone(), q: cam.quaternion.clone() }; G.handOff?.();
     if (sc.title) return S.skip();
+    undo = DRESS[ending.id]?.({ R, G, S, gr, uv, prop, tick: (f) => tick((dt, t) => f(dt, t, S.t)), tween, wait, after, carry, sfx, light, base: () => base }) || null; if (typeof undo !== 'function') undo = null;
     const run = async () => {
       if (sc.cam === 'camera' || sc.cam === 'step') await wait(0.1);
-      if (sc.fx && sc.fx !== 'doorfall') FX[sc.fx](ending.id);
+      if (sc.fx && sc.fx !== 'doorfall') FX[sc.fx]?.(ending.id);
       if (ending.id === 'underfoot') { const i = person({ coat: '#3a3f55', hat: true, clip: true }); i.scale.setScalar(1); visitor(i, 2.3); }
       if (ending.id === 'dingdong') await wait(0.6);
       if (sc.cam && !sc.door) { if (sc.cam === 'step' && ending.id === 'onitsedge') { const p = hold.position; await move(V(p.x + 0.1, 0.35, p.z + 0.55), p.clone(), 1.6); await wait(2); } else await CAM[sc.cam](); }
@@ -127,7 +134,7 @@ export function createStage(G, R, P, ui, audio, uv) {
     run().then(() => { if (my === token) S.skip(); }).catch((e) => { if (e !== 'stop') console.error(e); if (my === token) S.skip(); });
   };
   S.stop = (soft) => {
-    token++; jobs = []; ticks = []; props.forEach((o) => o.parent?.remove(o)); props = []; if (chamber) { R.root.remove(chamber.o); chamber.dispose(); chamber = null; }
+    token++; undo?.(); undo = null; jobs = []; ticks = []; props.forEach((o) => o.parent?.remove(o)); props = []; if (chamber) { R.root.remove(chamber.o); chamber.dispose(); chamber = null; }
     shake = 0; S.active = false; gr.wash.value.set(0, 0, 0, 0); gr.warp.value = 0; gr.mono.value = 0; gr.off.value = 0; gr.grain.value = 0.035; gr.tint.value.set(1, 1, 1); uv.uni.uAll.value = 0; R.root.visible = true; G.scene.background.set('#0b0d0c'); audio.disco = false; R.wallMat.roughness = 0.62;
     ui.eye(0); ui.lids(0); ui._lid = 0; ui.slats(false); ui.grille(false); ui.frost(false); ui.peep(false); if (!soft) audio.stopLoops();
   };
