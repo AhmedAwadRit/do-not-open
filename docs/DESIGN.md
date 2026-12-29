@@ -1,58 +1,60 @@
-# Design notes
+# Do Not Open: design of version 2
 
-Mild spoilers. The full ones are in [WALKTHROUGH.md](WALKTHROUGH.md).
+A desktop game (Godot 4.7, models made in Blender 5.2). One room, first person, 156 endings.
 
-## The idea
+## Premise
 
-The instruction is on the wall in capital letters. The game is about how many ways there are to disobey it, or to obey it too well.
+You are the night guard of an underground post. The job is a console, a monitor and a door. The console is in front of you. **The door is behind you.** You mostly see it on the monitor, in green, from a camera over your head. That is the whole trick of the room: whatever you do at the desk, you do with your back to the thing you are guarding.
 
-- **Everything answers.** If an object can be clicked, it does something, and most objects also react to the things you carry. When something looks like a joke, trying it should pay off.
-- **The room is the menu.** There is no quest log. The handbook, the noticeboard, the phone and the walls tell you what might be possible.
-- **An ending is a reward.** A shift can be over in ten seconds or last a whole night. Restarting takes one key, and each new ending earns a hint.
-- **The horror stays polite.** Whatever is behind the door is never explained and never jumps out. Most of the time it is as confused as you are.
+Every wall is papered with blank sheets. The Company put them up because guards kept writing on the walls. Under violet light the sheets are not blank.
 
-## Kinds of puzzle
+The tone is dread first, joke second. Nobody in the game ever says they are scared.
 
-| Kind | Examples |
+## Setting facts the text must agree with
+
+- Eleven floors underground. Grey-blue plaster, blank paper everywhere, concrete ceiling with pipes, one bare bulb on a flex with a pull cord. It starts **off**. The room is lit by the monitor and by the torch in your hand.
+- You always carry an ordinary flashlight (F). The violet lamp from the locker is a separate thing.
+- The console faces north. The door is in the south wall, behind the guard. The lift is in the west wall.
+- There is no window, only a boarded-up one, which makes no sense eleven floors down.
+- On the other side of the door is another room and another guard. Theirs is warm, bright and pink. They were told the terrible thing is on your side.
+- The year on the shift is 1987.
+
+## Room plan
+
+4.4 m wide (x, west to east), 4.0 m deep (z, north to south), 2.6 m high. Nothing is empty: walls carry paper, pipes, boxes and boards, and the floor has only a path and a rug.
+
+| Wall | From left to right as you face it |
 |---|---|
-| Codes | keypad, phone numbers, vending machine, terminal password, locker wheels, safe dial |
-| Shapes | the nine-dot pattern lock |
-| Violet light | handwriting, footprints and fingerprints that only show under the torch |
-| Things you carry | about 30, each usable on objects or on yourself |
-| Waiting | clocks, kettles, the six hours of the shift, staring too long |
-| Power | six breakers that switch parts of the room off |
-| Conversation | intercom, letterbox, phone, desk terminal |
-| Rules | ten in the handbook, each of which notices being broken |
+| North | shelf rack (kettle, radio-cassette, fish tank, binders), wall clock, **console with the big monitor**, noticeboard, drawer cabinet with the small terminal on top |
+| East | telephone, portrait with the safe behind it, vending machine, plant |
+| South | intercom, doorbell and plaque, **the door**, fire axe, alarm, extinguisher |
+| West | locker, lift, punch clock, mirror, coat, fuse box, thermostat, air vent |
+| Ceiling | bulb and cord, pipes, smoke detector, security camera |
+| Floor | rug over the hatch, doormat, swivel chair, hole in the skirting |
 
-One real second is one minute on the wall clock. Sitting in the chair or hiding in the locker makes it run faster.
+## The console
 
-## The look
+| Module | id | What it does |
+|---|---|---|
+| Keypad and 4-digit display | `keypad` | codes, as before |
+| Nine-dot glass plate | `pattern` | shapes, as before |
+| Red button under a cage | `redbutton` | as before, with its own countdown display |
+| 7 × 7 lamp buttons | `matrix` | draw a picture |
+| Four coloured buttons | `colour` | it plays a tune, you play it back |
+| Keys I, II, III | `roman` | the order matters |
+| Year counter with arrows | `year` | set the year, wait, and it becomes true |
+| Lid with a taped note: DON'T | `flap` | four green buttons underneath |
+| Steel shutter over a window | `shutter` | there is an eye in it |
+| RESET lever | `reset` | puts the desk back, not you |
+| Rocker switch and channel knob | `screen`, `cctv` | the monitor |
+| Key-operated panel lamps | `lamps` | number, metal, shape |
 
-The walls are Baker-Miller pink, a shade once painted in holding cells because it was said to calm people down. The door is bottle green, close to its opposite, so it is the thing you look at from anywhere. It has a letterbox, a cat flap and a doormat because somebody has been treating it like a front door. The enamel sign on it is also the game's logo.
+## Look
 
-Behind the door the colours change with each ending. The one that matters is blue.
+- Models have real thickness, bevels and wear. Textures are baked at a low, even density and shown without smoothing, so surfaces are slightly pixelated up close while edges stay sharp.
+- Three light sources that belong to the room: green monitor, warm bulb, your torch. Small lamps on the console glow but light nothing.
+- The torch is a real spotlight with a lens pattern, a hot centre, soft-edged shadows that widen with distance, light in the dust, and light bouncing back off whatever it hits.
 
-## Adding an ending
+## No interface, only objects
 
-1. Add a line to `src/core/endings.js` in the right drawer: an id, a title, the text, a hint, and a scene. `door` picks the room behind the door, `cam` a camera move, `fx` an effect and `fade` a colour to end on.
-2. Call `g.end('your-id')` from an object in `src/core/world.js`.
-3. Write one solution in `src/dev/walkthroughs.js`. The tests fail until every ending has one that works.
-4. For a room of its own, add a function to `src/view/chamber.js`. For a prop, add one to `src/view/props.js`.
-5. Run `npm test`, then `npm run docs` to update the walkthrough.
-
-## Checking by eye and by hand
-
-Open the game with `?fresh`, which plays without saving, and use the browser console:
-
-```js
-const { sheet } = await import('/src/dev/sheet.js');
-await sheet(0, 28);                 // stills from the first 28 endings
-const { bot } = await import('/src/dev/bot.js');
-await bot(['ribbon', 'miso']);      // plays them with real clicks, or all of them with bot()
-```
-
-`?play=ribbon` plays one solution on screen.
-
-## Publishing
-
-The live page is served from the `gh-pages` branch, which is a copy of `main`. `npm run deploy` runs the tests and pushes both.
+The main menu is a crane control box hanging on its cable in front of the door in the dark. The mouse aims the torch. The big red button in the middle starts the shift. Settings, reports and hints are sheets on a clipboard, lit by the torch like everything else.
