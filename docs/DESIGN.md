@@ -52,3 +52,7 @@ await bot(['ribbon', 'miso']);      // plays them with real clicks, or all of th
 ```
 
 `?play=ribbon` plays one solution on screen.
+
+## Publishing
+
+The live page is served from the `gh-pages` branch, which is a copy of `main`. `npm run deploy` runs the tests and pushes both.
