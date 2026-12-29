@@ -3,3 +3,6 @@ node_modules/
 *.log
 .claude/
 shots/
+art/build/
+__pycache__/
+*.blend1
