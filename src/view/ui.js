@@ -7,6 +7,7 @@ import { spiral } from './room.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const o = document.createElement(tag); for (const k in props) { if (k === 'class') o.className = props[k]; else if (k.startsWith('on')) o[k] = props[k]; else if (props[k] !== undefined) (k in o ? (o[k] = props[k]) : o.setAttribute(k, props[k])); } o.append(...kids.flat().filter((x) => x !== null && x !== undefined && x !== false)); return o; };
 const NAMES = { control: 'Control', door: '', you: '', sys: '', other: 'The other guard', operator: 'Operator', phone: 'Phone', mum: 'Mum', caller: 'Caller', fish: 'Gerald', radio: 'Radio', tape: 'Tape', inspector: 'Inspector' };
+const rich = (t) => t.split(/\*([^*]+)\*/).map((x, i) => (i % 2 ? el('em', {}, x) : x)).filter((x) => x !== '');
 const num = (n) => String(n).padStart(3, '0');
 export const art = (name) => { const c = el('canvas', { width: 380, height: 380 }), x = c.getContext('2d'); if (name === 'spiral') spiral(x, 190, 190, 118); else { const P = (n) => [190 + (((n - 1) % 3) - 1) * 112, 190 + (Math.floor((n - 1) / 3) - 1) * 112]; x.strokeStyle = '#23356e'; x.fillStyle = '#23356e'; x.lineWidth = 11; x.lineCap = x.lineJoin = 'round'; x.beginPath(); [3, 2, 1, 4, 5, 6, 9, 8, 7].forEach((n, i) => { const [a, b] = P(n); i ? x.lineTo(a + 2, b - 2) : x.moveTo(a, b); }); x.stroke(); for (let n = 1; n <= 9; n++) { x.beginPath(); x.arc(...P(n), 15, 0, 7); x.fill(); } } return c; };
 
@@ -26,7 +27,7 @@ export function createUI(game, hooks) {
   let helpKey; U.help = (html) => { if (html !== helpKey) { helpKey = html; $('help').innerHTML = html || ''; } };
   U.say = ({ who, text, dur }) => {
     const box = $('subs'), n = NAMES[who]; [...box.children].forEach((p) => { if (p.dataset.who === who || box.children.length > 1) p.remove(); });
-    const p = el('p', { class: who }, el('span', {}, n ? el('b', {}, n) : null, text)); p.dataset.who = who; box.append(p); clearTimeout(p.t); setTimeout(() => p.remove(), (dur || Math.max(2.8, 1.6 + text.length * 0.062)) * 1000);
+    const p = el('p', { class: who }, el('span', {}, n ? el('b', {}, n) : null, rich(text))); p.dataset.who = who; box.append(p); clearTimeout(p.t); setTimeout(() => p.remove(), (dur || Math.max(2.8, 1.6 + text.length * 0.062)) * 1000);
   };
   U.toast = (t) => { const rule = /^Rule \d+ broken/.test(t), li = el('li', { class: rule ? 'rule' : '' }, t); $('toasts').append(li); while ($('toasts').children.length > 4) $('toasts').firstChild.remove(); setTimeout(() => li.classList.add('bye'), rule ? 4600 : 2800); setTimeout(() => li.remove(), rule ? 5000 : 3200); };
   let bagKey = '', had = new Set();
@@ -40,7 +41,7 @@ export function createUI(game, hooks) {
   /* ---------------------------------------------------------------- questions */
   U.openMenu = (m) => {
     U.menu = m; U.sel = 0; const n = NAMES[m.who];
-    $('slip').replaceChildren(...(m.letter ? [m.letter, ...(m.art ? [art(m.art)] : [])] : [])); $('asktext').hidden = !m.text; $('asktext').replaceChildren(...(n ? [el('b', {}, n)] : []), m.text || '');
+    $('slip').replaceChildren(...(m.letter ? [m.letter, ...(m.art ? [art(m.art)] : [])] : [])); $('asktext').hidden = !m.text; $('asktext').replaceChildren(...(n ? [el('b', {}, n)] : []), rich(m.text || ''));
     $('choices').replaceChildren(...m.choices.map((c, i) => el('li', {}, el('button', { 'data-n': i + 1, onclick: () => game.choose(i), onpointerenter: () => U.pick(i) }, c.t)))); ask.hidden = false; U.pick(0); hooks.overlay();
   };
   U.pick = (i) => { if (!U.menu) return; const b = $('choices').querySelectorAll('button'); U.sel = (i + b.length) % b.length; b.forEach((e, k) => e.classList.toggle('sel', k === U.sel)); };
@@ -52,7 +53,7 @@ export function createUI(game, hooks) {
   U.turn = (d) => { const d2 = U.reading; if (!d2) return; const n = U.page + d; if (n >= d2.pages.length) return game.closeRead(); if (n < 0) return; U.page = n; hooks.sfx('paper'); drawPage(); };
   function drawPage() {
     const d = U.reading, p = d.pages[U.page], many = d.pages.length > 1;
-    const body = p.rules ? el('ol', {}, RULES.map((r, i) => el('li', { class: game.state.rules[i + 1] ? 'broken' : '' }, r))) : el('div', { class: p.hand || '' }, (p.p || []).map((t) => el('p', {}, t)));
+    const body = p.rules ? el('ol', {}, RULES.map((r, i) => el('li', { class: game.state.rules[i + 1] ? 'broken' : '' }, r))) : el('div', { class: p.hand || '' }, (p.p || []).map((t) => el('p', {}, rich(t))));
     reader.replaceChildren(el('div', { class: 'sheet ' + d.style, 'data-scroll': '1' }, p.h ? el('h2', {}, p.h) : null, body, d.art ? art(d.art) : null),
       el('div', { class: 'turn' }, many ? el('button', { onclick: () => U.turn(-1) }, 'Back') : null, many ? el('span', {}, `${U.page + 1} of ${d.pages.length}`) : null, many && U.page < d.pages.length - 1 ? el('button', { class: 'sel', onclick: () => U.turn(1) }, 'Next page') : null, el('button', { onclick: () => game.closeRead() }, 'Put down')));
   }
@@ -70,7 +71,7 @@ export function createUI(game, hooks) {
   U.pause = () => { show('pause', el('nav', { class: 'title' }, big('Back to the door', hooks.resume), big('Incident reports', () => U.cabinet('pause'), `${game.foundCount()} of ${TOTAL}`), big('Settings', () => U.settings('pause')), big('Quit', hooks.quit))); screen.className = 'dimmed'; };
   U.card = ({ ending: e, isNew }) => {
     const found = game.foundCount(), inD = ENDINGS.filter((x) => x.drawer === e.drawer), have = inD.filter((x) => game.save.found[x.id]).length, times = game.save.found[e.id];
-    show('card', el('section', { class: 'notice' + (isNew ? '' : ' seen'), 'data-scroll': '1' }, el('header', {}, `Ending ${num(e.n)}`, el('em', {}, isNew ? 'New' : `Seen ${times} times`)), el('h1', {}, e.title), el('p', { class: 'body' }, e.text),
+    show('card', el('section', { class: 'notice' + (isNew ? '' : ' seen'), 'data-scroll': '1' }, el('header', {}, `Ending ${num(e.n)}`, el('em', {}, isNew ? 'New' : `Seen ${times} times`)), el('h1', {}, e.title), el('p', { class: 'body' }, rich(e.text)),
       el('p', { class: 'meta' }, `${found} of ${TOTAL} endings found. ${e.drawer}: ${have} of ${inD.length}.` + (isNew ? ` You have earned a hint (${game.save.hints} to spend).` : '')),
       el('div', { class: 'row' }, el('button', { class: 'btn', onclick: hooks.start }, 'Another shift', U.touch ? null : el('kbd', {}, 'R')), el('button', { class: 'btn alt', onclick: () => U.cabinet('card', e) }, 'Incident reports'), el('button', { class: 'btn alt', onclick: hooks.toTitle }, 'Title')))); U.last = { ending: e, isNew };
   };
@@ -78,11 +79,11 @@ export function createUI(game, hooks) {
   let drawer = DRAWERS[0];
   U.cabinet = (from, focus) => {
     if (focus) drawer = focus.drawer; hooks.free();
-    const list = ENDINGS.filter((e) => e.drawer === drawer), F = game.save.found, H = game.save.hinted;
+    const again = kind === 'cabinet', list = ENDINGS.filter((e) => e.drawer === drawer), F = game.save.found, H = game.save.hinted;
     const files = el('div', { class: 'files', 'data-scroll': '1' }, el('p', {}, list[0].blurb), list.map((e) => F[e.id]
-      ? el('article', { id: 'e' + e.n }, el('b', {}, num(e.n)), el('h3', {}, e.title), el('small', {}, F[e.id] > 1 ? `${F[e.id]} times` : ''), el('p', {}, e.text))
+      ? el('article', { id: 'e' + e.n }, el('b', {}, num(e.n)), el('h3', {}, e.title), el('small', {}, F[e.id] > 1 ? `${F[e.id]} times` : ''), el('p', {}, rich(e.text)))
       : el('article', { class: 'no' }, el('b', {}, num(e.n)), el('h3', {}, 'Not filed yet'), H[e.id] ? el('small', {}, 'Hint') : el('button', { disabled: game.save.hints < 1, onclick: () => { const y = screen.querySelector('.files').scrollTop; game.hint(e.id); hooks.sfx('paper'); U.cabinet(from); screen.querySelector('.files').scrollTop = y; } }, 'Spend a hint'), H[e.id] ? el('p', {}, e.hint) : null)));
-    show('cabinet', el('div', { class: 'cabinet' }, el('header', {}, el('h1', {}, 'Incident reports'), el('p', {}, `${game.foundCount()} of ${TOTAL} filed. ${game.save.hints} ${game.save.hints === 1 ? 'hint' : 'hints'} to spend, one more for each new ending.`), el('button', { class: 'btn', onclick: () => back(from) }, 'Close')),
+    show('cabinet', el('div', { class: 'cabinet' + (again ? ' still' : '') }, el('header', {}, el('h1', {}, 'Incident reports'), el('p', {}, `${game.foundCount()} of ${TOTAL} filed. ${game.save.hints} ${game.save.hints === 1 ? 'hint' : 'hints'} to spend, one more for each new ending.`), el('button', { class: 'btn', onclick: () => back(from) }, 'Close')),
       el('div', { class: 'drawers', 'data-scroll': '1' }, DRAWERS.map((d) => { const a = ENDINGS.filter((e) => e.drawer === d); return el('button', { class: d === drawer ? 'on' : '', onclick: () => { drawer = d; hooks.sfx('drawer'); U.cabinet(from); } }, d, el('span', {}, `${a.filter((e) => F[e.id]).length} of ${a.length}`)); })), files));
     U.back = () => back(from); if (focus) requestAnimationFrame(() => document.getElementById('e' + focus.n)?.scrollIntoView({ block: 'center' }));
   };
