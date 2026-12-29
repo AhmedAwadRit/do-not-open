@@ -17,4 +17,9 @@ export function person({ coat = '#23352f', skin = '#d5a381', hat, clip, hair = '
   Object.assign(o.userData, { head, arms, torso }); return o;
 }
 export const guard = (coat) => person({ coat, hat: true });
-export const sit = (p) => { p.children.slice(0, 2).forEach((l) => { l.rotation.x = -1.45; l.position.y = 0.5; l.position.z = 0.26; }); p.children.slice(2, 4).forEach((sh) => { sh.position.y = 0.12; sh.position.z = 0.58; }); return p; };
+// Thighs along the seat, shins down to the floor, everything above lowered to match.
+export const sit = (p) => {
+  const [a, b, c, d, ...rest] = [...p.children]; rest.forEach((o) => { o.position.y -= 0.28; o.position.z -= 0.06; });
+  for (const [l, sh] of [[a, c], [b, d]]) { const shin = l.clone(); shin.scale.y = 0.62; shin.position.set(l.position.x, 0.28, 0.38); p.add(shin); l.rotation.x = Math.PI / 2; l.scale.y = 0.62; l.position.set(l.position.x, 0.54, 0.15); sh.position.set(l.position.x, 0.035, 0.42); }
+  return p;
+};

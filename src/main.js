@@ -219,7 +219,7 @@ async function boot() {
 
   /* ---------------------------------------------------------------- the loop */
   const signAt = new THREE.Vector3(), m4 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pt = new THREE.Vector3(), fp = new THREE.Vector3(), fl = new THREE.Vector3(), par = { x: 0, y: 0 };
-  P.onStep = () => audio.play('step'); let last = performance.now(), T = 0, shadowAt = 0, slow = 0, lookAt = 0;
+  P.onStep = () => audio.play('step'); let last = performance.now(), T = 0, shadowAt = 0, slow = 0, lookAt = 0, aside = 0;
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000); last = now; step(dt);
   }
@@ -244,6 +244,9 @@ async function boot() {
     }
     if (black > 0 && !S.active) { black = Math.max(0, black - dt * 2.6); G.grade.wash.value.set(0.03, 0.05, 0.045, black); } else if (S.active) black = 0;
     if (s.small || s.thermo) { const w = mode === 'play' && s.thermo >= 34 ? (s.thermo - 33) / 7 * 0.35 : 0; if (!S.active) { G.grade.warp.value = w; const c = mode === 'play' && s.thermo <= 9 ? (10 - s.thermo) / 6 : 0; G.grade.tint.value.set(1 - c * 0.13 + w * 0.12, 1 - c * 0.03, 1 + c * 0.08 - w * 0.12); } }
+    // make room for the notice at the end: what matters stays in the free part of the screen
+    aside += ((mode === 'card' && S.carded && U.kind() === 'card' && innerWidth > innerHeight * 1.2 ? 1 : 0) - aside) * (1 - Math.exp(-dt * 3.2)); if (mode !== 'card') aside = 0;
+    if (aside > 0.001) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.17 * aside, 0, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset();
     cam.updateMatrixWorld(); handUpdate(dt, T); uv.update(g, dt, T, mode === 'play' && s.held === 'torch' && !focus || (mode === 'play' && s.held === 'torch'));
 
     if (mode === 'play' && !S.active) {
