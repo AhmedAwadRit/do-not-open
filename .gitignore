@@ -6,3 +6,6 @@ shots/
 art/build/
 __pycache__/
 *.blend1
+game/.godot/
+build/
+*.tmp

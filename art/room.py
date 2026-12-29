@@ -4,6 +4,8 @@ import random
 N_, S_, E_, W_ = T(0, 2, 0), T(0, -2, 0) @ R(0, 0, PI), T(2.2, 0, 0) @ R(0, 0, -PI / 2), T(-2.2, 0, 0) @ R(0, 0, PI / 2)   # wall frames: x right, z up, -y towards you
 H = 2.6
 
+def star_mesh(q, a):
+    b = bmesh.new(); b.faces.new([b.verts.new((math.cos(a + i * PI / 5) * q * (1 if i % 2 == 0 else .42), math.sin(a + i * PI / 5) * q * (1 if i % 2 == 0 else .42), 0)) for i in range(10)]); return b
 def shell():
     A = Asset('shell', 2048); b = A.body
     def quad(m, x0, z0, x1, z1, y=0): b.panel_wall(m, x0, z0, x1, z1, y)
@@ -35,6 +37,10 @@ def shell():
             for k in range(int((pts[1][2] - pts[0][2]) / .35)): b.box('iron', (.05, .006, .018), (pts[0][0], -.006 - r * .5, pts[0][2] + .15 + k * .35), bev=.002)
     # the hole in the skirting, a lit little arch
     with b.at(E_): b.slab('black', [(-.035, 0), (.035, 0), (.035, .04), (.022, .062), (0, .07), (-.022, .062), (-.035, .04)], .004, (-1.25, -.0255, .002), bev=0)
+    st = A.part('stars', (-1.0, -.25, H - .004), (PI, 0, 0)); rr = random.Random(5)
+    def star(x, y, q, a=0): st._take(star_mesh(q, a), 'm_star', T(x, y, 0))
+    for d in (4, 2, 6, 8, 5): star(((d - 1) % 3 - 1) * .30, (1 - (d - 1) // 3) * .30, .045, d)
+    for _ in range(16): star(rr.uniform(-1, 2.6), rr.uniform(-.62, .62), rr.uniform(.012, .018), rr.random() * 6)
     A.part('mousehole', (2.165, 1.25, .035)); A.part('hollow', (-2.19, -.05, .72))
     return A
 
@@ -46,23 +52,23 @@ PAPER_SKIP = {   # rectangles on each wall that big things already cover: x0, z0
 def papers():
     A = Asset('papers', 8); r = random.Random(12)
     for k, F, x0, x1 in (('N', N_, -2.2, 2.2), ('E', E_, -2, 2), ('S', S_, -2.2, 2.2), ('W', W_, -2, 2)):
-        p = A.part('papers_' + k, None, None, F); n = 0; z = .30
-        while z < 2.5:
+        p = A.part('papers_' + k, None, None, F); n = 0; z = .22
+        while z < 2.52:
             x = x0 + r.uniform(.1, .25)
             while x < x1 - .1:
                 w = r.choice((.21, .24, .24, .27)); h = w * 100 / 74; cx, cz, a = x + r.uniform(-.035, .035), z + r.uniform(-.05, .05), r.gauss(0, .075)
-                bad = any(cx + w * .42 > q[0] and cx - w * .42 < q[2] and cz + h * .42 > q[1] and cz - h * .42 < q[3] for q in PAPER_SKIP[k]) or abs(cx) > x1 - w * .5 - .01 or cz + h / 2 > 2.56
-                if not bad and r.random() < .90:
-                    n += 1; p.decal('paper_%d' % r.randrange(10) if r.random() < .93 else 'form_%d' % r.randrange(4), w, loc=(cx, -.004 - (n % 5) * .0014, cz), rot=(0, a, 0), curl=r.choice((.008, .015, .03, .05)), seg=4)
-                x += w + r.uniform(.0, .05)
-            z += r.uniform(.30, .345)
+                bad = any(cx + w * .33 > q[0] and cx - w * .33 < q[2] and cz + h * .33 > q[1] and cz - h * .33 < q[3] for q in PAPER_SKIP[k]) or abs(cx) > x1 - w * .5 - .01 or cz + h / 2 > 2.56
+                if not bad and r.random() < .97:
+                    n += 1; p.decal('paper_%d' % r.randrange(10) if r.random() < .93 else 'form_%d' % r.randrange(4), w, loc=(cx, -.0135 - (n % 7) * .0013, cz), rot=(0, a, 0), curl=r.choice((.008, .015, .03, .05)), seg=4)
+                x += w * r.uniform(.86, 1.02)
+            z += r.uniform(.275, .315)
     return A
 
 def door():
     A = Asset('door', 1024); b = A.body
     with b.at(S_):
         for x in (-.655, .655): b.box('door2', (.17, .16, 2.18), (x, -.03, 1.09), bev=.014, seg=3)
-        b.box('door2', (1.48, .16, .17), (0, -.03, 2.155), bev=.014, seg=3)
+        b.box('door2', (1.484, .166, .17), (0, -.03, 2.155), bev=.014, seg=3)
         for x in (-.60, .60): b.box('iron', (.03, .05, 2.05), (x * .955, .055, 1.03), bev=.004)
         b.box('iron', (1.12, .05, .03), (0, .055, 2.055), bev=.004); b.box('steel', (1.14, .22, .02), (0, .05, .010), bev=.004)
         for x in (-.655, .655): [b.ball('iron', .015, (x + s_ * .055, -.111, .12 + i * .21), (1, .55, 1), seg=10) for i in range(10) for s_ in (-1, 1)]
@@ -79,9 +85,9 @@ def door():
     # the leaf: hinge on the left as you face it, opening towards you
     L = P('door_leaf', -.53, .0, 0); X = 1.06
     L.box('door', (X, .09, 2.02), (X / 2, .0, 1.035), bev=.012, seg=3)
-    for x, z, sx, sz in ((X / 2, .075, X, .11), (X / 2, 1.985, X, .11), (.055, 1.03, .11, 2.02), (X - .055, 1.03, .11, 2.02), (X / 2, .48, X, .09), (X / 2, 1.385 - .12, X, .0) if False else (X / 2, .48, X, .09)): sz and L.box('door2', (sx, .025, sz), (x, -.05, z), bev=.006)
+    for x, z, sx, sz, dy in ((X / 2, .075, X - .004, .11, .0), (X / 2, 1.985, X - .004, .11, .0), (.055, 1.03, .11, 2.016, .0025), (X - .055, 1.03, .11, 2.016, .0025), (X / 2, .48, X - .004, .09, .0)): L.box('door2', (sx, .025, sz), (x, -.05 - dy, z), bev=.006)
     L.box('door2', (X - .2, .02, .075), (X / 2, -.05, 1.78 + .06), bev=.006)
-    for x in (.055, X - .055): [L.ball('iron', .013, (x, -.064, .14 + i * .148), (1, .55, 1), seg=10) for i in range(13)]
+    for x in (.055, X - .055): [L.ball('iron', .013, (x, -.0665, .14 + i * .148), (1, .55, 1), seg=10) for i in range(13)]
     for z in (.075, .48, 1.985): [L.ball('iron', .013, (.2 + i * .132, -.064, z), (1, .55, 1), seg=10) for i in range(6)]
     # three bolts running into the frame on the right
     for z in (.62, 1.04, 1.52):

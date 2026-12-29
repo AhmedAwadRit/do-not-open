@@ -49,7 +49,7 @@ for i, k in enumerate(('I', 'II', 'III')):
     for j in range(n): d.rectangle((x0 + j * 6, 5, x0 + j * 6 + 2, 20), fill=RED)
     d.rectangle((x0 - 3, 4, x0 + n * 6 - 1, 5), fill=RED); d.rectangle((x0 - 3, 20, x0 + n * 6 - 1, 21), fill=RED)
 for n, s in dict(reset='RESET', number='NUMBER', metal='METAL', shape='SHAPE', year='YEAR', channel='CHANNEL', picture='PICTURE', onoff='MONITOR', nopress='DO NOT PRESS', order='IN ORDER', repeat='REPEAT AFTER ME', view='VIEW', sec='SECONDS', desk11='DESK 11', locks='LOCKS').items(): label('l_' + n, s, 15, RED if n in ('reset', 'nopress') else (38, 46, 72, 255), wdth=108, wght=700)
-for i in range(1, 5): label('n_%d' % i, str(i), 30, RED, wdth=105, wght=600)
+for i in range(1, 8): label('n_%d' % i, str(i), 30, RED, wdth=105, wght=600)
 for k, ch in (('left', 0), ('right', 1)):
     im, d = new('arrow_' + k, 28, 14); p = [(2, 7), (11, 1), (11, 5), (26, 5), (26, 9), (11, 9), (11, 13)]; d.polygon([(27 - x if ch else x, y) for x, y in p], fill=RED)
 def paper(name, w, h, base=(174, 181, 198), seed=0, lines=0, folds=True):
@@ -147,6 +147,7 @@ im, d = new('i_food', 40, 36, (196, 120, 34, 255)); ctext(d, (0, 0, 40, 36), 'FI
 im, d = new('i_batt', 26, 40, (34, 36, 44, 255)); d.rectangle((0, 24, 26, 40), fill=(176, 118, 46, 255)); ctext(d, (0, 2, 26, 22), '9V', F('archivo', 12, 95, 900), (226, 222, 208, 255)); im, d = new('i_mug', 76, 30, (0, 0, 0, 0)); ctext(d, (0, 0, 76, 30), "YOU DON'T HAVE\nTO OPEN IT TO\nWORK HERE", F('archivo', 8, 90, 800), INK, 1); crisp(im)
 im, d = new('i_pizza', 96, 96, (186, 180, 164, 255)); ctext(d, (0, 24, 96, 60), 'EXTRA\nLARGE', F('archivo', 20, 105, 900), RED, 2); grime(im, .2, 2); label('i_cola', 'COLA', 14, (232, 226, 214, 255), bg=(150, 28, 26, 255), w=46, h=34); label('i_small', 'SMALL', 12, INK, bg=(200, 202, 198, 255), w=46, h=34)
 
+for n in ('settings', 'reports', 'exit'): label('menu_' + n, n.upper(), 15, INK, wdth=105, wght=800)
 # ---- pack
 W = 1024; pad = 2; x = y = row = 0; order = sorted(S.items(), key=lambda k: -k[1].height); pos = {}
 for n, im in order:

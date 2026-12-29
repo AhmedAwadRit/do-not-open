@@ -62,6 +62,17 @@ ROLES = {
     'gold':     ('#c8952c', '#a97a20', '#f3cf6e', .22, 1., .2, .4, .03, 'metal'),
     'bone':     ('#b5a88c', '#94876c', '#d3c9b2', .7, .0, .1, .8, .4, 'concrete'),
     'fur':      ('#6a5138', '#3a2b1e', '#8a7050', .95, .0, .0, .3, .8, 'cloth'),
+    'hair':     ('#2a1e17', '#1c1410', '#4a382c', .7, .0, .1, .3, .6, 'wood'),
+    'hairgrey': ('#8d8f92', '#6f7276', '#b5b7ba', .7, .0, .1, .3, .6, 'wood'),
+    'lip':      ('#8a5148', '#7a443d', '#a56a5f', .5, .0, .0, .2, .1, 'plain'),
+    'shirt':    ('#6f84a8', '#61769a', '#93a5c2', .9, .0, .05, .5, .5, 'cloth'),
+    'trouser':  ('#262d3a', '#1f2530', '#3f4858', .9, .0, .05, .5, .5, 'cloth'),
+    'suit':     ('#2a2422', '#211c1a', '#4a403c', .9, .0, .05, .4, .5, 'cloth'),
+    'pale':     ('#9a978f', '#7d7a75', '#b9b6ae', .55, .0, .0, .8, .7, 'plaster'),
+    'rot':      ('#17161a', '#0f0f12', '#2d2b30', .95, .0, .1, .6, .9, 'cloth'),
+    'glove':    ('#3a3f3a', '#2f342f', '#5c625b', .85, .0, .3, .6, .6, 'cloth'),
+    'flesh':    ('#7a2f33', '#5e2028', '#a5545a', .25, .0, .0, .7, .8, 'plaster'),
+    'yellow2':  ('#b5861c', '#97701a', '#8a8f98', .5, .0, .75, .9, .3, 'paint'),
     'orangefish': ('#d0671c', '#b4501a', '#f0a04a', .3, .0, .0, .2, .1, 'plain'),
 }
 GLOW = {'g_green': '#4dff8a', 'g_red': '#ff3322', 'g_amber': '#ffae3a', 'g_white': '#fff1d6', 'g_blue': '#5aa8ff'}
@@ -429,7 +440,8 @@ def pixelate(img, levels):
     d = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w, None]; a[..., :3] = np.clip(np.round(a[..., :3] * levels + d * .4) / levels, 0, 1); a[..., 3] = 1
     img.pixels.foreach_set(a.ravel()); img.update()
 
-def bake(asset, samples=20, only_uv=False):
+def bake(asset, samples=20, only_uv=False, near=()):
+    """near: other built assets that should cast corner shade onto this one"""
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = False
     obs = []; seen = set(); t0 = time.time()
     for d in asset.dec.values(): d.hide_render = True; d.hide_set(True)
@@ -461,7 +473,8 @@ def bake(asset, samples=20, only_uv=False):
     jme = bpy.data.meshes.new('joined'); jb.to_mesh(jme); jb.free(); [jme.materials.append(m) for m in jm]; jme.set_sharp_from_angle(angle=math.radians(38)); J = bpy.data.objects.new('joined', jme); sc.collection.objects.link(J)
     w = J.modifiers.new('wn', 'WEIGHTED_NORMAL'); w.keep_sharp = True; w.weight = 60
     hid = [o for o in bpy.data.objects if o is not J and not o.hide_render]
-    for o in hid: o.hide_render = True
+    keep = {o for a in near for o in a.obs.values()}
+    for o in hid: o.hide_render = o not in keep
     bpy.ops.object.select_all(action='DESELECT'); J.select_set(True); bpy.context.view_layer.objects.active = J
     maps = {k: bpy.data.images.get(asset.name + '_' + k) or bpy.data.images.new(asset.name + '_' + k, asset.res, asset.res) for k in ('col', 'orm', 'nrm')}
     maps['orm'].colorspace_settings.name = maps['nrm'].colorspace_settings.name = 'Non-Color'
@@ -512,5 +525,5 @@ def export(path, assets):
     bpy.ops.object.select_all(action='DESELECT')
     for a in assets:
         for o in a.obs.values(): o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_tangents=False, export_animations=False, export_cameras=False, export_lights=False, export_image_format='AUTO', export_extras=False)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_tangents=False, export_animations=False, export_cameras=False, export_lights=False, export_image_format='NONE', export_extras=False)
 def tris(a): return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in a.obs.values() if o.type == 'MESH')

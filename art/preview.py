@@ -5,6 +5,7 @@ def shot(path, eye, tgt, lens=24, res=(1280, 720), engine='CYCLES', samples=24, 
     if co.name not in sc.collection.objects: sc.collection.objects.link(co)
     cd.lens = lens; co.location = eye; co.rotation_euler = (Vector(tgt) - Vector(eye)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = co
     for o in [o for o in bpy.data.objects if o.name.startswith('pvl')]: bpy.data.objects.remove(o)
+    if not lights and abs(tgt[1]) > 4: lights = [('AREA', (tgt[0] - .8, tgt[1] - .9, tgt[2] + 1.3), (1, .96, .9), 22, .6), ('AREA', (tgt[0] + 1.0, tgt[1] + .5, tgt[2] + .7), (.6, .75, 1), 10, .5)]
     for i, (kind, loc, col, e, size) in enumerate(lights or [('AREA', (0, -.6, 2.4), (.75, .85, 1), 60, 1.5), ('AREA', (-.05, 1.3, 1.6), (.6, 1, .7), 6, .8)]):
         l = bpy.data.lights.new('pvl%d' % i, kind); l.color = col; l.energy = e
         if kind == 'AREA': l.size = size

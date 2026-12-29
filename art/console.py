@@ -37,9 +37,9 @@ def console():
         for w in ('shutter', 'keys', 'glass', 'matrix'): frame(w)
         frame('disp', 'dark'); frame('count', 'dark'); frame('year', 'dark')
         F = lambda n, w, x, y, rz=0: b.decal(n, w, loc=(x, y, .0012), rot=(-PI / 2, 0, rz) if not rz else (-PI / 2, 0, 0))
-        F('l_nopress', .15, -.12, .165); F('l_reset', .085, -.12, -.192); F('l_picture', .10, -.84, .034); F('l_order', .095, -.12, .345 - .002); F('l_repeat', .19, .607, .356); F('l_locks', .075, .925, .358)
-        F('l_year', .055, .10, -.082); F('l_onoff', .10, -.50, .062); F('l_channel', .085, -.375, -.112); F('l_sec', .085, -.12, -.184 + .092) if False else None
-        F('tally', .13, .60, -.33); F('scratch', .22, -.33, -.33); F('smiley', .05, .30, -.31); F('scratch2', .16, .62, .055)
+        F('l_nopress', .15, -.12, .165); F('l_reset', .085, -.235, -.29); F('l_picture', .10, -.84, .043); F('l_order', .095, -.12, .345 - .002); F('l_repeat', .19, .607, .3625); F('l_locks', .075, .925, .3645)
+        F('l_year', .055, .22, -.076); F('l_onoff', .10, -.50, .062); F('l_channel', .085, -.375, -.112); F('l_sec', .085, -.12, -.184 + .092) if False else None
+        F('tally', .13, .60, -.33); F('scratch', .22, -.42, -.33); F('smiley', .05, .30, -.31); F('scratch2', .16, .62, .055)
         b.screws([(x, y, .002) for x in (-1.065, -.68, .43, 1.065) for y in (-.37, .37)], r=.008); b.screws([(.255, -.37, .002), (-.6, -.37, .002)], r=.008)
         # raised plinths
         b.box('console2', (.165, .165, .022), (-.12, .055, .008), bev=.008, taper=(.86, .86)); b.lathe('dark', [(.066, .018), (.066, .03), (.056, .034), (.054, .02)], (-.12, .055, 0), seg=28)
@@ -79,8 +79,8 @@ def console():
         p = P(n, -.48, .2125, -.014); p.box('steel', (.152, .25, .006), (s_ * .076, 0, .003), bev=.002)
         for k in range(5): p.box('iron', (.004, .24, .003), (s_ * (.018 + k * .028), 0, .0065), bev=.001)
         p.box('stripes' if False else 'yellow', (.006, .25, .0066), (s_ * .004, 0, .0032), bev=.001)
-    e = P('desk_eye', -.48, .2125, -.066); e.ball('m_eye', .066, seg=28)
-    lid = A.part('eye_socket', (-.48, .2125, -.058), None, DESK); lid.lids('skin', .30, .245, .085, .040, .062)
+    e = P('desk_eye', -.48, .2125, -.071); e.ball('m_eye', .053, seg=28)
+    lid = A.part('eye_socket', (-.48, .2125, -.058), None, DESK); lid.lids('skin', .30, .245, .085, .040, .034)
     # monitor switch and channel knob
     p = P('screen_switch', -.50, -.025, .0); p.box('dark', (.085, .055, .010), (0, 0, .002), bev=.002)
     q = P('screen_rocker', -.50, -.025, .006, None); q.slab('redgloss', [(-.036, .002), (-.036, .024), (-.028, .026), (0, .009), (.030, .006), (.036, .002)], .042, (0, -.021, 0), bev=.002)
@@ -107,13 +107,13 @@ def monitor():
     with b.at(C):
         b.box('navy', (1.34, .24, .98), (0, .09, -.02), bev=.03, seg=3); b.box('dark', (1.02, .10, .78), (0, .22, -.02), bev=.04, taper=(.9, .8))
         # bezel as a deep picture frame
-        for x, z, sx, sz in ((0, .425, 1.36, .10), (0, -.375, 1.36, .10), (-.62, .025, .12, .80), (.62, .025, .12, .80)): b.box('console2', (sx, .10, sz), (x, -.095, z), bev=.014, seg=3)
-        for x, z, sx, sz in ((0, .366, 1.12, .035), (0, -.316, 1.12, .035), (-.553, .025, .035, .72), (.553, .025, .035, .72)): b.box('dark', (sx, .07, sz), (x, -.085, z), (0 if sx < .1 else (.35 if z > 0 else -.35), 0, 0), bev=.006)
+        for x, z, sx, sz in ((0, .425, 1.36, .10), (0, -.375, 1.36, .10), (-.62, .025, .12, .80), (.62, .025, .12, .80)): b.box('console2', (sx - (.004 if sx > 1 else 0), .10, sz), (x, -.095 - (.002 if sx < 1 else 0), z), bev=.014, seg=3)
+        for x, z, sx, sz in ((0, .366, 1.12, .035), (0, -.316, 1.12, .035), (-.553, .025, .035, .72), (.553, .025, .035, .72)): b.box('dark', (sx, .07, sz), (x, -.085 - (.002 if sx < .1 else 0), z), (0 if sx < .1 else (.35 if z > 0 else -.35), 0, 0), bev=.006)
         b.box('navy', (1.36, .20, .16), (0, -.03, -.50), bev=.014); b.box('console2', (.66, .012, .10), (-.05, -.132, -.50), bev=.003); b.box('dark', (.10, .012, .10), (.52, -.132, -.50), bev=.003)
         for i in range(10): b.box('dark', (.05, .012, .008), (-.33 + i * .062, -.138, -.50), bev=.001)
         for i, x in enumerate((.36, .42)): b.lathe('black', [(.016, 0), (.016, .012), (.012, .016), (0, .016)], (x, -.13, -.50), (PI / 2, 0, 0), seg=16)
         for i in range(16): b.box('dark', (.05, .16, .006), (-.52 + i * .07, .06, .471), bev=.001)
-        b.screws([(x, -.147, z) for x in (-.65, .65) for z in (-.38, .43)], r=.009, rot=(PI / 2, 0, 0))
+        b.screws([(x, -.148, z) for x in (-.65, .65) for z in (-.38, .43)], r=.009, rot=(PI / 2, 0, 0))
         b.decal('photo', .13, loc=(-.60, -.1475, .24), rot=(0, .12, 0), curl=.012, seg=3); b.decal('po_busy', .085, loc=(.625, -.1475, .18), rot=(0, -.08, 0), curl=.01, seg=3); b.decal('scratch2', .13, loc=(.30, -.1385, -.555)); b.decal('smiley', .04, loc=(-.62, -.1475, -.30))
     p = A.part('photo', (0, 0, 0), None, C); p.box('m_hit', (.14, .006, .11), (-.60, -.15, .24), bev=0)
     s_ = A.part('screen', (0, -.042, .025), None, C); s_.face('screen', 1.10, .70, bulge=.028, seg=12)

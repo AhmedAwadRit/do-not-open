@@ -1,0 +1,458 @@
+class_name Room
+extends Node3D
+## The guard room: every model, what can be touched, what moves, what glows. Reads the rules' state each frame and catches up with it.
+
+const PARTS := ["shell", "papers", "console", "monitor", "door", "south", "bulb", "north", "cabinet", "east", "west", "bits", "plantleaf", "cat", "fish"]
+const L_WORLD := 1
+const L_SPOT := 2
+const V_NORMAL := 1 ## visual layers
+const V_BODY := 2 ## you, as the cameras and the mirror see you
+const V_FIGURE := 4 ## only on the monitor
+
+var g: GameRules
+var n := {} ## node name -> Node3D
+var k := {} ## smoothed values
+var items := {} ## item id -> prototype
+var placed := {} ## hotspot id -> Node3D for things lying about
+var labels := {}
+var spot_areas := {} ## id -> Array of Area3D
+var t := 0.0
+
+var light_monitor: AreaLight3D
+var light_bulb: OmniLight3D
+var light_beacon: OmniLight3D
+var light_fx: Array[OmniLight3D] = []
+var light_chamber: SpotLight3D
+var light_lift: OmniLight3D
+var light_term: OmniLight3D
+var light_vend: OmniLight3D
+var env: Environment
+
+var cctv: SubViewport
+var cctv_cam: Camera3D
+var mon: SubViewport
+var mon_label: Label
+var mon_label2: Label
+var mon_pic: TextureRect
+var mon_big: Label
+var screen_mat: ShaderMaterial
+var body: Node3D ## your own body, seen only by cameras
+var figure: Node3D
+var cctv_wait := 0.0
+var cctv_every := 0.07
+
+var door_angle := 0.0
+var door_shake := 0.0
+var wheel_spin := 0.0
+var lift_force := -1.0
+var lift_text := ""
+var dim := 1.0
+var flicker := 0.0
+var face_for := 0.0
+var alarm_force := false
+var count_text := ""
+var snow := 0.0
+var goldrise := 0.0
+var letter_drop := -1.0
+var visitor: Node3D
+var relief: Node3D
+var chair_vel := Vector2.ZERO
+var fish_t := 0.0
+var red_down := false
+var flap_open := 0.0
+var letter_open := 0.0
+var water_node: MeshInstance3D
+var foam_bits: Array[Node3D] = []
+var led_done := -1
+var pressed := {} ## node name -> how far a button is still down
+
+func build(rules: GameRules) -> void:
+	g = rules
+	for p in PARTS:
+		var s: Node3D = load("res://assets/models/%s.glb" % p).instantiate()
+		s.name = "A_" + p
+		add_child(s)
+		_index(s)
+		Mats.dress(s)
+	for asset in ["items", "tools"]:
+		var s: Node3D = load("res://assets/models/%s.glb" % asset).instantiate()
+		Mats.dress(s)
+		for c in s.get_children():
+			if String(c.name).begins_with("i_"):
+				items[String(c.name).substr(2)] = c
+	_solid()
+	_lights()
+	_screen()
+	_labels()
+	_place()
+	_spots()
+	k.chair = Vector2(0.12, -0.55)
+	n.fish.position = n.tank.position + Vector3(0, 0.15, 0)
+
+func _index(s: Node) -> void:
+	for c in s.find_children("*", "Node3D", true, false):
+		if not n.has(String(c.name)):
+			n[String(c.name)] = c
+			c.set_meta("home", c.transform)
+
+func home(id: String) -> Transform3D: return n[id].get_meta("home")
+
+# ------------------------------------------------------------------ things you cannot walk or shine through
+func _solid() -> void:
+	var W := [ # centre, size, colour of the light it gives back
+		[Vector3(0, -0.05, 0), Vector3(4.6, 0.1, 4.2), Color(0.42, 0.50, 0.55)], [Vector3(0, 2.65, 0), Vector3(4.6, 0.1, 4.2), Color(0.45, 0.48, 0.56)],
+		[Vector3(0, 1.3, -2.05), Vector3(4.6, 2.6, 0.1), Color(0.72, 0.78, 0.95)], [Vector3(2.25, 1.3, 0), Vector3(0.1, 2.6, 4.2), Color(0.72, 0.78, 0.95)],
+		[Vector3(-1.4, 1.3, 2.05), Vector3(1.6, 2.6, 0.1), Color(0.72, 0.78, 0.95)], [Vector3(1.4, 1.3, 2.05), Vector3(1.6, 2.6, 0.1), Color(0.72, 0.78, 0.95)], [Vector3(0, 2.35, 2.05), Vector3(1.2, 0.5, 0.1), Color(0.4, 0.6, 0.6)],
+		[Vector3(-2.25, 1.3, -0.86), Vector3(0.1, 2.6, 2.28), Color(0.72, 0.78, 0.95)], [Vector3(-2.25, 1.3, 1.66), Vector3(0.1, 2.6, 0.68), Color(0.72, 0.78, 0.95)],
+		[Vector3(-0.05, 0.40, -1.52), Vector3(2.2, 0.80, 0.90), Color(0.55, 0.65, 0.95)], [Vector3(-0.05, 1.45, -1.91), Vector3(1.36, 1.0, 0.18), Color(0.4, 0.8, 0.55)],
+		[Vector3(1.68, 0.39, -1.71), Vector3(0.98, 0.78, 0.55), Color(0.75, 0.68, 0.58)], [Vector3(-1.69, 0.98, -1.80), Vector3(0.94, 1.96, 0.36), Color(0.6, 0.6, 0.65)],
+		[Vector3(1.90, 0.93, 0.60), Vector3(0.6, 1.86, 0.86), Color(0.45, 0.52, 0.80)], [Vector3(-1.95, 0.93, 1.72), Vector3(0.42, 1.86, 0.42), Color(0.55, 0.65, 0.95)]]
+	for w in W:
+		_box(self, w[0], w[1], L_WORLD).set_meta("tint", w[2])
+	var b := StaticBody3D.new(); b.collision_layer = L_WORLD; b.collision_mask = 0; b.set_meta("tint", Color(0.40, 0.62, 0.62)); n.door_leaf.add_child(b)
+	var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(1.06, 2.02, 0.09); cs.shape = bx; cs.position = Vector3(0.53, 1.03, 0); b.add_child(cs)
+
+func _box(parent: Node3D, at: Vector3, size: Vector3, layer: int) -> StaticBody3D:
+	var b := StaticBody3D.new(); b.collision_layer = layer; b.collision_mask = 0
+	var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = size; cs.shape = bx
+	b.add_child(cs); parent.add_child(b); b.position = at
+	return b
+
+# ------------------------------------------------------------------ light
+func _omni(pos: Vector3, col: Color, energy: float, rng: float, shadow := false, size := 0.0) -> OmniLight3D:
+	var l := OmniLight3D.new(); l.light_color = col; l.light_energy = energy; l.omni_range = rng; l.shadow_enabled = shadow; l.light_size = size; l.shadow_normal_bias = 0.8; l.shadow_bias = 0.03
+	add_child(l); l.position = pos
+	return l
+
+func _lights() -> void:
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.004, 0.005, 0.008)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.22, 0.40, 0.80); env.ambient_light_energy = 0.10
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.15; env.tonemap_white = 6.0
+	env.ssao_enabled = true; env.ssao_radius = 0.6; env.ssao_intensity = 2.2; env.ssao_power = 1.6; env.ssao_light_affect = 0.25
+	env.glow_enabled = true; env.glow_intensity = 0.5; env.glow_bloom = 0.02; env.glow_hdr_threshold = 1.1; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if false else Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.volumetric_fog_enabled = true; env.volumetric_fog_density = 0.016; env.volumetric_fog_albedo = Color(0.75, 0.80, 0.90); env.volumetric_fog_length = 7.0; env.volumetric_fog_detail_spread = 1.4; env.volumetric_fog_ambient_inject = 0.0; env.volumetric_fog_anisotropy = 0.45
+	env.adjustment_enabled = true; env.adjustment_contrast = 1.06; env.adjustment_saturation = 1.02
+	light_monitor = AreaLight3D.new(); light_monitor.area_size = Vector2(1.05, 0.66); light_monitor.area_range = 5.5; light_monitor.light_color = Color(0.50, 1.0, 0.74); light_monitor.shadow_enabled = true; light_monitor.shadow_bias = 0.04; light_monitor.shadow_normal_bias = 1.0; light_monitor.light_volumetric_fog_energy = 0.7; light_monitor.light_specular = 0.6
+	add_child(light_monitor); light_monitor.position = Vector3(-0.05, 1.52, -1.70); light_monitor.rotation = Vector3(deg_to_rad(-4), PI, 0)
+	light_bulb = _omni(Vector3(-0.1, 1.94, 0.12), Color(1.0, 0.72, 0.42), 0.0, 4.2, true, 0.035); light_bulb.omni_attenuation = 1.3; light_bulb.light_volumetric_fog_energy = 0.8
+	light_beacon = _omni(Vector3(0, 2.42, 1.80), Color(1.0, 0.09, 0.04), 0.0, 5.0, true, 0.05)
+	light_lift = _omni(Vector3(-2.95, 2.0, 0.8), Color(0.88, 0.94, 1.0), 0.0, 3.6, true, 0.1)
+	light_term = _omni(Vector3(1.60, 1.02, -1.52), Color(1.0, 0.60, 0.20), 0.10, 1.1)
+	light_vend = _omni(Vector3(1.42, 1.72, 0.60), Color(0.75, 0.84, 1.0), 0.10, 1.3)
+	for i in 3:
+		light_fx.append(_omni(Vector3.ZERO, Color.WHITE, 0.0, 6.0))
+	light_chamber = SpotLight3D.new(); light_chamber.light_energy = 0.0; light_chamber.spot_range = 9.0; light_chamber.spot_angle = 48.0; light_chamber.shadow_enabled = true; light_chamber.light_size = 0.12; light_chamber.light_volumetric_fog_energy = 2.5
+	add_child(light_chamber); light_chamber.position = Vector3(0, 1.7, 3.9)
+
+# ------------------------------------------------------------------ the monitor
+func _screen() -> void:
+	cctv = SubViewport.new(); cctv.size = Vector2i(320, 204); cctv.render_target_update_mode = SubViewport.UPDATE_DISABLED; cctv.positional_shadow_atlas_size = 1024; cctv.msaa_3d = Viewport.MSAA_DISABLED
+	add_child(cctv)
+	cctv_cam = Camera3D.new(); cctv_cam.fov = 74; cctv_cam.near = 0.08; cctv_cam.far = 14; cctv_cam.cull_mask = V_NORMAL | V_BODY | V_FIGURE
+	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.BLACK; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.WHITE; e.ambient_light_energy = 0.55; e.tonemap_mode = Environment.TONE_MAPPER_REINHARDT; e.tonemap_exposure = 1.5; e.ssao_enabled = true; e.ssao_intensity = 3.0
+	cctv_cam.environment = e; cctv.add_child(cctv_cam)
+	mon = SubViewport.new(); mon.size = Vector2i(320, 204); mon.disable_3d = true; mon.render_target_update_mode = SubViewport.UPDATE_ALWAYS; mon.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(mon)
+	mon_pic = TextureRect.new(); mon_pic.texture = cctv.get_texture(); mon_pic.size = Vector2(320, 204); mon.add_child(mon_pic)
+	var f: Font = load("res://assets/fonts/vt323.ttf")
+	mon_label = _mon_text(f, 16, Vector2(8, 4)); mon_label2 = _mon_text(f, 16, Vector2(8, 182)); mon_big = _mon_text(f, 32, Vector2(0, 80)); mon_big.size = Vector2(320, 40); mon_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	screen_mat = ShaderMaterial.new(); screen_mat.shader = load("res://shaders/screen.gdshader"); screen_mat.set_shader_parameter("feed", mon.get_texture())
+	Mats.swap(n.screen, "screen", screen_mat)
+	body = load("res://assets/models/guard.glb").instantiate(); Mats.dress(body); _layer(body, V_BODY); add_child(body)
+	figure = load("res://assets/models/figure.glb").instantiate(); Mats.dress(figure); _layer(figure, V_FIGURE); add_child(figure); figure.visible = false
+	for c in figure.get_children():
+		if c is Node3D: c.position = Vector3.ZERO
+
+func _mon_text(f: Font, size: int, at: Vector2) -> Label:
+	var l := Label.new(); l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", Color(1, 1, 1)); l.add_theme_color_override("font_shadow_color", Color.BLACK); l.position = at; mon.add_child(l)
+	return l
+
+func _layer(o: Node, layer: int) -> void:
+	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false):
+		mi.layers = layer
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+# ------------------------------------------------------------------ little displays
+func _text3d(parent: Node3D, at: Vector3, basis: Basis, height: float, col: Color, energy := 1.6) -> Label3D:
+	var l := Label3D.new(); l.font = load("res://assets/fonts/vt323.ttf"); l.font_size = 32; l.pixel_size = height / 32.0; l.modulate = Color(col.r * energy, col.g * energy, col.b * energy); l.outline_size = 0; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; l.shaded = false; l.double_sided = false; l.render_priority = 1
+	parent.add_child(l); l.position = at; l.basis = basis
+	return l
+
+func _labels() -> void:
+	# the faces lie in Blender's xz plane looking along -y, which is +z here: exactly how Label3D sits
+	var up := Basis(Vector3.RIGHT, -PI / 2)
+	labels.code = _text3d(n.disp_code, Vector3(0, 0.002, 0), up, 0.072, Color(0.35, 1.0, 0.5))
+	labels.count = _text3d(n.disp_count, Vector3(0, 0.002, 0), up, 0.062, Color(1.0, 0.16, 0.08), 2.0)
+	labels.year = _text3d(n.disp_year, Vector3(0, 0.002, 0), up, 0.105, Color(0.35, 1.0, 0.5))
+	labels.lift = _text3d(n.disp_lift, Vector3(0, 0, 0.002), Basis(), 0.085, Color(1.0, 0.45, 0.12))
+	labels.vend = _text3d(n.disp_vend, Vector3(0, 0, 0.002), Basis(), 0.052, Color(1.0, 0.62, 0.2))
+	labels.term = _text3d(n.terminal, Vector3(-0.105, 0.072, 0.012), Basis(), 0.0165, Color(1.0, 0.66, 0.22))
+	labels.term.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; labels.term.vertical_alignment = VERTICAL_ALIGNMENT_TOP; labels.term.width = 0.21 / labels.term.pixel_size; labels.term.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; labels.term.line_spacing = -6
+	for i in 3:
+		labels["lk%d" % i] = _text3d(n["disp_lk_%d" % i], Vector3(0, 0, 0.001), Basis(), 0.034, Color(0.05, 0.05, 0.06), 1.0)
+		labels["lk%d" % i].shaded = true
+
+# ------------------------------------------------------------------ things lying about
+func item(id: String) -> Node3D:
+	var map := {resign = "form", resign_signed = "form", handbookc = "handbook", torch = "violet", torch_dead = "violet", mug_tea = "mug", mug_water = "mug", mug_fish = "mug", kpmanual = "leaflet", doodle = "envelope", p_ext = "extinguisher", cat = ""}
+	var o := Node3D.new()
+	var src: String = map.get(id, id)
+	if id == "cat":
+		var c: Node3D = n.cat.duplicate(); c.transform = Transform3D(); c.visible = true; o.add_child(c)
+		return o
+	if items.has(src):
+		var c: Node3D = items[src].duplicate(); c.transform = Transform3D(); o.add_child(c)
+	if src == "violet" or src == "flashlight":
+		var c: Node3D = items[src + "_lens"].duplicate(); c.transform = Transform3D(); o.add_child(c)
+	if id in ["mug_tea", "mug_water", "mug_fish"]:
+		var c: Node3D = items.mug_liquid.duplicate(); c.transform = Transform3D(); o.add_child(c)
+		if id != "mug_tea": Mats.swap(c, "m_liquid", Mats.get_mat("water"))
+		if id == "mug_fish":
+			var fi: Node3D = n.fish.duplicate(); fi.transform = Transform3D(Basis(Vector3.RIGHT, 1.2), Vector3(0, 0.082, 0)); o.add_child(fi)
+	return o
+
+func _put(spot: String, id: String, at: String, xf := Transform3D()) -> void:
+	var o := item(id); o.name = "P_" + spot
+	var into: Node3D = n[at] if at != "" else self
+	into.add_child(o)
+	o.transform = xf
+	placed[spot] = o; n[spot + "@"] = o
+
+func _place() -> void:
+	var lie := func(yaw: float, up := 0.0) -> Transform3D: return Transform3D(Basis(Vector3.UP, yaw), Vector3(0, up, 0))
+	_put("p_mug", "mug", "at_p_mug", lie.call(0.6)); _put("p_pen", "pen", "at_p_pen"); _put("p_resign", "resign", "at_p_resign", lie.call(0.1)); _put("p_fishfood", "fishfood", "at_p_fishfood", Transform3D(Basis(Vector3.BACK, PI / 2) * Basis(Vector3.RIGHT, 0.2), Vector3(0.03, 0.03, 0)))
+	_put("kpmanual", "kpmanual", "at_kpmanual", lie.call(-0.25)); _put("p_tape", "tape", "at_p_tape", lie.call(0.2)); _put("doodle", "doodle", "at_doodle", lie.call(-0.12)); _put("p_duck", "duck", "at_p_duck", lie.call(0.3)); _put("p_matkey", "matkey", "at_p_matkey", lie.call(2.4))
+	_put("p_torch", "torch", "at_p_torch", lie.call(-2.2, 0.03)); _put("fireaxe", "axe", "at_fireaxe", Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.05, -0.02, 0.02))); _put("p_ext", "p_ext", "at_p_ext", Transform3D(Basis(), Vector3(0, -0.04, 0.0)))
+	_put("p_redcard", "redcard", "at_p_redcard", Transform3D(Basis(Vector3.UP, 0.3), Vector3(0, 0, 0))); _put("p_signhalf", "signhalf", "at_p_signhalf", Transform3D(Basis(Vector3.BACK, 0.1) * Basis(Vector3.RIGHT, -0.15), Vector3(0, 0.005, -0.02)).scaled_local(Vector3.ONE * 0.72)); _put("p_pizza", "pizza", "at_lift", lie.call(0.4))
+	# the handbook lives in the paper rest at the right end of the desk
+	var hb := item("handbookc"); add_child(hb); hb.transform = desk_at(0.925, -0.185, -0.014); placed.handbook = hb; n["handbook@"] = hb
+	var gb := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.030; cy.bottom_radius = 0.033; cy.height = 0.026; gb.mesh = cy; gb.material_override = Mats.flat(Color(1.0, 0.70, 0.22), 0.16, 1.0, 0.25, Color(1.0, 0.65, 0.15)); add_child(gb); gb.transform = desk_at(-0.44, -0.25, -0.02); placed.gold = gb; n["gold@"] = gb
+
+## A place on the sloping desk top: right, away from you, up out of the panel.
+static func desk_at(u: float, v: float, w: float) -> Transform3D:
+	var b := Basis(Vector3.RIGHT, deg_to_rad(17))
+	return Transform3D(b, Vector3(-0.05, 0.915, -1.36) + b * Vector3(u, w, -v))
+
+# ------------------------------------------------------------------ what can be touched
+func _aabb(o: Node3D) -> AABB:
+	var out := AABB(); var first := true
+	var list: Array = [o] if o is MeshInstance3D else []
+	if list.is_empty() or o.has_meta("whole") or String(o.name).begins_with("P_") or not (o is MeshInstance3D):
+		list += o.find_children("*", "MeshInstance3D", true, false)
+	for mi: MeshInstance3D in list:
+		var a: AABB = (o.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
+		out = a if first else out.merge(a); first = false
+	return out
+
+func spot(id: String, node, arg = null, pad := 0.006, size := Vector3.ZERO, at := Vector3.ZERO) -> Area3D:
+	var o: Node3D = n[node] if node is String else node
+	var a := Area3D.new(); a.collision_layer = L_SPOT; a.collision_mask = 0; a.monitoring = false; a.set_meta("spot", id); a.set_meta("arg", arg); a.set_meta("node", o)
+	var cs := CollisionShape3D.new(); var bx := BoxShape3D.new()
+	if size == Vector3.ZERO:
+		var bb := _aabb(o); bx.size = (bb.size + Vector3.ONE * pad * 2.0).max(Vector3.ONE * 0.012); cs.position = bb.get_center()
+	else:
+		bx.size = size; cs.position = at
+	cs.shape = bx; a.add_child(cs); o.add_child(a)
+	if not spot_areas.has(id): spot_areas[id] = []
+	spot_areas[id].append(a)
+	return a
+
+func _spots() -> void:
+	for d in 10: spot("keypad", "key_%d" % d, d, 0.004)
+	spot("keypad", "key_C", "C", 0.004); spot("keypad", "key_star", "C", 0.004)
+	for i in 9: spot("pattern", "dot_%d" % (i + 1), i + 1, 0.012)
+	spot("redbutton", "redbutton", null, 0.004); spot("redbutton", "redcover", "cover", 0.0)
+	for i in 49: spot("matrix", "mx_%02d" % i, i, 0.002)
+	for i in 4: spot("colour", "colour_%d" % i, i, 0.004); spot("green%d" % (i + 1), "green_%d" % (i + 1), null, 0.006)
+	for i in 3: spot("roman", "roman_%d" % (i + 1), i + 1, 0.004)
+	spot("year", "year_left", -1); spot("year", "year_right", 1)
+	spot("flap", "flap"); spot("shutter", "shutter_l"); spot("shutter", "shutter_r"); spot("shutter", "desk_eye", null, 0.0); spot("reset", "reset", null, 0.015); spot("screen", "screen_rocker", null, 0.01); spot("cctv", "cctv_knob", null, 0.008); spot("panic", "panic"); spot("photo", "photo"); spot("monitor", "screen", null, 0.0)
+	for l in ["code", "key", "pattern"]: spot("lamps", "lamp_" + l, null, 0.008); spot("lamps", "dlamp_" + l, null, 0.02)
+	for i in range(1, 8): spot("hb%d" % i, "hb%d" % i, null, 0.012)
+	spot("pedestal", self, null, 0, Vector3(0.56, 0.56, 0.03), Vector3(0.685, 0.42, -1.085)); spot("gold", "gold@", null, 0.01); spot("handbook", "handbook@")
+	spot("door", "door_leaf", null, 0.0); spot("sign", "sign", null, 0.01); spot("peephole", self, null, 0, Vector3(0.09, 0.09, 0.05), Vector3(0.0, 1.415, 1.92)); spot("keyhole", self, null, 0, Vector3(0.10, 0.15, 0.06), Vector3(-0.35, 1.27, 1.92)); spot("letterbox", "letter_flap", null, 0.03); spot("catflap", "cat_flap", null, 0.01); spot("wheel", "wheel", null, 0.01)
+	for i in range(1, 4): spot("hinge", "pin_%d" % i, null, 0.02)
+	spot("intercom", "intercom", null, 0.0, Vector3(0.15, 0.24, 0.06), Vector3(0, 0.07, 0)); spot("bell", "bell", null, 0.02); spot("plaque", "plaque", null, 0, Vector3(0.26, 0.12, 0.02)); spot("days", "days", null, 0, Vector3(0.62, 0.25, 0.03)); spot("mat", "mat"); spot("window", "window", null, 0, Vector3(0.96, 0.9, 0.06)); spot("alarm", "alarm", null, 0.03); spot("fireaxe", "fireaxe@"); spot("fireaxe", "axe_glass", null, 0.0); spot("p_ext", "p_ext@")
+	spot("smoke", "smoke", null, 0, Vector3(0.14, 0.07, 0.14)); spot("camera", "camera", null, 0.01); spot("lightswitch", "lightswitch", null, 0.03); spot("rug", "rug"); spot("hatch", "hatch"); spot("plant", "plant", null, 0, Vector3(0.36, 0.62, 0.36), Vector3(0, 0.02, 0)); spot("mousehole", "mousehole", null, 0, Vector3(0.05, 0.10, 0.10)); spot("hollow", "hollow", null, 0, Vector3(0.04, 0.5, 0.5))
+	spot("tank", "tank", null, 0.0); spot("kettle", "kettle"); spot("radio", "radio", null, 0.0); spot("radio", "radio_knob", "knob", 0.012); spot("clock", "clock", null, 0.0); spot("terminal", "terminal", null, 0.02); spot("terminal", self, null, 0, Vector3(0.34, 0.03, 0.13), Vector3(1.60, 0.80, -1.545))
+	for i in range(1, 4): spot("drawer%d" % i, "drawer%d" % i, null, 0, Vector3(0.44, 0.20, 0.05), Vector3(0, 0.105, 0.005))
+	for p in ["p_mug", "p_pen", "p_resign", "p_fishfood", "kpmanual", "p_tape", "doodle", "p_duck", "p_matkey", "p_torch", "p_redcard", "p_signhalf", "p_pizza"]: spot(p, p + "@", null, 0.012)
+	spot("noticeboard", "noticeboard", null, 0, Vector3(0.88, 0.68, 0.012)); spot("memo", "memo", null, 0.005)
+	spot("phone", "phone", null, 0, Vector3(0.09, 0.235, 0.20), Vector3(0.0, 0, 0)); spot("phone", "receiver", "H", 0.004)
+	for i in 12:
+		var key: String = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "D"][i]
+		var a := spot("phone", self, key, 0, Vector3(0.030, 0.030, 0.030), Vector3(2.2 - 0.090, 1.497 - floorf(i / 3.0) * 0.035, -1.05 + (i % 3 - 1) * 0.036)); a.set_meta("key", key)
+	spot("painting", "painting", null, 0.0); spot("safe", "safe_door", null, 0.0); spot("safe", "safe_dial", "dial", 0.004)
+	spot("vending", "vend_glass", null, 0.0); spot("vendtray", "vendtray", null, 0.01); spot("vendtray", "at_coin", null, 0, Vector3(0.10, 0.07, 0.03), Vector3(0, 0.02, 0)); spot("vendkick", "vendkick", null, 0, Vector3(0.24, 0.24, 0.05))
+	for c in "ABCDEF123456": spot("vending", "vk_" + c, c, 0.003)
+	spot("locker", "locker_door", null, 0.0)
+	for i in 3: spot("locker", "lk_%d" % i, i, 0.004)
+	spot("lift", "lift_l", null, 0.0); spot("lift", "lift_r", null, 0.0); spot("lift", "lift_call", null, 0.02); spot("lift", "at_lift", null, 0, Vector3(1.0, 2.1, 0.1), Vector3(0, 1.05, -0.3)); spot("punch", "punch", null, 0.0); spot("mirror", "mirror", null, 0.0); spot("coat", "coat", null, -0.02); spot("vent", "vent", null, 0.0); spot("fusebox", "fuse_door", null, 0.0)
+	for f in ["lights", "maglock", "lift", "vent", "console", "mystery"]: spot("fusebox", "fuse_" + f, f, 0.014)
+	spot("thermostat", "thermostat", null, 0, Vector3(0.18, 0.10, 0.04)); spot("thermostat", "therm_dial", "dial", 0.01)
+	n.chair.set_meta("whole", true); spot("chair", "chair", null, -0.02); spot("cat", "cat")
+
+## Hide what the rules say is not there, so that the crosshair passes through it.
+func refresh_spots() -> void:
+	for id: String in spot_areas:
+		var on: bool = id == "monitor" or g.visible(id)
+		for a: Area3D in spot_areas[id]:
+			a.collision_layer = L_SPOT if on and a.get_meta("node").is_visible_in_tree() else 0
+
+func press_part(name_: String) -> void: pressed[name_] = 1.0
+
+# ------------------------------------------------------------------ catching up with the rules
+func glide(key: String, target: float, speed: float, dt: float) -> float:
+	var v: float = k.get(key, target)
+	v += (target - v) * (1.0 - exp(-dt * speed))
+	if absf(target - v) < 0.0004: v = target
+	k[key] = v
+	return v
+
+func reset() -> void:
+	for b in foam_bits: b.queue_free()
+	foam_bits.clear()
+	door_angle = 0.0; lift_force = -1.0; lift_text = ""; dim = 1.0; flicker = 0.0; face_for = 0.0; alarm_force = false; count_text = ""; snow = 0.0; goldrise = 0.0
+	k.chair = Vector2(0.12, -0.55); chair_vel = Vector2.ZERO; n.fish.visible = true
+	for v in [visitor, relief]:
+		if v: v.queue_free()
+	visitor = null; relief = null
+	n.door_leaf.transform = home("door_leaf"); n.door_leaf.visible = true
+
+func _turn(id: String, axis: Vector3, a: float) -> void: n[id].transform = home(id) * Transform3D(Basis(axis, a), Vector3.ZERO)
+func _shift(id: String, d: Vector3) -> void: n[id].transform = home(id).translated_local(d)
+
+func sync(dt: float, cam: Camera3D) -> void:
+	t += dt
+	var s := g.state
+	var power: bool = s.power.console
+	refresh_spots()
+	for p: String in pressed.keys():
+		pressed[p] = maxf(0.0, pressed[p] - dt * 6.0)
+		if p == "reset": _turn("reset", Vector3.RIGHT, sin(minf(1.0, pressed[p]) * PI) * 0.7)
+		elif p.begins_with("vk_") or p in ["lift_call", "bell", "intercom", "alarm"]: _shift(p, Vector3(0, 0, -0.006 * sin(pressed[p] * PI)))
+		else: _shift(p, Vector3(0, -0.011 * sin(pressed[p] * PI), 0))
+		if pressed[p] <= 0.0: pressed.erase(p)
+	# ---- door
+	door_shake = maxf(0.0, door_shake - dt * 1.6)
+	var ajar := 0.10 if g.finale else 0.0
+	var a := maxf(door_angle, ajar) + door_shake * 0.004 * sin(t * 70.0)
+	_turn("door_leaf", Vector3.UP, a)
+	wheel_spin *= exp(-dt * 1.6); k.wheel = k.get("wheel", 0.0) + wheel_spin * dt; n.wheel.transform = home("wheel") * Transform3D(Basis(Vector3.BACK, k.wheel), Vector3.ZERO)
+	n.sign_half.visible = s.sign_fixed; n.door_key.visible = s.lock.key
+	for i in 3: n["pin_%d" % (i + 1)].visible = i < s.pins
+	letter_open = maxf(0.0, letter_open - dt * 1.5); _turn("letter_flap", Vector3.RIGHT, -minf(1.0, letter_open * 2.0) * 1.2 - (0.35 if s.letter else 0.0))
+	flap_open = maxf(0.0, flap_open - dt * 1.2); _turn("cat_flap", Vector3.RIGHT, -sin(minf(1.0, flap_open) * PI) * 1.1)
+	for l in ["code", "key", "pattern"]:
+		var m := Mats.get_mat("m_lamp_on" if s.lock[l] and power else "m_lamp"); _paint("lamp_" + l, m); _paint("dlamp_" + l, m)
+	# ---- desk
+	_turn("flap", Vector3.RIGHT, -glide("flap", 1.9 if s.flap else 0.0, 9, dt))
+	var sh := glide("shutter", 1.0 if s.shutter else 0.0, 7, dt); _shift("shutter_l", Vector3(-0.142 * sh, 0, 0)); _shift("shutter_r", Vector3(0.142 * sh, 0, 0)); n.shutter_l.scale.x = 1.0 - 0.90 * sh; n.shutter_r.scale.x = 1.0 - 0.90 * sh
+	_turn("redcover", Vector3.RIGHT, -glide("cover", 1.95 if s.cover else 0.0, 8, dt)); _shift("redbutton", Vector3(0, -0.016 * glide("red", 1.0 if red_down else 0.0, 26, dt), 0))
+	_turn("screen_rocker", Vector3.BACK, glide("rock", 0.0 if s.screen else 0.34, 22, dt)); _turn("cctv_knob", Vector3.UP, glide("knob", -(s.ch - 1) * 0.70, 14, dt))
+	for i in 49: _paint("mx_%02d" % i, Mats.get_mat("m_matrix_on" if s.matrix[i] and power else "m_matrix"))
+	labels.code.text = "" if not power else (s.kp_msg if s.kp_msg else String(s.kp).rpad(4, "-")); labels.year.text = str(s.year) if power else ""
+	labels.count.text = "" if not power else (count_text if count_text else ("%03d" % ceili(s.cd) if s.cd != null and s.cd is float else ("%03d" % int(s.cd) if s.cd != null else "---")))
+	var gp := glide("gold", 1.0 if s.hb.size() >= 7 else 0.0, 1.6, dt); placed.gold.transform = desk_at(-0.44, -0.25, -0.022 + 0.034 * gp); placed.gold.visible = gp > 0.02
+	if led_done != g.found_count():
+		led_done = g.found_count()
+		for i in 26: _paint("led_%02d" % i, Mats.get_mat("m_led_on" if i < ceili(led_done / 6.0) else "m_led"))
+	var eye: ShaderMaterial = Mats.get_mat("m_eye"); var to: Vector3 = (n.desk_eye.global_transform.affine_inverse() * cam.global_position).normalized() if cam else Vector3.UP
+	k.eye = (k.get("eye", Vector3.UP) as Vector3).slerp((to + Vector3(sin(floorf(t * 1.7) * 7.1), 0, cos(floorf(t * 2.3) * 3.3)) * 0.03).normalized(), 1.0 - exp(-dt * 12.0)); eye.set_shader_parameter("look", k.eye); eye.set_shader_parameter("pupil", 0.30 + 0.12 * sin(t * 0.6) + (0.12 if g.dark() else 0.0))
+	placed.handbook.visible = g.visible("handbook")
+	# ---- light
+	flicker = maxf(0.0, flicker - dt)
+	var fl := 1.0 if flicker <= 0.0 else (0.05 if fmod(sin(floorf(t * 22.0) * 12.9) * 43758.5, 1.0) > 0.1 else 0.8)
+	var lit: bool = g.lights_on()
+	var be := glide("bulb", 1.0 if lit else 0.0, 14 if lit else 9, dt) * fl * dim
+	light_bulb.light_energy = 1.15 * be; light_bulb.visible = be > 0.01
+	var bm: StandardMaterial3D = Mats.get_mat("m_bulb"); bm.emission_enabled = true; bm.emission = Color(1.0, 0.76, 0.42).lerp(Color(1, 0.3, 0.05), 1.0 - be); bm.emission_energy_multiplier = 5.0 * be
+	var sway: float = 0.02 * sin(t * 0.9) + k.get("bulb_kick", 0.0) * sin(t * 4.4); k.bulb_kick = k.get("bulb_kick", 0.0) * exp(-dt * 0.8)
+	_turn("bulb_flex", Vector3.BACK, sway); light_bulb.global_position = n.bulb.global_transform * Vector3(0, -0.06, 0); _turn("lightswitch", Vector3.BACK, sway * 0.6 + 0.012 * sin(t * 1.3)); 
+	if k.get("cord", 0.0) > 0.0: k.cord = maxf(0.0, k.cord - dt * 3.0); n.lightswitch.position.y -= 0.05 * sin(k.cord * PI)
+	var mon_on: bool = g.monitor_on()
+	var mp := glide("screen", 1.0 if mon_on else 0.0, 12 if mon_on else 20, dt); screen_mat.set_shader_parameter("power", mp); face_for = maxf(0.0, face_for - dt)
+	var sn := maxf(snow, 0.85 if s.ch == 4 else 0.0) + (0.5 if fmod(t, 13.7) < 0.12 else 0.0); screen_mat.set_shader_parameter("snow", sn); screen_mat.set_shader_parameter("roll", fmod(t * 1.7, 1.0) if fmod(t, 31.0) < 0.4 else 0.0); screen_mat.set_shader_parameter("gain", fl)
+	light_monitor.light_energy = (1.25 + 0.04 * sin(t * 31.0) + 0.06 * sin(t * 7.3)) * mp * fl * dim * (1.25 if sn > 0.4 else 1.0); light_monitor.visible = mp > 0.02
+	light_term.light_energy = 0.10 * dim; light_vend.light_energy = 0.11 * dim * fl; var vl: StandardMaterial3D = Mats.get_mat("m_vendlogo"); vl.emission_energy_multiplier = 0.55 * dim * fl
+	var al: bool = s.alarm or alarm_force; light_beacon.visible = al; var bk: StandardMaterial3D = Mats.get_mat("m_beacon"); bk.emission_enabled = al; bk.emission = Color(1, 0.08, 0.03)
+	if al: var q := pow(maxf(0.0, sin(t * 5.2)), 2.0); light_beacon.light_energy = 3.4 * q; bk.emission_energy_multiplier = 5.0 * q
+	var day := 1.0 if lit else 0.0; k.glow = glide("glow", 0.0 if lit else 1.0, 0.5, dt); var st: StandardMaterial3D = Mats.get_mat("m_star"); st.emission_enabled = true; st.emission = Color(0.55, 1.0, 0.45); st.emission_energy_multiplier = 0.55 * k.glow * (1.0 if g.dark() else 0.35) + 0.0 * day
+	# ---- lift
+	var want := lift_force if lift_force >= 0.0 else (1.0 if (s.shift_over or (s.pizza_at != null and s.t >= s.pizza_at and not s.got.has("pizza"))) and s.power.lift else 0.0)
+	var li := glide("lift", want, 2.6, dt); _shift("lift_l", Vector3(-0.50 * li, 0, 0)); _shift("lift_r", Vector3(0.50 * li, 0, 0)); light_lift.light_energy = 1.5 * li * dim; light_lift.visible = li > 0.02; labels.lift.text = (lift_text if lift_text else "-11") if s.power.lift else ""; _paint("lift_call", Mats.get_mat("m_liftcall"))
+	# ---- south and floor
+	var rg := glide("rug", 1.0 if s.rug else 0.0, 5, dt); n.rug.scale.x = 1.0 - 0.72 * rg; n.rug.scale.y = 1.0 + 3.0 * sin(rg * PI); n.hatch.visible = rg > 0.05
+	_turn("mat", Vector3.RIGHT, -glide("mat", 0.0 if not s.mat_up else -1.15, 7, dt)); placed.p_matkey.visible = g.visible("p_matkey")
+	var gr := glide("plant", 0.55 + 0.45 * s.plant.drinks.size() + (0.6 if s.plant.drinks.size() >= 3 else 0.0), 1.2, dt); n.plantleaf.scale = Vector3.ONE * gr; n.plantleaf.rotation.y = 0.03 * sin(t * 0.7)
+	n.axe_glass.visible = s.axe_glass; placed.fireaxe.visible = g.visible("fireaxe"); placed.p_ext.visible = g.visible("p_ext"); n.smoke.visible = not s.smoke_taken
+	_turn("camera", Vector3.UP, 0.0 if s.camera_blind else 0.10 * sin(t * 0.31))
+	# ---- shelves
+	fish_t += dt * (2.4 if s.fish.fed.size() and s.real - s.fish.fed_real < 4.0 else 1.0); var fa := fish_t * 0.5
+	if n.fish.visible and not s.fish.out:
+		var fp := Vector3(0.13 * sin(fa) , 0.155 + 0.03 * sin(fish_t * 0.83), 0.055 * sin(fa * 2.0)); var fv := Vector3(cos(fa) * 0.13, 0.02 * cos(fish_t * 0.83), cos(fa * 2.0) * 0.11); n.fish.position = n.tank.position + fp; n.fish.basis = Basis.looking_at(-fv.normalized(), Vector3.UP) * Basis(Vector3.UP, 0.18 * sin(t * 11.0)) * Basis(Vector3.UP, PI); n.fish.scale = Vector3.ONE * 1.1
+	n.fish.visible = not s.fish.out and k.get("fish_show", true)
+	var rf: float = s.radio.f; n.radio_needle.position = home("radio_needle").origin + Vector3((rf - 98.0) / 20.0 * 0.27, 0, 0); _turn("radio_knob", Vector3.BACK, -rf * 1.3)
+	var rd: StandardMaterial3D = Mats.get_mat("m_radiodial"); rd.emission_enabled = s.radio.on; rd.emission = Color(1.0, 0.62, 0.25); rd.emission_energy_multiplier = 0.8
+	n.kettle.position = home("kettle").origin + (Vector3(sin(t * 60.0), 0, cos(t * 53.0)) * 0.0006 if s.kettle.boil else Vector3.ZERO)
+	var mins: float = s.t; n.clock_h.transform = home("clock_h") * Transform3D(Basis(Vector3.BACK, -mins / 720.0 * TAU), Vector3.ZERO); n.clock_m.transform = home("clock_m") * Transform3D(Basis(Vector3.BACK, -mins / 60.0 * TAU), Vector3.ZERO)
+	if s.clock_battery and s.started: n.clock_s.transform = home("clock_s") * Transform3D(Basis(Vector3.BACK, -floorf(s.real) / 60.0 * TAU), Vector3.ZERO)
+	for p in ["p_mug", "p_pen", "p_resign", "p_fishfood", "kpmanual", "p_tape", "doodle", "p_duck", "p_torch", "p_redcard", "p_signhalf", "p_pizza"]: placed[p].visible = g.visible(p) or (p in ["p_resign", "p_fishfood", "kpmanual"] and not s.got.has(p.trim_prefix("p_"))) or (p == "p_tape" and not s.got.has("tape")) or p == "doodle" or (p == "p_duck" and not s.got.has("duck"))
+	placed.p_pizza.visible = g.visible("p_pizza")
+	for i in range(1, 4): _shift("drawer%d" % i, Vector3(0, 0, glide("dr%d" % i, (0.30 if s.drawer[i] else 0.0) if i < 3 else [0.0, 0.004, 0.010, 0.02, 0.30][mini(4, int(s.drawer[3]))], 9, dt)))
+	# ---- walls
+	_turn("painting", Vector3.UP, -glide("painting", 1.95 if s.painting else 0.0, 5, dt)); _turn("safe_door", Vector3.UP, -glide("safe", 1.9 if s.safe.open else 0.0, 4, dt)); _turn("memo", Vector3.RIGHT, -glide("memo", 1.9 if s.memo_up else 0.0, 7, dt))
+	_turn("locker_door", Vector3.UP, -glide("locker", 0.10 if s.hiding else (1.85 if s.locker.open else 0.0), 6, dt)); _turn("fuse_door", Vector3.UP, -glide("fusedoor", 2.3 if s.fuse_open else 0.0, 7, dt))
+	for i in 3: labels["lk%d" % i].text = str(int(s.locker.dial[i])); n["lk_%d" % i].transform = home("lk_%d" % i) * Transform3D(Basis(Vector3.RIGHT, glide("lk%d" % i, s.locker.dial[i] * TAU / 10.0, 16, dt)), Vector3.ZERO)
+	for f in s.power: _turn("fuse_" + f, Vector3.RIGHT, glide("f_" + f, 0.0 if s.power[f] else 0.7, 20, dt))
+	_turn("vent", Vector3.RIGHT, glide("vent", 0.0 if not s.vent else 1.45, 5, dt)); n.therm_dial.rotation = home("therm_dial").basis.get_euler() + Vector3(0, 0, 0); n.therm_dial.transform = home("therm_dial") * Transform3D(Basis(Vector3.BACK, -(s.thermo - 19) * 0.09), Vector3.ZERO)
+	n.coat.position = home("coat").origin + Vector3(0, 0, 0); n.coat.visible = not k.get("coat_off", false)
+	labels.vend.text = String(s.vend.sel) if s.vend.sel else ("%d CR" % s.vend.credit if s.vend.credit else "COIN")
+	_turn("vendtray", Vector3.RIGHT, glide("tray", 0.5 if s.vend.slot else 0.0, 9, dt)); _vend_slot(s.vend.slot)
+	n.receiver.transform = home("receiver").translated_local(Vector3(0, 0.03, 0.05) * (1.0 if s.phone.line != null else 0.0)) * Transform3D(Basis(Vector3.BACK, 0.02 * sin(t * 60.0) if s.ring and fmod(t, 3.0) < 1.2 else 0.0), Vector3.ZERO)
+	n.cat.visible = s.cat == "room"
+	_figure(s); _chair(dt, s); _cctv(dt, s, cam)
+
+func _vend_slot(id) -> void:
+	if k.get("slot_id") == id: return
+	k.slot_id = id
+	if k.get("slot_node"): k.slot_node.queue_free()
+	k.slot_node = null
+	if id: k.slot_node = item(id); n.at_vend.add_child(k.slot_node); k.slot_node.rotation = Vector3(0, 0.6, 1.3 if id in ["screwdriver", "cola", "smallcan", "crisps"] else 0.0)
+
+func _paint(id: String, m: Material) -> void:
+	var mi := n[id] as MeshInstance3D
+	if mi and mi.get_surface_override_material(0) != m: mi.set_surface_override_material(0, m)
+
+func _chair(dt: float, s: Dictionary) -> void:
+	var c: Vector2 = k.chair + chair_vel * dt; chair_vel *= exp(-dt * 3.2)
+	c.x = clampf(c.x, -1.6, 1.25); c.y = clampf(c.y, -0.80, 1.45); k.chair = c
+	n.chair.position = Vector3(c.x, 0, c.y); n.chair_seat.rotation.y = k.get("seat", 0.0)
+
+func _figure(s: Dictionary) -> void:
+	var on: bool = s.figure > 0 and not k.get("figure_real", false)
+	if k.get("figure_real", false): return
+	figure.visible = on
+	if not on: return
+	var steps := [Vector3(-0.45, 0, 1.55), Vector3(-0.35, 0, 1.55), Vector3(-0.05, 0, 1.05), Vector3(0.22, 0, 0.55), Vector3(0.10, 0, 0.10), Vector3(0, 0, -0.2)]
+	figure.position = steps[clampi(s.figure, 0, 5)]; figure.rotation.y = PI + 0.12 * sin(t * 0.4)
+	figure.get_child(0).visible = s.figure < 4
+	if figure.get_child_count() > 1: figure.get_child(1).visible = s.figure >= 4
+
+func _cctv(dt: float, s: Dictionary, cam: Camera3D) -> void:
+	cctv_wait -= dt
+	if cam: body.position = Vector3(cam.global_position.x, 0.0, cam.global_position.z); body.rotation.y = cam.global_rotation.y + PI
+	body.visible = not s.hiding
+	if not g.monitor_on(): return
+	var h := int(s.t)
+	mon_label.text = ["", "CAM 1  DOOR", "CAM 2  LIFT", "CAM 3  CORRIDOR", "CAM 4"][s.ch]; mon_label2.text = "%02d:%02d:%02d  21-12-%d%s" % [floori(h / 60.0), h % 60, int(fmod(s.real, 60.0)), s.year, "  REC" if fmod(t, 1.2) < 0.7 else ""]
+	if cctv_wait > 0.0: return
+	cctv_wait = cctv_every
+	match int(s.ch):
+		2: cctv_cam.position = Vector3(0.4, 2.35, -0.9); cctv_cam.look_at(Vector3(-2.4, 0.9, 0.9))
+		3: cctv_cam.position = Vector3(-2.9, 1.9, 1.25); cctv_cam.look_at(Vector3(-2.9, 0.6, 0.3))
+		_: cctv_cam.position = Vector3(0.95, 2.36, -1.60); cctv_cam.look_at(Vector3(-0.15, 0.72, 1.3))
+	if s.camera_blind and s.ch == 1: mon_pic.modulate = Color(0.9, 0.9, 0.9); mon_pic.texture = null; mon_big.text = "NO PICTURE"
+	else: mon_pic.texture = cctv.get_texture(); mon_big.text = k.get("mon_text", "")
+	cctv.render_target_update_mode = SubViewport.UPDATE_ONCE
