@@ -104,7 +104,9 @@ func load_set(kind: String) -> Chamber:
 	ch = Chamber.new(); add_child(ch); ch.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 2.10)); ch.build(kind, room)
 	return ch
 func swing(to: float, dur: float, e := IO) -> Signal:
-	var a := room.door_angle; var s0 := spot_k; return tw(dur, func(k): room.door_angle = a + (to - a) * k; spot_k = s0 + ((1.0 if to > 0.01 else 0.0) - s0) * minf(1.0, k * 1.6), e)
+	var a := room.door_angle; var s0 := spot_k; var lead := 0.0 # first the bolts, then the leaf
+	if to > a + 0.01 and room.bolts < 0.99 and dur > 0.6: lead = minf(0.3, 0.7 / dur); room.unbolt(dur * lead); sfx("bolt")
+	return tw(dur, func(q): var k := curve(clampf((q - lead) / (1.0 - lead), 0.0, 1.0), e); room.door_angle = a + (to - a) * k; spot_k = s0 + ((1.0 if to > 0.01 else 0.0) - s0) * minf(1.0, k * 1.6), LIN)
 
 func open_door(sc: Dictionary) -> void:
 	var kind: String = sc.door

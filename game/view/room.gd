@@ -2,7 +2,7 @@ class_name Room
 extends Node3D
 ## The guard room: every model, what can be touched, what moves, what glows. Reads the rules' state each frame and catches up with it.
 
-const PARTS := ["shell", "papers", "console", "monitor", "door", "south", "bulb", "north", "cabinet", "east", "west", "bits", "plantleaf", "cat", "fish"]
+const PARTS := ["shell", "papers", "console", "monitor", "door", "south", "bulb", "north", "cabinet", "vending", "east", "west", "bits", "plantleaf", "cat", "fish"]
 const L_WORLD := 1
 const L_SPOT := 2
 const V_NORMAL := 1 ## visual layers
@@ -45,6 +45,10 @@ var cctv_every := 0.07
 var door_angle := 0.0
 var door_shake := 0.0
 var wheel_spin := 0.0
+var bolts := 0.0 ## the three bolts of the door: 0 in the frame, 1 drawn. The leaf never moves before they are.
+var bolt_sec := 1.0
+var bolt_wait := 0.0
+var tug := 0.0 ## somebody hangs on the locked wheel
 var lift_force := -1.0
 var lift_text := ""
 var dim := 1.0
@@ -75,7 +79,8 @@ var pressed := {} ## node name -> how far a button is still down
 
 func build(rules: GameRules) -> void:
 	g = rules
-	for p in PARTS:
+	for p: String in PARTS:
+		if not ResourceLoader.exists("res://assets/models/%s.glb" % p): continue
 		var s: Node3D = load("res://assets/models/%s.glb" % p).instantiate()
 		s.name = "A_" + p
 		add_child(s)
@@ -355,7 +360,7 @@ func glide(key: String, target: float, speed: float, dt: float) -> float:
 func reset() -> void:
 	for b in foam_bits: b.queue_free()
 	foam_bits.clear()
-	door_angle = 0.0; lift_force = -1.0; lift_text = ""; dim = 1.0; flicker = 0.0; face_for = 0.0; alarm_force = false; count_text = ""; snow = 0.0; goldrise = 0.0
+	door_angle = 0.0; bolts = 0.0; bolt_wait = 0.0; lift_force = -1.0; lift_text = ""; dim = 1.0; flicker = 0.0; face_for = 0.0; alarm_force = false; count_text = ""; snow = 0.0; goldrise = 0.0
 	k.chair = Vector2(0.12, -0.55); chair_vel = Vector2.ZERO; n.fish.visible = true
 	for v in [visitor, relief]:
 		if v: v.queue_free()
@@ -367,6 +372,17 @@ func reset() -> void:
 func door_at(a: float) -> Transform3D:
 	var p: Vector3 = n.door_pin.position if n.has("door_pin") else Vector3.ZERO
 	return home("door_leaf") * Transform3D(Basis(), p) * Transform3D(Basis(Vector3.UP, -a), Vector3.ZERO) * Transform3D(Basis(), -p)
+## The wheel turns, the crank with it, the bolts come out of the frame. If nothing opens the leaf then, they go home again.
+func unbolt(sec := 1.1) -> void: bolt_sec = maxf(0.05, sec); bolt_wait = bolt_sec + 3.0
+func _bolts(dt: float, open: bool) -> void:
+	bolt_wait = maxf(0.0, bolt_wait - dt); tug = maxf(0.0, tug - dt * 1.7)
+	if open: bolts = 1.0; bolt_wait = 0.0
+	else: bolts = move_toward(bolts, 1.0 if bolt_wait > 0.0 else 0.0, dt / bolt_sec if bolt_wait > 0.0 else dt * 3.2)
+	var b := smoothstep(0.0, 1.0, bolts)
+	for i in 3: if n.has("bolt_%d" % (i + 1)): _shift("bolt_%d" % (i + 1), Vector3(-0.085 * b, 0, 0))
+	if n.has("crank"): _turn("crank", Vector3.BACK, 1.89 * b + 0.05 * sin(tug * PI))
+	wheel_spin *= exp(-dt * 1.6); k.wheel = k.get("wheel", 0.0) + wheel_spin * dt
+	n.wheel.transform = home("wheel") * Transform3D(Basis(Vector3.BACK, k.wheel + 4.3 * b + 0.10 * sin(tug * PI) + 0.006 * tug * sin(t * 61.0)), Vector3.ZERO)
 func _turn(id: String, axis: Vector3, a: float) -> void: n[id].transform = home(id) * Transform3D(Basis(axis, a), Vector3.ZERO)
 func _shift(id: String, d: Vector3) -> void: n[id].transform = home(id).translated_local(d)
 
@@ -386,7 +402,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	var ajar := 0.10 if g.finale else 0.0
 	var a := maxf(door_angle, ajar) + door_shake * 0.004 * sin(t * 70.0)
 	if not n.door_leaf.has_meta("held"): n.door_leaf.transform = door_at(a)
-	wheel_spin *= exp(-dt * 1.6); k.wheel = k.get("wheel", 0.0) + wheel_spin * dt; n.wheel.transform = home("wheel") * Transform3D(Basis(Vector3.BACK, k.wheel), Vector3.ZERO)
+	_bolts(dt, maxf(door_angle, ajar) > 0.002)
 	n.sign_half.visible = s.sign_fixed; n.door_key.visible = s.lock.key
 	for i in 3: n["pin_%d" % (i + 1)].visible = i < s.pins
 	letter_open = maxf(0.0, letter_open - dt * 1.5); _turn("letter_flap", Vector3.RIGHT, -minf(1.0, letter_open * 2.0) * 1.2 - (0.35 if s.letter else 0.0))

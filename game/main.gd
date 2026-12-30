@@ -107,7 +107,8 @@ func _fx(n: String, a) -> void:
 		"face": room.face_for = 0.9; room.snow = 0.4; you.torch.flick = 0.8; snd.one("stinger", -4); get_tree().create_timer(0.9, false).timeout.connect(func(): room.snow = 0.0)
 		"feed", "cat": room.flap_open = 1.0; room.door_shake = 0.4
 		"letter": room.letter_open = 1.4
-		"wheel": room.wheel_spin = 5.5
+		"wheel": room.unbolt()
+		"wheeltug": room.tug = 1.0
 		"spin": spin = 1.0
 		"flicker": room.flicker = 0.7; you.torch.flick = 0.6
 		"lamp": you.shake(0.15)

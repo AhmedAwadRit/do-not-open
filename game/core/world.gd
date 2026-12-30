@@ -447,6 +447,7 @@ static func _wheel(g, _a) -> void:
 		s.wheel_tugs += 1
 		g.sound("strain")
 		g.effect("shake", 0.1)
+		g.effect("wheeltug")
 		if s.wheel_tugs >= 10:
 			g.end("upperbody")
 			return
