@@ -510,6 +510,7 @@ func _check_desk_is_harmless() -> void:
 	g.act("screen")
 	g.act("screen")
 	g.act("cctv")
+	g.tick(2.0) # channel two opens a cover
 	for id: String in g.state.panels: # with covers, a good guard also shuts the desk before the inspection
 		if g.state.panels[id] >= 1.0:
 			g.act("pn_" + id)
@@ -753,10 +754,11 @@ func _check_cover_habits() -> void:
 	var wrong = _shift(true)
 	_run(wrong, "key 1987; key 8162; key 1987")
 	_ok(wrong.state.kp_wrong == 0 and wrong.panel_open("year") and wrong.panel_open("line"), "service codes are not wrong tries")
-	_run(wrong, "key 8001; draw 12")
+	wrong.state.panels.shape = 1.0
+	_run(wrong, "key 8001; draw 12; wait 3")
 	_same(wrong.state.panels.reset, 0.0, "two mistakes")
-	_run(wrong, "key 8002")
-	_ok(wrong.state.errors >= 2, "mistakes are counted")
+	_run(wrong, "key 8002; wait 3")
+	_same(wrong.state.panels.reset, Panels_.AJAR, "and the third")
 
 	for open: bool in [true, false]:
 		var seen = _shift(true)

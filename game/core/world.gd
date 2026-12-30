@@ -1190,8 +1190,8 @@ static func _channel(g, _a) -> void:
 	if s.ch == 5:
 		_Chains.channel_five(g)
 		return
-	if s.ch == 2 and _Panels.release(g, "shape", "channel"):
-		return
+	if s.ch == 2:
+		g.after(1.5, func(q): if q.state.ch == 2 and q.monitor_on(): _Panels.release(q, "shape", "channel"))
 	g.say("you", ["Channel one. The door. And me, from behind.", "Channel two. The lift. Empty.", "Channel three. A corridor. There isn't a corridor.", "Channel four. This room. There's a guard in it, watching the door. That isn't where I'm standing."][s.ch - 1])
 
 

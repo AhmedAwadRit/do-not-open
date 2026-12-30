@@ -58,7 +58,7 @@ Guards were given the whole desk in 1961. In 1978 it was covered, one good reaso
 - Clue: The engraving; the knob says channel two is the lift.
 - Second way: Works, extension 118.
 - What opening it tells you: The glass. Touching the knob also means that somebody will be standing by the door at half past two.
-- As the tests open it: `do cctv`, or `do pn_shape; dial 118; pick LIFT; wait 2; do pn_shape`
+- As the tests open it: `do cctv; wait 2`, or `do pn_shape; dial 118; pick LIFT; wait 2; do pn_shape`
 
 **`array`: ISOLATE BEFORE LIFTING**
 - The Company's reason: Forty-nine bulbs need changing by hand, and somebody changed one with the current on.
@@ -106,7 +106,7 @@ Guards were given the whole desk in 1961. In 1978 it was covered, one good reaso
 - Clue: The engraving.
 - Second way: The leaves are held by the same magnets as the door: switch the DOOR MAG breaker off. (With the lights' breaker off as well, so does the door.) Works refuses this one.
 - What opening it tells you: A steel shutter, and what is behind it. With it open, channel five has something to show.
-- As the tests open it: `do screen; do flashlight; wait 1; do flashlight; do screen; do pn_eye`, or `do fusebox maglock; wait 1; do fusebox maglock; do pn_eye`
+- As the tests open it: `do screen; do flashlight; wait 3; do flashlight; do screen; do pn_eye`, or `do fusebox maglock; wait 1; do fusebox maglock; do pn_eye`
 
 **`reset`: IN CASE OF ERROR**
 - The Company's reason: Guards pulled the lever for comfort. Now something has to have gone wrong first.
@@ -114,7 +114,7 @@ Guards were given the whole desk in 1961. In 1978 it was covered, one good reaso
 - Clue: The engraving.
 - Second way: The little brass key fits.
 - What opening it tells you: A lever that puts everything back, the covers as well.
-- As the tests open it: `key 8001; key 8002; key 8003; do pn_reset`, or `do plant; do pn_reset with brasskey`
+- As the tests open it: `key 8001; key 8002; key 8003; wait 3; do pn_reset`, or `do plant; do pn_reset with brasskey`
 
 **`logger`: (no label)**
 - The Company's reason: The desk records every shift. Guards are not told, because it would have changed how they left.
@@ -130,7 +130,7 @@ Guards were given the whole desk in 1961. In 1978 it was covered, one good reaso
 - Clue: A label under the monitor's shelf, where only the eye in the desk can see it: channel five, once the knob's stop is unscrewed.
 - Second way: The exchange tests the line at five in the morning and the plate lets go. Or Works, extension 118.
 - What opening it tells you: A telephone line to the other side of the door.
-- As the tests open it: `key 8162`, or `until 301; do pn_line`
+- As the tests open it: `key 8162`, or `until 304; do pn_line`
 
 <!-- /clues -->
 

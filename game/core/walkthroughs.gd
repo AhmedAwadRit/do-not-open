@@ -47,14 +47,14 @@ const _FIGURE := "do cctv; sit; until 150; do chair; look lift; wait 1"
 
 ## One legal way to open each cover from the start of a night. OTHER is the second way of the design.
 const OPEN := {
-	shape = "do cctv",
+	shape = "do cctv; wait 2",
 	array = "do mains; do pn_array; do mains",
 	colour = "do radio power; do radio 89.1; wait 2; do radio power",
 	keys = "dial 101; pick instructions; wait 3",
 	year = "key 1987",
 	lid = _COIN + "; do pn_lid with coin",
-	eye = "do screen; do flashlight; wait 1; do flashlight; do screen; do pn_eye",
-	reset = "key 8001; key 8002; key 8003; do pn_reset",
+	eye = "do screen; do flashlight; wait 3; do flashlight; do screen; do pn_eye",
+	reset = "key 8001; key 8002; key 8003; wait 3; do pn_reset",
 	logger = "do pn_logger 4; do pn_logger 1; do pn_logger 3; do pn_logger 2",
 	line = "key 8162",
 }
@@ -68,7 +68,7 @@ const OTHER := {
 	eye = "do fusebox maglock; wait 1; do fusebox maglock; do pn_eye",
 	reset = _BRASS + "; do pn_reset with brasskey",
 	logger = _TAPE + "; do pn_logger with tape",
-	line = "until 301; do pn_line",
+	line = "until 304; do pn_line",
 }
 
 static var LIST: Dictionary = _build()

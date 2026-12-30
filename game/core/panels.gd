@@ -259,8 +259,8 @@ static func mistake(g) -> void:
 	if not g.panels:
 		return
 	g.state.errors += 1
-	if g.state.errors >= MISTAKES:
-		release(g, "reset", "error", AJAR)
+	if g.state.errors == MISTAKES:
+		g.after(2.0, func(q): release(q, "reset", "error", AJAR))
 
 
 ## The RESET lever puts every cover back but its own, which is in your hand. 1978 puts back all of them.
@@ -280,13 +280,14 @@ static func all_open(g) -> void:
 		release(g, id, "year")
 
 
+## Each waits a little, so that its line does not talk over what was just said.
 static func tick(g) -> void:
 	var s: Dictionary = g.state
-	if g.dark() and s.dark_for > 0.4:
+	if g.dark() and s.dark_for > 2.5:
 		release(g, "eye", "dark", AJAR)
 	if not s.power.maglock:
 		release(g, "eye", "magnet", AJAR)
-	if s.t >= 300.0:
+	if s.t >= 303.0:
 		release(g, "line", "exchange", AJAR)
 
 
