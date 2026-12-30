@@ -32,6 +32,7 @@ var icons := {} ## item id -> Texture2D
 var keys_hint := ""
 var hint_a := 0.0
 var captions := true
+var quiet := false
 var typed := {} ## the terminal: {lines, prompt, buf} while in use
 var S := 1.0
 
@@ -42,6 +43,7 @@ func build() -> void:
 	bold = FontVariation.new(); bold.base_font = f_tape; bold.variation_opentype = {"wght": 720, "wdth": 104}
 
 func set_fx(k: String, v) -> void: fx.set_shader_parameter(k, v)
+func get_fx(k: String) -> float: var v = fx.get_shader_parameter(k); return float(v) if v is float or v is int else 0.0
 
 # ------------------------------------------------------------------ what the rules say
 func say(who: String, text: String, dur: float) -> void:
@@ -123,7 +125,7 @@ func _paint() -> void:
 	# captions: black boxes, one colour for each voice
 	var shown := lines.duplicate()
 	if not menu.is_empty() and menu.get("text", ""): shown = [{who = menu.who, text = menu.text, left = 9.0, age = menu_age + 9.0}]
-	if captions or not menu.is_empty():
+	if (captions or not menu.is_empty()) and not quiet:
 		var fs := int(31 * S)
 		for k in range(shown.size() - 1, -1, -1):
 			var l: Dictionary = shown[k]; var a := clampf(l.left * 4.0, 0, 1); var who: String = NAMES.get(l.who, ""); var txt: String = l.text; var rows := _wrap((who + ": " if who else "") + txt, fs, sz.x * 0.62); var rh := fs * 1.02; var seen := int(l.age * 62.0) + 3
@@ -155,7 +157,11 @@ func _tray(sz: Vector2, a: float) -> void:
 	if held != "" and inv.has(held):
 		var it: Dictionary = GameRules._Codes.ITEMS[held]; var h := 25.0 * S; var tw := tape_w(it.name, h); tape(Vector2((sz.x - tw) / 2, y - 50 * S), it.name, h, TAPE.black, a)
 
-## Small pictures of everything that fits in a pocket, taken once at the start.
+func load_icons() -> void:
+	for id: String in GameRules._Codes.ITEMS:
+		var p := "res://assets/icons/%s.png" % id
+		if ResourceLoader.exists(p): icons[id] = load(p)
+## Small pictures of everything that fits in a pocket. Run tests/icons.tscn after changing a model.
 func photograph(room: Room, host: Node) -> void:
 	var vp := SubViewport.new(); vp.size = Vector2i(128, 128); vp.own_world_3d = true; vp.transparent_bg = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; host.add_child(vp)
 	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; vp.add_child(cam); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0, 0, 0, 0); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.6, 0.7, 0.9); e.ambient_light_energy = 0.7; e.tonemap_mode = Environment.TONE_MAPPER_ACES; cam.environment = e

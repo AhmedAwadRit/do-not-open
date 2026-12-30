@@ -124,7 +124,7 @@ def east():
     # telephone, on a board with its own list of people not to ring
     with b.at(E_):
         b.box('wood', (.30, .018, .54), (-1.05, -.009, 1.42), bev=.006); b.box('cream', (.20, .055, .235), (-1.05, -.045, 1.47), bev=.016, seg=3); b.box('dark', (.115, .006, .15), (-1.05, -.074, 1.445), bev=.003)
-        for i in range(12): b.box('white', (.026, .010, .024), (-1.05 + (i % 3 - 1) * .036, -.079, 1.497 - (i // 3) * .035), bev=.003); b.decal(('v_%d' % (i + 1)) if i < 6 else 'key_%s' % ('789', )[0][i - 6] if i < 9 else ('key_star', 'key_0', 'key_star')[i - 9], .011, loc=(-1.05 + (i % 3 - 1) * .036, -.0843, 1.497 - (i // 3) * .035))
+        for i in range(12): b.box('white', (.026, .010, .024), (-1.05 + (i % 3 - 1) * .036, -.079, 1.497 - (i // 3) * .035), bev=.003); b.decal('key_' + ('123456789C0'[i] if i < 11 else 'star'), .013, loc=(-1.05 + (i % 3 - 1) * .036, -.0843, 1.497 - (i // 3) * .035))
         b.decal('ext304', .085, loc=(-1.05, -.0735, 1.555)); [b.box('dark', (.05, .03, .03), (-1.05 + s * .072, -.080, 1.590), bev=.008) for s in (-1, 1)]; b.decal('form_2', .15, loc=(-1.05, -.0188, 1.24), curl=.01, seg=3)
         # radiator
         for i in range(11): b.box('cream', (.052, .085, .56), (-.72 + i * .072, -.075, .40), bev=.018, seg=3)

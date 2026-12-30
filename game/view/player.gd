@@ -10,6 +10,7 @@ var g: GameRules
 var cam: Camera3D
 var rig: Node3D
 var torch: Torch
+var focus_d := 0.4
 var left_hold := 0.0 ## the torch in the other hand, out of the picture
 var cross := 2.0 ## how far away the torch meets the line of sight
 var left: Node3D
@@ -37,6 +38,7 @@ var focus_xf := Transform3D()
 var walk_xf := Transform3D()
 var aim := Vector2(0.5, 0.5) ## where you are pointing, 0..1 of the screen
 var locked := false ## holding a dial: the view stays put
+var glow: OmniLight3D
 var free := false ## something else is moving the camera
 var kick := Vector3.ZERO
 var stepped := func(): pass
@@ -47,6 +49,7 @@ func build(room_: Room, rules: GameRules) -> void:
 	collision_layer = 0; collision_mask = Room.L_WORLD; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.19; cy.height = 1.2; cs.shape = cy; cs.position.y = 0.75; add_child(cs)
 	cam = Camera3D.new(); cam.fov = base_fov; cam.near = 0.02; cam.far = 40.0; cam.cull_mask = Room.V_NORMAL; cam.top_level = true; add_child(cam)
+	glow = OmniLight3D.new(); glow.light_color = Color(1.0, 0.93, 0.82); glow.omni_range = 1.4; glow.light_cull_mask = IN_HAND; glow.light_specular = 0.3; glow.light_volumetric_fog_energy = 0.0; glow.position = Vector3(0.05, 0.12, -0.05); cam.add_child(glow)
 	rig = Node3D.new(); cam.add_child(rig)
 	torch = Torch.new(); rig.add_child(torch); torch.build(room.item("flashlight"))
 	hand = load("res://assets/models/hand.glb").instantiate(); Mats.dress(hand); torch.add_child(hand); hand.rotation.y = PI
@@ -72,7 +75,7 @@ func aim_dir() -> Vector3:
 
 # ------------------------------------------------------------------ leaning in
 ## Where to put your eyes to use something: straight in front of it, close.
-const VIEWS := {terminal = [0.46, Vector3(0, 0.10, 1), Vector3(0, 0, 0)], radio = [0.42, Vector3(0, 0.25, 1), Vector3(0, -0.02, 0)], safe = [0.42, Vector3(0, 0, 1), Vector3(0, 0, 0)], locker = [0.46, Vector3(0, 0.1, 1), Vector3(0, 0, 0)], phone = [0.42, Vector3(0, 0, 1), Vector3(0, 0, 0)], vending = [0.62, Vector3(0, 0, 1), Vector3(0, 0, 0)], fusebox = [0.48, Vector3(0, 0, 1), Vector3.ZERO], noticeboard = [0.62, Vector3(0, 0, 1), Vector3.ZERO], thermostat = [0.34, Vector3(0, 0, 1), Vector3.ZERO]}
+const VIEWS := {terminal = [0.46, Vector3(0, 0.10, 1), Vector3(0, 0, 0)], radio = [0.44, Vector3(0, 0.02, 1), Vector3(0, -0.02, 0)], safe = [0.42, Vector3(0, 0, 1), Vector3(0, 0, 0)], locker = [0.46, Vector3(0, 0.1, 1), Vector3(0, 0, 0)], phone = [0.42, Vector3(0, 0, 1), Vector3(0, 0, 0)], vending = [0.62, Vector3(0, 0, 1), Vector3(0, 0, 0)], fusebox = [0.48, Vector3(0, 0, 1), Vector3.ZERO], noticeboard = [0.62, Vector3(0, 0, 1), Vector3.ZERO], thermostat = [0.34, Vector3(0, 0, 1), Vector3.ZERO]}
 const DESK := {keypad = "key_5", pattern = "dot_5", matrix = "mx_24", colour = "colour_0", roman = "roman_2", year = "disp_year"}
 
 func focus(id: String) -> bool:
@@ -86,7 +89,7 @@ func focus(id: String) -> bool:
 		if id == "vending": at += o.global_basis.orthonormalized() * Vector3(-0.14, 0.02, 0); at.y = 1.22
 	else: return false
 	if focus_id == "": walk_xf = cam.global_transform
-	focus_id = id; focus_xf = Transform3D(Basis.looking_at(-out, up), at + out * d); aim = Vector2(0.5, 0.5)
+	focus_d = d; focus_id = id; focus_xf = Transform3D(Basis.looking_at(-out, up), at + out * d); aim = Vector2(0.5, 0.5)
 	return true
 
 func leave() -> void:
@@ -104,7 +107,7 @@ func update(dt: float, t: float) -> void:
 	velocity = velocity.lerp(v, 1.0 - exp(-dt * (11.0 if v != Vector3.ZERO else 15.0)))
 	if s.sitting:
 		var c: Vector2 = room.k.chair; position = position.lerp(Vector3(c.x, 0, c.y - 0.02), 1.0 - exp(-dt * 7.0)); velocity = Vector3.ZERO
-	elif s.hiding: position = Vector3(-1.93, 0, 1.70); velocity = Vector3.ZERO
+	elif s.hiding: position = Vector3(-1.62, 0, 1.45); velocity = Vector3.ZERO
 	elif not free:
 		move_and_slide(); position.y = 0.0; position.x = clampf(position.x, -1.95, 1.95); position.z = clampf(position.z, -1.9, 1.86); _push_chair()
 	var speed := Vector2(velocity.x, velocity.z).length()
@@ -128,27 +131,31 @@ func hands(dt: float, t: float, speed: float) -> void:
 	var s := g.state; var hide: float = room.glide("hands", 1.0 if s.hiding or s.peeping or s.small else 0.0, 10, dt)
 	var side := 0.205 + 0.03 * focus_t; var low := -0.185 - 0.02 * zoom - 0.5 * hide - 0.05 * focus_t
 	torch.position = Vector3(side + sin(bob * 0.5) * 0.008 * minf(speed, 1.0) - sway.x * 0.25, low - absf(cos(bob * 0.5)) * 0.010 * minf(speed, 1.0) + sin(t * 1.3) * 0.0022 + sway.y * 0.2, -0.36)
-	torch.position = torch.position.lerp(Vector3(-0.42, 0.10, -0.16), left_hold)
+	torch.position = torch.position.lerp(Vector3(0.30, 0.20, 0.10), smoothstep(0.0, 1.0, focus_t)).lerp(Vector3(-0.42, 0.10, -0.16), left_hold) # up beside your ear when you lean in
 	# point the torch at the very thing you are pointing at, however near it is
-	var ad := aim_dir(); var from := cam.global_position; var rh := cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + ad * 6.0, Room.L_WORLD)); cross += ((clampf(from.distance_to(rh.position), 0.45, 3.2) if rh else 2.4) - cross) * (1.0 - exp(-dt * 10.0))
+	var ad := aim_dir(); var from := cam.global_position; var rh := cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + ad * 6.0, Room.L_WORLD)); var far: float = clampf(from.distance_to(rh.position), 0.45, 3.2) if rh else 2.4; if focus_id != "": far = minf(far, focus_d)
+	cross += (far - cross) * (1.0 - exp(-dt * 10.0))
 	var dir := cam.global_basis.inverse() * aim_dir(); var target := dir * cross + Vector3(sin(t * 0.83) * 0.012, cos(t * 1.07) * 0.010, 0) + Vector3(-sway.x, sway.y, 0) * 2.6
 	torch.basis = torch.basis.orthonormalized().slerp(Basis.looking_at(target - torch.position, Vector3.UP), 1.0 - exp(-dt * 16.0))
-	torch.on = s.flash and not s.hiding; torch.visible = hide < 0.95 or true; torch.update(dt, t)
+	torch.on = s.flash and not s.hiding; torch.lean = smoothstep(0.0, 1.0, focus_t); torch.update(dt, t)
+	glow.light_energy = lerpf(glow.light_energy, 0.05 + 0.30 * torch.heat, 1.0 - exp(-dt * 6.0))
 	left.position = Vector3(-0.20 - sway.x * 0.25 + 0.03 * swing, -0.20 - 0.5 * hide - 0.10 * focus_t + sin(t * 1.2 + 1.0) * 0.002 + absf(sin(bob * 0.5)) * 0.008 * minf(speed, 1.0), -0.40 - 0.24 * sin(swing * PI)); left.rotation = Vector3(-0.6 * sin(swing * PI), 0, 0)
 	var id: String = s.held if s.held != null else ""
 	if id != left_id: _take(id)
 	var violet: bool = id == "torch" and enabled and not s.hiding
-	ink.update(g, dt, cam, violet, aim_dir())
+	ink.update(g, dt, cam, violet, (cam.global_position + ad * cross - ink.light.global_position).normalized())
 	var vm: StandardMaterial3D = Mats.get_mat("m_violet"); vm.emission_enabled = true; vm.emission = Color(0.45, 0.15, 1.0); vm.emission_energy_multiplier = 5.0 * ink.strength
 
-const GRIP := {axe = [Vector3(0.02, -0.12, -0.02), Vector3(-0.5, 0.5, 0.15), 1.0], extinguisher = [Vector3(0.02, -0.38, -0.12), Vector3(0, 0.5, 0), 0.9], torch = [Vector3(0, 0, 0.05), Vector3(0, PI + 0.0, 0), 1.0], torch_dead = [Vector3(0, 0, 0.05), Vector3(0.1, PI + 0.3, 0.1), 1.0], pizza = [Vector3(0.0, -0.10, -0.18), Vector3(0.15, 0.3, 0), 0.8], cat = [Vector3(0.0, -0.24, -0.1), Vector3(0, 0.9, 0), 1.0], resign = [Vector3(0, -0.02, -0.02), Vector3(1.1, 0.15, 0), 1.0], resign_signed = [Vector3(0, -0.02, -0.02), Vector3(1.1, 0.15, 0), 1.0], signhalf = [Vector3(0.02, -0.06, -0.1), Vector3(0.1, 0.3, 0.05), 0.6], keycard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], redcard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], handbookc = [Vector3(0, -0.04, -0.03), Vector3(1.0, 0.15, 0), 0.9]}
+const MUG := [Vector3(0, -0.03, -0.02), Vector3(0.35, 0.5, 0), 1.25]
+const IN_HAND := 1 << 12 ## what you hold is lit by the light that comes back off the walls
+const GRIP := {mug = MUG, mug_tea = MUG, mug_water = MUG, mug_fish = MUG, cola = MUG, smallcan = MUG, duck = MUG, coin = [Vector3(0.03, 0.06, 0.04), Vector3(1.1, 0.4, 0), 1.5], axe = [Vector3(-0.02, -0.20, -0.12), Vector3(-0.30, 1.95, 0.0), 1.0], extinguisher = [Vector3(0.02, -0.38, -0.12), Vector3(0, 0.5, 0), 0.9], torch = [Vector3(0, 0, 0.05), Vector3(0, PI + 0.0, 0), 1.0], torch_dead = [Vector3(0, 0, 0.05), Vector3(0.1, PI + 0.3, 0.1), 1.0], pizza = [Vector3(0.0, -0.10, -0.18), Vector3(0.15, 0.3, 0), 0.8], cat = [Vector3(0.0, -0.24, -0.1), Vector3(0, 0.9, 0), 1.0], resign = [Vector3(0, -0.02, -0.02), Vector3(1.1, 0.15, 0), 1.0], resign_signed = [Vector3(0, -0.02, -0.02), Vector3(1.1, 0.15, 0), 1.0], signhalf = [Vector3(0.02, -0.06, -0.1), Vector3(0.1, 0.3, 0.05), 0.6], keycard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], redcard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], handbookc = [Vector3(0, -0.04, -0.03), Vector3(1.0, 0.15, 0), 0.9]}
 
 func _take(id: String) -> void:
 	left_id = id
 	for c in left.get_children(): c.queue_free()
 	if id == "": return
-	var o := room.item(id); var gr: Array = GRIP.get(id, [Vector3(0, -0.03, -0.02), Vector3(0.35, 0.5, 0), 1.25]); left.add_child(o); o.position = gr[0]; o.rotation = gr[1]; o.scale = Vector3.ONE * gr[2]
-	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.layers = 1
+	var o := room.item(id); var gr: Array = GRIP.get(id, [Vector3(0.02, 0.015, 0.0), Vector3(0.75, 0.6, 0), 1.35]); left.add_child(o); o.position = gr[0]; o.rotation = gr[1]; o.scale = Vector3.ONE * gr[2]
+	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.layers = 1 | IN_HAND
 	swing = 0.0; left.position.y -= 0.25
 
 func _push_chair() -> void:

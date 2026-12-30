@@ -23,6 +23,8 @@ func _ready() -> void:
 			"end": m.g.start(); m.mode = m.PLAY; m.g.end(v)
 			"skip": m.stage.skip()
 			"paperpng": m.paper.vp.get_texture().get_image().save_png(out + "/paper.png"); for mi: MeshInstance3D in m.paper.find_children("*", "MeshInstance3D", true, false): print(mi.name, " ", mi.get_surface_override_material(0), " ", mi.mesh.surface_get_material(0).resource_name, " mine ", m.paper.mat, " uv ", mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV].slice(0, 6) if mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] else "none")
+			"fx": m.ui.set_fx(v.get_slice(":", 0), v.get_slice(":", 1).to_float())
+			"lock": m.g.state.locker.open = true
 			"set": var p := v.split(":"); m.g.state[p[0]] = str_to_var(p[1])
 			"press": m.primary(); m.release()
 			"call": m.call(v)

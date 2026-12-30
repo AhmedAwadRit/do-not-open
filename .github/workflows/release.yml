@@ -1,0 +1,38 @@
+# Push a tag such as v2.0.0 and this tests the rules, builds the Windows game and puts it on the Releases page.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+env:
+  GODOT: "4.7.2"
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot and its Windows template
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT-stable
+          curl -fsSL -o godot.zip $base/Godot_v$GODOT-stable_linux.x86_64.zip
+          curl -fsSL -o templates.tpz $base/Godot_v$GODOT-stable_export_templates.tpz
+          unzip -q godot.zip && mv Godot_v$GODOT-stable_linux.x86_64 godot && chmod +x godot
+          dir=~/.local/share/godot/export_templates/$GODOT.stable
+          mkdir -p "$dir" && unzip -qj templates.tpz templates/windows_release_x86_64.exe templates/version.txt -d "$dir"
+          rm godot.zip templates.tpz
+      - name: Import
+        run: ./godot --headless --path game --import
+      - name: Play every ending against the rules
+        run: ./godot --headless --path game --script res://tests/run.gd
+      - name: Export
+        run: |
+          mkdir -p build
+          ./godot --headless --path game --export-release Windows "$PWD/build/DoNotOpen.exe"
+          test $(stat -c %s build/DoNotOpen.exe) -gt 150000000
+          cp docs/README.txt "build/READ ME.txt"
+          cd build && zip -9 DoNotOpen-Windows.zip DoNotOpen.exe "READ ME.txt"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/DoNotOpen-Windows.zip --title "Do Not Open ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md

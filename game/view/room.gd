@@ -197,7 +197,7 @@ func _labels() -> void:
 	labels.term = _text3d(n.terminal, Vector3(-0.105, 0.072, 0.012), Basis(), 0.0165, Color(1.0, 0.66, 0.22))
 	labels.term.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; labels.term.vertical_alignment = VERTICAL_ALIGNMENT_TOP; labels.term.width = 0.21 / labels.term.pixel_size; labels.term.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; labels.term.line_spacing = -6
 	for i in 3:
-		labels["lk%d" % i] = _text3d(n["disp_lk_%d" % i], Vector3(0, 0, 0.001), Basis(), 0.034, Color(0.05, 0.05, 0.06), 1.0)
+		labels["lk%d" % i] = _text3d(n["disp_lk_%d" % i], Vector3(0, 0, 0.001), Basis(), 0.034, Color(0.92, 0.90, 0.82), 1.0)
 		labels["lk%d" % i].shaded = true
 
 # ------------------------------------------------------------------ things lying about

@@ -18,6 +18,8 @@ var room_dim := 1.0
 var bounce_to := Vector3.ZERO
 var bounce_e := 0.0
 var near := 1.0
+var plain := 0.42 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0 ## the old renderer has no lens pattern to spread the light
+var lean := 0.0 ## 1 when you have put your face to something
 
 static func cookie(size := 256) -> ImageTexture:
 	# what a cheap reflector really throws: a hot middle, rings, a dead spot off centre, a ragged edge
@@ -75,8 +77,8 @@ func update(dt: float, t: float) -> void:
 	if flick > 0.0:
 		f = 0.12 if fmod(t * 13.7, 1.0) < 0.45 + 0.3 * sin(t * 31.0) else 0.9
 	var e := pow(heat, 2.4) * f * (1.0 + 0.012 * sin(t * 47.0) + 0.02 * sin(t * 3.1)) * battery
-	hot.light_energy = 9.0 * e * near # your eyes close down when the light comes straight back at you
-	spill.light_energy = 0.55 * e
+	hot.light_energy = 9.0 * plain * e * near * lerpf(1.0, 0.20, lean) # your eyes close down when the light comes straight back at you
+	hot.light_specular = lerpf(0.7, 0.12, lean); spill.light_energy = 0.55 * e * lerpf(1.0, 0.4, lean)
 	hot.visible = e > 0.004; spill.visible = hot.visible
 	hot.light_color = Color(1.0, 0.93, 0.80).lerp(Color(1.0, 0.52, 0.2), clampf(1.0 - heat, 0, 1) * 0.8)
 	filament.emission_energy_multiplier = 7.0 * e; lens.emission_energy_multiplier = 0.9 * e

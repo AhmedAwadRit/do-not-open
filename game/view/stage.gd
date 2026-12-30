@@ -127,6 +127,7 @@ func _elsewhere(kind: String) -> Chamber: ## a place that is not behind the door
 	var c := Chamber.new(); add_child(c); c.position = FAR; c.build(kind, room); undo.append(func(): c.queue_free()); ticks.append(func(_t, d): c.update(d)); return c
 
 func cam_lift() -> void:
+	if room.relief: var r := room.relief; tw(1.9, func(k): r.position = Vector3(-2.75, 0, 0.85).lerp(Vector3(0.10, 0, 1.0), k) + Vector3(0, absf(sin(k * 17.0)) * 0.018, 0); r.rotation.y = PI / 2 if k < 0.85 else lerp_angle(PI / 2, -PI / 2 - 0.1, (k - 0.85) / 0.15), LIN)
 	room.lift_force = 1.0; await move(Vector3(-1.15, 1.6, 0.62), Vector3(-3.0, 1.5, 0.82), 1.3); await move(Vector3(-2.74, 1.6, 0.72), Vector3(-4, 1.5, 0.8), 1.1); await move(Vector3(-2.78, 1.6, 0.66), Vector3(0.15, 1.30, 1.55), 1.1); await wait(1.4); room.lift_force = 0.0; sfx("ding"); await wait(1.2); sfx("liftmove"); bob = 1.0; shake = 0.12
 	for x in ["B-9", "B-7", "B-5", "B-3", "B-1", "G"]: room.lift_text = x; await wait(0.15)
 func cam_sit() -> void: await move(Vector3(0.12, 1.12, -0.42), Vector3(-0.05, 1.32, -2), 1.5); move(Vector3(0.08, 1.14, -0.52), Vector3(-0.05, 1.40, -2), 8.0, LIN); await wait(2.2)
@@ -150,7 +151,7 @@ func cam_spin() -> void: await move(Vector3(0.1, 1.62, 0.25), Vector3(0, 1.5, 2)
 func cam_spinfast() -> void: await move(Vector3(0.12, 1.14, -0.2), Vector3(0, 1.3, -2), 0.6); sfx("spin"); var a := base; tw(4.4, func(k): base = Transform3D(Basis(Vector3.UP, k * PI * 9.1) * a.basis, a.origin); fx("warp", sin(k * PI) * 1.6), OUT); await wait(4.6)
 func cam_letterbox() -> void: room.letter_open = 0.4; await move(Vector3(0, 0.90, 1.30), pos("letterbox"), 1.4); room.letter_open = 3.0; sfx("flap"); await wait(2.6)
 func cam_peep() -> void:
-	await move(Vector3(0, 1.415, 1.62), Vector3(0, 1.415, 2), 1.0); fx("peep", 1.0); hide_hands = true; _elsewhere("dark"); var e := D.node(FAR + Vector3(0, 1.4, -0.52)); var b := D.ball(Mats.get_mat("m_eye"), 0.24, Vector3.ZERO, Vector3.ONE, e); b.rotation.x = PI / 2; (b.material_override as ShaderMaterial).set_shader_parameter("look", Vector3.UP)
+	await move(Vector3(0, 1.415, 1.62), Vector3(0, 1.415, 2), 1.0); fx("peep", 1.0); hide_hands = true; _elsewhere("dark"); var e := D.node(FAR + Vector3(0, 1.4, -0.52)); var b := D.ball(Mats.get_mat("m_eye").duplicate(), 0.24, Vector3.ZERO, Vector3.ONE, e); b.rotation.x = PI / 2; (b.material_override as ShaderMaterial).set_shader_parameter("look", Vector3.UP)
 	var lid := Mats.flat(Color(0.20, 0.07, 0.06), 0.25); var up := D.ball(lid, 0.262, Vector3.ZERO, Vector3.ONE, e); var dn := D.ball(lid, 0.262, Vector3.ZERO, Vector3.ONE, e); D.lamp(Color(0.9, 1.0, 0.9), 0.8, FAR + Vector3(0.12, 1.52, 0.0), 2.0); cut(FAR + Vector3(0, 1.4, 0.0), FAR + Vector3(0, 1.4, -1)); var open := [1.0]
 	every(func(t, _d): up.position = Vector3(0, 0.31 * open[0] - 0.02, 0.012); dn.position = Vector3(0, -0.36 * open[0] + 0.02, 0.010); b.rotation = Vector3(PI / 2 + 0.05 * sin(t * 0.9), 0.06 * sin(t * 1.7), 0)); await wait(2.8)
 	await tw(0.12, func(k): open[0] = 1.0 - k, LIN); sfx("splash"); shake = 0.8; await wait(0.25); await tw(0.3, func(k): open[0] = k, LIN); await wait(1.0)
@@ -186,6 +187,21 @@ func cam_mouse() -> void:
 func cam_stomp() -> void:
 	hide_hands = true; await move(Vector3(-0.2, 0.09, 0.2), Vector3(-1.4, 0.9, 0.7), 0.8); var i := D.guard(Vector3(-2.9, 0, 0.8), PI / 2, Color(0.55, 0.6, 0.95)); await visitor(i, Vector3(-0.95, 0, 0.55)); await wait(0.5); var bk := Mats.flat(Color(0.012, 0.012, 0.014), 0.35); var sh := D.node(Vector3(-0.2, 1.4, 0.2), 0.3); D.ball(bk, 0.075, Vector3(0, 0.05, 0.10), Vector3(0.75, 0.6, 1.3), sh); D.ball(bk, 0.065, Vector3(0, 0.06, -0.06), Vector3(0.75, 0.8, 1.1), sh); D.box(Mats.flat(Color(0.03, 0.02, 0.02), 0.9), Vector3(0.105, 0.018, 0.30), Vector3(0, 0.012, 0.02), Vector3.ZERO, sh); D.cyl(Mats.flat(Color(0.02, 0.025, 0.05), 0.9), 0.075, 1.2, Vector3(0, 0.68, -0.07), Vector3.ZERO, 0.09, sh)
 	move(Vector3(-0.2, 0.06, 0.2), Vector3(-0.2, 1.4, 0.19), 0.6); await wait(0.5); await tw(0.9, func(k): sh.position.y = 1.4 - 1.36 * k, IN); sfx("smash"); shake = 1.0; await wash(Color(0.02, 0.02, 0.02), 1.0, 0.10); await wait(0.9)
+
+# ------------------------------------------------------------------ looking through the peephole during a shift
+var hole: Node3D ## an eye, right up against the glass
+var hole_ball: Node3D
+func peephole(on: bool) -> void:
+	fx("peep", 1.0 if on else 0.0); you.free = on; you.rig.visible = not on
+	if not on:
+		if hole: hole.queue_free(); hole = null
+		return
+	if hole: return
+	hole = Node3D.new(); add_child(hole); hole.position = FAR; var ball := SphereMesh.new(); ball.radius = 0.24; ball.height = 0.48; ball.radial_segments = 48; ball.rings = 24; var mi := MeshInstance3D.new(); mi.mesh = ball; mi.material_override = Mats.get_mat("m_eye").duplicate(); hole.add_child(mi); mi.rotation.x = PI / 2; hole_ball = mi; (mi.material_override as ShaderMaterial).set_shader_parameter("look", Vector3.UP)
+	var l := OmniLight3D.new(); l.omni_range = 1.5; l.light_energy = 0.5; l.light_color = Color(0.85, 1.0, 0.9); hole.add_child(l); l.position = Vector3(0.10, 0.12, 0.42)
+func _hole(t: float) -> void: ## at first you only see black. Then it leans back to get a better look at you.
+	var p: float = g.state.peeping; var back := smoothstep(5.5, 7.5, p) * 0.22 + smoothstep(11.0, 14.0, p) * 0.06; var a: Vector2 = Vector2(0.5, 0.5) - you.aim
+	hole_ball.rotation = Vector3(PI / 2 + 0.03 * sin(t * 0.9) + a.y * 0.24, 0.03 * sin(t * 1.3) - a.x * 0.30, 0); you.cam.global_transform = Transform3D(Basis(), FAR + Vector3(0, 0, 0.30 + back)); you.cam.fov = 58.0
 
 # ------------------------------------------------------------------ effects
 func fx_alarm() -> void: room.alarm_force = true
@@ -320,7 +336,6 @@ func dress() -> void:
 	var red := Mats.flat(Color(0.45, 0.02, 0.02), 0.3)
 	match id:
 		"abandoned": later(3.4, func(): load_set("dark"); swing(0.22, 1.8); sfx("creak"))
-		"endofshift": var p := D.guard(Vector3(0.1, 0, 0.9), -PI / 2 - 0.1); every(func(t, _d): p.rotation.z = sin(t * 2.0) * 0.02)
 		"unpaid": tw(5.0, func(k): fx("mono", k))
 		"letgo": for s in [-1, 1]: D.guard(Vector3(-2.55, 0, 0.8 + s * 0.30), PI / 2, Color(0.35, 0.35, 0.42))
 		"promotion": carry(D.item("redcard", Vector3.ZERO), Vector3(-0.12, -0.10, -0.36), Vector3(1.25, 0.15, 0.06), 1.5)
@@ -408,7 +423,7 @@ func _tower() -> void: ## forty-nine windows, seen from the bus stop
 
 # ------------------------------------------------------------------ running
 func play(ending: Dictionary, card: Callable) -> void:
-	stop(); token += 1; var my := token; active = true; done = false; T = 0.0; id = ending.id; on_card = card; base = you.cam.global_transform; you.free = true; hide_hands = false; fov = 0.0; seed(id.hash())
+	stop(); token += 1; var my := token; active = true; done = false; T = 0.0; id = ending.id; on_card = card; base = you.cam.global_transform if you.cam.global_position.length() < 8.0 else you.walk_xf; you.free = true; hide_hands = false; fov = 0.0; seed(id.hash())
 	D = Chamber.new(); D.room = room; add_child(D)
 	if Chamber.props == null: Chamber.props = load("res://assets/models/setprops.glb").instantiate(); Mats.dress(Chamber.props)
 	var sc: Dictionary = ending.scene
@@ -439,10 +454,18 @@ func _run(sc: Dictionary) -> void:
 func skip() -> void:
 	if active and not done: done = true; on_card.call()
 
+## The report is on its way: let go of anything that would colour or hide the paper.
+func settle() -> void:
+	var a := washed.a; var c := washed; var was := {}
+	for k in ["off", "lids", "peep", "slats", "grille", "frost", "mono", "warp"]: was[k] = ui.get_fx(k)
+	if was.off > 0.0: room.dim = 0.0; g.state.flash = false
+	tw(0.7, func(k): washed = Color(c, lerpf(a, minf(a, 0.22), k)); for q in was: if was[q] > 0.0 and q != "mono": fx(q, was[q] * (1.0 - k)))
+
 func update(dt: float, t: float) -> void:
 	if ch: ch.update(dt)
 	if D: D.update(dt)
 	shake = maxf(0.0, shake - dt * 1.3)
+	if hole and not active: _hole(t)
 	if not active: return
 	T += dt
 	for j: Job in jobs.duplicate():
@@ -460,6 +483,7 @@ func update(dt: float, t: float) -> void:
 	else: l.light_energy = 0.0; l.visible = false
 
 func stop() -> void:
+	if hole: peephole(false)
 	token += 1; for u in undo: u.call()
 	undo = []; jobs = []; ticks = []; active = false; spot_k = 0.0; shake = 0.0; bob = 0.0; fov = 0.0; washed = Color(0, 0, 0, 0)
 	if ch: ch.queue_free(); ch = null

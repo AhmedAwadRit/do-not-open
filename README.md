@@ -2,52 +2,60 @@
 
 You are a guard. There is a door. Do not open it.
 
-**[Play it in the browser](https://ahmedawadrit.github.io/do-not-open/)**. Nothing to install. It works with a mouse and keyboard or on a phone.
+**[Download for Windows](https://github.com/AhmedAwadRit/do-not-open/releases/latest/download/DoNotOpen-Windows.zip)** · [Web page](https://ahmedawadrit.github.io/do-not-open/) · [All endings, spoiled](docs/WALKTHROUGH.md)
 
-![A steel door with an enamel sign that says DO NOT OPEN](docs/img/title.jpg)
+![The guard room in the dark, lit green by the monitor, with a torch beam across the console](docs/img/room.jpg)
 
-It is one pink room, one night shift and 137 endings. The door has a keypad, a pattern lock, a keyhole, a doorbell, a letterbox and a cat flap, and every one of them does something. So does the desk, the phone, the radio, the fuse box, the vending machine, the fish and the rug. Behind the door is a different room each time, depending on how you got it open.
+One room, one night shift, 156 endings. The console is in front of you and the door is behind you, so you mostly see it on the monitor. Everything can be used: eleven modules on the console, a telephone, a safe, a fuse box, a vending machine, a fish, a cat, and walls papered with sheets that look blank until you find the violet lamp. Behind the door is a different room each time, depending on how you got it open.
 
 | | |
 |---|---|
-| ![The guard room](docs/img/room.jpg) | ![The same door in the dark, with handwriting that glows under a violet torch](docs/img/violet.jpg) |
-| The room, at the start of a shift | The same wall, once you find the torch |
+| ![The main menu: a control box with a red button hanging in front of the door](docs/img/menu.jpg) | ![Paper on the wall showing handwriting under violet light](docs/img/violet.jpg) |
+| The main menu. The red button starts the shift. | The same paper, under the other lamp. |
 
-## Controls
+## Play
 
-| | Mouse and keyboard | Phone |
-|---|---|---|
-| Walk | WASD or arrows, Shift to hurry | left thumb |
-| Look | mouse | right thumb |
-| Do something | click, E or Space | tap |
-| Hold something you carry | number keys or wheel | tap it |
-| Use it on yourself | F or right-click | Use on me |
-| Step back from a close-up | Q or right-click | Step back |
-| Pause | P or Esc | Pause |
+Unzip it and double-click `DoNotOpen.exe`. There is nothing to install. Windows 10 or 11, 64-bit.
 
-Endings are kept in the browser under **Incident reports**. Each new one earns a hint, which you can spend on any ending you have not found.
+Windows may say it "protected your PC", because the game is not signed with a paid publisher certificate. Click **More info**, then **Run anyway**.
 
-![Four seated guards and one empty chair behind the door](docs/img/reunion.jpg)
+The game measures your computer in the main menu the first time and picks a picture quality to suit it. You can change that under Settings.
 
-## Run it yourself
+| | |
+|---|---|
+| W A S D, Shift | walk, hurry |
+| Mouse | look, and point the torch |
+| Left button or E | use, press, pick up, answer |
+| Right button | lean in to something, or step back |
+| F | torch on and off |
+| 1 to 9, wheel, Tab | choose what you are holding, show your pockets |
+| R | use what you are holding on yourself |
+| Esc | pause |
 
-There is no build step and nothing to download from npm. You need Node 20 or newer for the small file server and the tests.
+## Work on it
+
+| Folder | What is in it |
+|---|---|
+| `game/` | The Godot 4.7 project. `core/` holds the rules and knows nothing about the screen. `view/` draws the room, the papers and the endings. `tests/` plays the game by itself. |
+| `art/` | Python that models, textures and bakes everything in Blender 5.2. No model was downloaded, apart from the people, who start from the MakeHuman base body. |
+| `docs/` | The design, the walkthrough, and the web page. |
+| `web/` | Version 1, which ran in a browser. |
+
+Open `game/project.godot` in Godot to run it. From a terminal:
 
 ```
-npm start
-npm test
+godot --headless --path game --import
+godot --headless --path game --script res://tests/run.gd
+godot --path game res://tests/endings.tscn -- --fresh out=C:/some/folder
+bash art/run.sh art/build_all.py
 ```
 
-`npm start` serves the game on http://localhost:4173. `npm test` plays one solution for every ending against the rules and checks that each lands where it should.
+The second line plays one solution for every ending against the rules. The third plays them all in the real room and keeps three pictures of each. The last rebuilds every model and takes about ten minutes.
 
-## How it is put together
+Pushing a tag such as `v2.0.1` builds the Windows game and puts it on the Releases page.
 
-- `src/core` holds the rules: every object, code, timer and ending. It never touches the screen, so the tests can play whole games in milliseconds.
-- `src/view` draws the room and stages the endings with three.js. All models, textures and sounds are made in code. Apart from the fonts and the browser-tab icon, there are no asset files.
-- `src/dev` has the solutions, a bot that plays them with real mouse and key events, and a contact sheet of every ending scene.
-
-[docs/DESIGN.md](docs/DESIGN.md) explains the design and how to add an ending. [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) spoils everything.
+[docs/DESIGN.md](docs/DESIGN.md) explains the room and the console.
 
 ## Licence
 
-The game is under the [MIT licence](LICENSE). It includes [three.js](https://threejs.org) (MIT, in `vendor/three`) and five fonts under the SIL Open Font License (in `assets/fonts`): Archivo, Reenie Beanie, Covered By Your Grace, Nanum Pen Script and VT323.
+The game is under the [MIT licence](LICENSE). [CREDITS.md](CREDITS.md) lists the work of others in it: the Godot engine, five fonts, and the MakeHuman base mesh.

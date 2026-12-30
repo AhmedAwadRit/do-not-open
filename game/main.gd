@@ -64,7 +64,7 @@ func _ready() -> void:
 	title = Title.new(); add_child(title); title.build(self); forms.main = self
 	_listen(); _dots(); tuning = int(sett.quality) < 0; apply(); go_home()
 	wait_label.queue_free()
-	ui.photograph(room, self)
+	ui.load_icons()
 
 # ------------------------------------------------------------------ the rules talk
 func _listen() -> void:
@@ -77,7 +77,7 @@ func _listen() -> void:
 	g.read_closed.connect(func(_id): paper.close(); aim = Vector2(0.5, 0.5))
 	g.struck.connect(func(_n): you.shake(0.35); room.flicker = 0.25)
 	g.term.connect(_term)
-	g.peep.connect(func(on): ui.set_fx("peep", 1.0 if on else 0.0))
+	g.peep.connect(func(on): stage.peephole(on))
 	g.hide.connect(_hide)
 	g.unfocus.connect(leave_focus)
 	g.save_changed.connect(func(s): Store.write(s, sett))
@@ -85,7 +85,7 @@ func _listen() -> void:
 
 func _hide(on: bool) -> void:
 	ui.set_fx("slats", 1.0 if on else 0.0); leave_focus()
-	if on: you.yaw = -2.2; you.pitch = -0.05
+	if on: you.yaw = -1.40; you.pitch = -0.12
 	else: you.position = Vector3(-1.25, 0, 1.45)
 
 func _sound_at(n: String) -> Vector3:
@@ -195,11 +195,13 @@ func shred() -> void: g.save = {}; g.save.seen_intro = true; g.reset(); Store.wr
 func _ended(id: String, is_new: bool, e: Dictionary) -> void:
 	leave_focus(); you.enabled = false; you.want_zoom = false; ui.close_menu(); ui.label = {}; ui.tray = 0.0; ui.keys_hint = ""; hint_left = 0.0; if paper.shown: paper.close()
 	snd.stop_loops(); for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
+	for l in ui.lines: l.left = minf(l.left, 1.6)
+	ui.notes.clear()
 	mode = SCENE; ending = e; ending_new = is_new; hover = {}; held_btn = {}; room.red_down = false; intro = 0.0; title.leave(); you.torch.flick = 0.0
 	stage.play(e, func(): _card(e, is_new))
 	if id == "nothingleft": snd.warm = true
 func _card(e: Dictionary, is_new: bool) -> void:
-	mode = CARD; aim = Vector2(0.5, 0.5); paper.open(func(p): forms.report(p, e, is_new), true); ui.lines.clear()
+	stage.settle(); mode = CARD; aim = Vector2(0.5, 0.5); paper.open(func(p): forms.report(p, e, is_new), true); ui.lines.clear()
 	var fx: String = e.scene.get("fx", ""); var dr: String = e.scene.get("door", ""); var dark := fx in ["darkguards", "blackout", "off", "alarm", "static", "behind", "reflection", "drill"] or dr in ["dark", "hell", "mouth", "grin", "void"]; var warm := fx in ["confetti", "daylight", "plant", "fish"] or dr in ["light", "party", "cats", "bedroom", "cosy", "hallway", "nook", "outside"]
 	snd.one("end_" + ("warm" if warm else "dark" if dark else "flat" if e.scene.has("fade") else "odd"), -3); snd.one("stampdown", -2, 1.0 if is_new else 0.86, Vector3.INF, 1.08); if is_new: snd.one("newending", -8, 1, Vector3.INF, 1.3)
 
@@ -251,6 +253,7 @@ func _process(dt: float) -> void:
 
 func _expose(dt: float) -> void: ## eyes get used to the dark, a little
 	var want := 1.12 if g.lights_on() else (1.75 if g.dark() else 1.32); if mode in [SCENE, CARD]: want = 1.25
+	elif g.state.hiding: want = 2.6
 	if stage.active and stage.ch and stage.ch.bright: want = 0.95
 	expo += (want - expo) * (1.0 - exp(-dt * (0.45 if want > expo else 2.2))); room.env.tonemap_exposure = expo * float(sett.bright)
 
@@ -267,7 +270,7 @@ func _screen(dt: float) -> void:
 	if mode == MENU and not paper.shown: ui.hot = 1.0 if title.hover else 0.0
 	if paper.shown and paper.over >= 0: ui.hot = 1.0
 	ui.set_fx("warp", maxf(0.0, spin) * 0.8) if mode == PLAY else null
-	ui.update(dt)
+	ui.quiet = mode in [PAUSE, CARD, MENU]; ui.update(dt)
 
 ## What is under the pointer, and what it says on the label.
 func _look() -> void:
@@ -437,6 +440,7 @@ func cycle(d: int) -> void:
 
 # ------------------------------------------------------------------ mouse and keys
 func _notification(what: int) -> void:
+	if testing or mode == LOADING: return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		focused = false; lost_at = Time.get_ticks_msec(); if mode == PLAY: release()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
@@ -448,7 +452,7 @@ func _input(e: InputEvent) -> void:
 	var sz := get_viewport().get_visible_rect().size
 	if e is InputEventMouseMotion:
 		if e.relative.length() > 1.0 and mode == PLAY: g.poke()
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if (mode in [PLAY, SCENE]) if testing else Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			if held_btn.get("kind") == "radio": g.act("radio", g.state.radio.f + e.relative.x * 0.02); return
 			if pointer_free(): aim = (aim + e.relative * 0.9 / sz).clamp(Vector2(0.01, 0.01), Vector2(0.99, 0.99))
 			elif mode == PLAY and intro <= 0.0 and spin <= 0.0: you.look(e.relative)
