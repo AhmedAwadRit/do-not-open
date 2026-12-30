@@ -2,6 +2,7 @@ extends SceneTree
 ## Writes the ending inventory, the coverage table and the dependency graph from the rules themselves.
 ## godot --headless --path game --script res://tests/inventory.gd [-- pictures=DIR]
 ##   pictures=DIR  a folder that tests/endings.tscn has filled: an ending with all its three pictures there counts as played.
+## It also fills the tables of CONSOLE_DESIGN.md and UV_PUZZLE_SYSTEM.md, between their <!-- name --> and <!-- /name --> lines.
 ## ENDING_COVERAGE.csv belongs to people as well: whatever they wrote in the columns after "reached in rules test" is kept.
 
 const Rules := preload("res://core/game.gd")
@@ -10,6 +11,10 @@ const Book := preload("res://core/endings.gd")
 const Walks := preload("res://core/walkthroughs.gd")
 const Words := preload("res://tests/words.gd")
 const Clues := preload("res://tests/clues.gd")
+const Panels_ := preload("res://core/panels.gd")
+const Documents_ := preload("res://core/documents.gd")
+const Journal_ := preload("res://core/journal.gd")
+const Quiet_ := preload("res://core/quiet.gd")
 
 const COLUMNS := ["number", "id", "title", "drawer", "trigger path", "scene data", "walkthrough exists", "reached in rules test", "played in picture test", "model review", "material review", "animation review", "lighting review", "audio review", "story review", "save progression", "evidence file", "remaining defects", "status"]
 const PEOPLE := ["played in picture test", "model review", "material review", "animation review", "lighting review", "audio review", "story review", "save progression", "evidence file", "remaining defects", "status"]
@@ -29,7 +34,9 @@ func _initialize() -> void:
 		_facts[e.id].path = words.how(e.id)
 	_write("ENDING_INVENTORY.md", _inventory())
 	_write("ENDING_COVERAGE.csv", _coverage())
-	_write("PUZZLE_DEPENDENCY_GRAPH.md", _graph())
+	_write("PUZZLE_DEPENDENCY_GRAPH.md", _graph() + _later_graph())
+	_fill("CONSOLE_DESIGN.md", {covers = _cover_table(), clues = _cover_clues(), journal = _journal_table(), quiet = _quiet_table()})
+	_fill("UV_PUZZLE_SYSTEM.md", {writing = _writing_table()})
 	quit()
 
 
@@ -290,4 +297,169 @@ func _loose_ends(used: Dictionary) -> String:
 		if used[id].is_empty():
 			out += "- `%s`: %s (%s)\n" % [id, Clues.NODES[id][1], Clues.NODES[id][2]]
 	out += "\n**Writing under the violet lamp that leads nowhere, on purpose:** WHO IS THIS SIGN FOR and *it is a different room every time* (door), *stop looking up here and go to sleep* (ceiling), *nobody ever comes back for their coat* (lift), *knock harder than that* (window), *the paper is not blank* (north wall), *it stands where you stood* (south wall), and one set of bare footprints from the door to the lift. *fingers fade. brightest = first* (desk) explains the keypad. These are placed in `game/view/ink.gd` and drawn in `art/uvprints.py`; only some of them are in `Texts.UV`.\n"
+	return out
+
+
+# ---------------------------------------------------------------- the desk with covers
+
+func _node(id: String) -> Array:
+	return Clues.NODES[id] if Clues.NODES.has(id) else Clues.LATER_NODES[id]
+
+
+## The covers that a walkthrough has to open.
+static func _covers_on(id: String) -> Array:
+	var g = Rules.new({}, false)
+	var out := []
+	for label in Walks.expand(Walks.LIST[id], g):
+		var cover: String = Panels_.COVERS.get(label.get_slice(" ", 1), "") if label.begins_with("do ") else ""
+		if cover != "" and "panel_" + cover not in out:
+			out.append("panel_" + cover)
+	return out
+
+
+## Every way to an ending on the desk with covers.
+static func _later_ways(id: String) -> Array:
+	var covers := _covers_on(id)
+	var ways: Array = Clues.ENDINGS[id][1] if Clues.ENDINGS[id][0] not in ["none", "outside", "luck"] or not Clues.LATER.has(id) else []
+	return (ways + (Clues.LATER[id][1] if Clues.LATER.has(id) else [])).map(func(way): return way + covers.filter(func(c): return c not in way))
+
+
+func _later_depth(id: String, trail: Array = []) -> int:
+	if id in trail:
+		return 999
+	var ways: Array = _node(id)[3]
+	var best := 0 if ways.is_empty() else 999
+	for way: Array in ways:
+		var worst := 0
+		for need: String in way:
+			worst = maxi(worst, _later_depth(need, trail + [id]))
+		best = mini(best, 1 + worst)
+	return best
+
+
+func _later_ending_depth(id: String) -> int:
+	var best := 999
+	for way: Array in _later_ways(id):
+		var worst := 0
+		for need: String in way:
+			worst = maxi(worst, _later_depth(need))
+		best = mini(best, 1 + worst)
+	return best
+
+
+func _later_behind(ways: Array, into: Dictionary) -> Dictionary:
+	for way: Array in ways:
+		for need: String in way:
+			if not into.has(need):
+				into[need] = true
+				_later_behind(_node(need)[3], into)
+	return into
+
+
+static func _later_box(id: String, n: Array) -> String:
+	return id + {fact = "([%s])", item = "[%s]", state = "{{%s}}"}[n[0]] % ("\"%s\"" % n[1].replace("\"", "'"))
+
+
+func _later_graph() -> String:
+	var out := "\n## The desk with covers\n\nWhat changes when `GameRules.PANELS` is on: ten covers, the clues that open them, and new clues for endings that had none. An empty way (\"nothing\") means it can be done straight away.\n\n```mermaid\nflowchart LR\n"
+	var boxes := {}
+	for id: String in Clues.LATER_NODES:
+		boxes[id] = true
+		for way: Array in Clues.LATER_NODES[id][3]:
+			for need: String in way:
+				boxes[need] = true
+	for id: String in boxes:
+		out += "  %s\n" % _later_box(id, _node(id))
+	for id: String in Clues.LATER_NODES:
+		out += _arrows(id, Clues.LATER_NODES[id][3])
+	out += "```\n\n| Thing | What | Where | Needs | Depth |\n|---|---|---|---|---|\n"
+	for id: String in Clues.LATER_NODES:
+		var n: Array = Clues.LATER_NODES[id]
+		out += "| `%s` | %s | %s | %s | %d |\n" % [id, n[1], n[2], " **or** ".join(n[3].map(func(w): return " + ".join(w) if w else "nothing")) if n[3] else "nothing", _later_depth(id)]
+
+	out += "\n**Endings that change**\n\n| No. | Ending | Ways | Depth | Fair |\n|---|---|---|---|---|\n"
+	var used := {}
+	var by_depth := {}
+	var fair := {}
+	for e: Dictionary in Book.LIST:
+		if e.id == "nothingleft":
+			continue
+		var ways := _later_ways(e.id)
+		_later_behind(ways, used)
+		var deep := _later_ending_depth(e.id)
+		by_depth[deep] = by_depth.get(deep, 0) + 1
+		var was: String = Clues.ENDINGS[e.id][0]
+		var now: String = Clues.LATER[e.id][0] if Clues.LATER.has(e.id) else was
+		fair[now] = fair.get(now, 0) + 1
+		if Clues.LATER.has(e.id) or not _covers_on(e.id).is_empty():
+			out += "| %03d | %s | %s | %d → %d | %s |\n" % [e.n, e.title, _ways(ways), _ending_depth(e.id), deep, was if was == now else was + " → " + now]
+	out += "\n| Depth | Endings (without the last one) |\n|---|---|\n"
+	var keys: Array = by_depth.keys()
+	keys.sort()
+	for n in keys:
+		out += "| %d | %d |\n" % [n, by_depth[n]]
+	out += "\n| Fair | Endings (without the last one) |\n|---|---|\n"
+	for kind: String in ["shown", "nudge", "outside", "luck", "none"]:
+		out += "| %s | %d |\n" % [kind, fair.get(kind, 0)]
+	out += "\n**New things that no ending needs:** %s. They lead to other clues, to trust, to the tape deck or to nothing.\n" % ", ".join(Clues.LATER_NODES.keys().filter(func(id): return not used.has(id)).map(func(id): return "`%s`" % id))
+	return out
+
+
+func _fill(file: String, parts: Dictionary) -> void:
+	var text := FileAccess.get_file_as_string(_docs + file)
+	if text == "":
+		print(file, " is not there; its tables were not written")
+		return
+	for part: String in parts:
+		var from := text.find("<!-- %s -->" % part)
+		var to := text.find("<!-- /%s -->" % part)
+		if from < 0 or to < from:
+			print(file, " has no place for ", part)
+			continue
+		text = text.left(from) + "<!-- %s -->\n" % part + parts[part] + text.substr(to)
+	_write(file, text)
+
+
+func _cover_table() -> String:
+	var out := "| `state.panels` id | Shut it looks like | Engraved | Covers | u0, v0, u1, v1 (m) | Moves | By | Seconds | How | Sound |\n|---|---|---|---|---|---|---|---|---|---|\n"
+	for id: String in Panels_.LIST:
+		var c: Dictionary = Panels_.LIST[id]
+		var m: Dictionary = c.move
+		out += "| `%s` | %s | %s | %s | %s | %s, %s | %s | %.2f | %s | `%s` |\n" % [id, c.name, c.label if c.label else "nothing", ", ".join(c.covers.map(func(x): return "`%s`" % x)), ", ".join(c.well.map(func(x): return "%.3f" % x)), m.kind, m.axis, "%d°" % m.by if m.by > 1 else "%.2f m" % m.by, m.sec, m.how, c.sound]
+	return out
+
+
+func _cover_clues() -> String:
+	var out := ""
+	for id: String in Panels_.LIST:
+		var c: Dictionary = Panels_.LIST[id]
+		out += "**`%s`: %s**\n- The Company's reason: %s\n- Way in: %s\n- Clue: %s\n- Second way: %s\n- What opening it tells you: %s\n- As the tests open it: `%s`, or `%s`\n\n" % [id, c.label if c.label else "(no label)", c.why, c.way, c.clue, c.other, c.shows, Walks.OPEN[id], Walks.OTHER[id]]
+	return out
+
+
+func _journal_table() -> String:
+	var out := "%d entries.\n\n| Group | id | Text |\n|---|---|---|\n" % Journal_.ENTRIES.size()
+	for group: String in Journal_.GROUPS:
+		for id: String in Journal_.ENTRIES:
+			if Journal_.ENTRIES[id].group == group:
+				out += "| %s | `%s` | %s |\n" % [group, id, Journal_.ENTRIES[id].text]
+	return out
+
+
+func _quiet_table() -> String:
+	var out := "%d anomalies.\n\n| id | Weight | Nights between | When | Seconds | What the view shows |\n|---|---|---|---|---|---|\n" % Quiet_.LIST.size()
+	for x: Dictionary in Quiet_.LIST:
+		var when := []
+		for k: String in x.when:
+			if k not in ["from", "to"] and str(x.when[k]) != "":
+				when.append("%s %s" % [k.replace("_", " "), x.when[k]])
+		out += "| `%s` | %d | %d | %02d:%02d to %02d:%02d%s | %s | %s |\n" % [x.id, x.weight, x.cooldown, x.when.from / 60, x.when.from % 60, x.when.to / 60, x.when.to % 60, "; " + ", ".join(when) if when else "", "stays" if x.secs == 0.0 else "%.1f" % x.secs, x.show]
+	return out
+
+
+func _writing_table() -> String:
+	var out := "%d pieces, on top of those already in the room.\n\n| id | Text | Where | There when | Angle | What it is for |\n|---|---|---|---|---|---|\n" % Documents_.UV.size()
+	for id: String in Documents_.UV:
+		var u: Dictionary = Documents_.UV[id]
+		out += "| `%s` | %s | %s | %s | %s | %s |\n" % [id, u.text, u.place, ", ".join(u.when.keys().map(func(k): return "%s: %s" % [k, u.when[k]])), "any" if u.angle >= 180 else "%d°" % u.angle, u.tells]
 	return out

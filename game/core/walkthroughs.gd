@@ -13,9 +13,12 @@ extends RefCounted
 ## Shorthand, spelled out by expand() so that every step that runs is one call to the game:
 ##   sit   key CODE   draw DOTS   dial NUMBER   vend SLOT   matrix PICTURE   colour ok|bad   roman KEYS   year YEAR   flash TIMES
 ## "key NOW" and "year NOW" use the game's own now().
+##
+## If the desk has covers (g.panels), expand() puts the steps that open one in front of the first step that needs it.
 
 const _Codes := preload("res://core/codes.gd")
 const _World := preload("res://core/world.gd")
+const _Panels := preload("res://core/panels.gd")
 
 const LEAD_IN := 21.0 ## seconds to let pass before the first step, so that opening the door is not a speed record
 
@@ -41,6 +44,32 @@ const _START_CLOCK := "do redbutton; do redbutton"
 const _HIDDEN := "do plant; do painting; do fusebox; do memo; " + _LOCKER
 const _TOP_UP := "do plant with mug_tea; do kettle with mug"
 const _FIGURE := "do cctv; sit; until 150; do chair; look lift; wait 1"
+
+## One legal way to open each cover from the start of a night. OTHER is the second way of the design.
+const OPEN := {
+	shape = "do cctv",
+	array = "do mains; do pn_array; do mains",
+	colour = "do radio power; do radio 89.1; wait 2; do radio power",
+	keys = "dial 101; pick instructions; wait 3",
+	year = "key 1987",
+	lid = _COIN + "; do pn_lid with coin",
+	eye = "do screen; do flashlight; wait 1; do flashlight; do screen; do pn_eye",
+	reset = "key 8001; key 8002; key 8003; do pn_reset",
+	logger = "do pn_logger 4; do pn_logger 1; do pn_logger 3; do pn_logger 2",
+	line = "key 8162",
+}
+const OTHER := {
+	shape = "do pn_shape; dial 118; pick LIFT; wait 2; do pn_shape",
+	array = "do pn_array; dial 118; pick ISOLATE; wait 2; do pn_array",
+	colour = "dial 0; wait 4; do phone H",
+	keys = "do alarm; wait 2",
+	year = "do pn_year; dial 118; pick CONFIRM; wait 2; do pn_year",
+	lid = _COIN + "; do vending with coin; vend B2; do vendtray; do pn_lid with cola; wait 3",
+	eye = "do fusebox maglock; wait 1; do fusebox maglock; do pn_eye",
+	reset = _BRASS + "; do pn_reset with brasskey",
+	logger = _TAPE + "; do pn_logger with tape",
+	line = "until 301; do pn_line",
+}
 
 static var LIST: Dictionary = _build()
 
@@ -87,7 +116,7 @@ static func _build() -> Dictionary:
 	w.signage = "; ".join(["key 7258", _S, _TURN])
 	w.breathesin = "; ".join([_S, _IRON, _KEY_IN, _TURN])
 	w.stillwarm = "; ".join(["key 7258", _S, _IRON, _KEY_IN, _TURN])
-	w.bothsides = "; ".join([_LETTERS, _LAMP, "see keypad; wait 25; do letterbox with none; pick 7258; wait 14; do letterbox with none; pick Fold; key 7258", _S, _IRON, _KEY_IN, "until 301", _TURN])
+	w.bothsides = "; ".join([_LETTERS, _LAMP, "see keypad; wait 25; do letterbox with none; pick 7258; wait 14; do letterbox with none; pick Fold; key 7258", _S, _IRON, _KEY_IN, "look monitor; until 301", _TURN])
 	w.upperbody = _times(10, "do wheel")
 	w.wrongkey = _BRASS + "; do keyhole with brasskey; wait 2"
 	w.spareKey = "do mat; do p_matkey; do keyhole with matkey; wait 2"
@@ -254,8 +283,40 @@ static func play(id: String, g) -> String:
 	return g.state.over if g.state.over else "no ending"
 
 
-## Spells out the shorthand.
+## Spells out the shorthand, and uncovers what is covered.
 static func expand(script: String, g) -> PackedStringArray:
+	var out := _spell(script, g)
+	return _uncover(out, g) if g.panels else out
+
+
+## The steps that make this cover open, whatever state it is in.
+static func opening(id: String, g) -> String:
+	return "" if g.panel_open(id) else "do pn_" + id if g.state.panels[id] > 0.0 else OPEN[id]
+
+
+## The covers that are in the way of these steps, in the order they come up.
+static func covers(script: String, g) -> Array:
+	var out := []
+	for label in _spell(script, g) if g.panels else PackedStringArray():
+		var id: String = _Panels.COVERS.get(label.get_slice(" ", 1), "") if label.begins_with("do ") else ""
+		if id != "" and id not in out and not g.panel_open(id):
+			out.append(id)
+	return out
+
+
+static func _uncover(steps: PackedStringArray, g) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var done := {}
+	for label in steps:
+		var id: String = _Panels.COVERS.get(label.get_slice(" ", 1), "") if label.begins_with("do ") else ""
+		if id != "" and not done.has(id):
+			done[id] = true
+			out.append_array(_spell(opening(id, g), g))
+		out.append(label)
+	return out
+
+
+static func _spell(script: String, g) -> PackedStringArray:
 	var out: PackedStringArray = []
 	for label in script.split("; ", false):
 		var verb := label.get_slice(" ", 0)

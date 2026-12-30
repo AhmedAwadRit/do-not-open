@@ -44,6 +44,8 @@ const VEND := {
 	D4 = {item = "smallcan", name = "Small"},
 }
 
+const VEND_LATER := {E5 = {item = "card", name = "Card"}} ## only with the covers
+
 const ITEMS := {
 	keycard = {name = "Your keycard", desc = "GUARD 0417. The photo is of the back of your head."},
 	pen = {name = "Pen", desc = "Company pen. Printed down the side: NOT FOR USE ON WALLS."},
@@ -76,6 +78,8 @@ const ITEMS := {
 	signhalf = {name = "Half a sign", desc = "\"...UNTIL PAINT IS DRY\". The top edge is snapped."},
 	duck = {name = "Rubber duck", desc = "It has seen things."},
 	cat = {name = "Miso", desc = "A cat. Warm. Judging the wallpaper."},
+	card = {name = "Card", desc = "SORRY YOU'RE LEAVING. Blank inside.", later = 1},
+	card_signed = {name = "Signed card", desc = "It has my name in it now. That might have been a mistake.", later = 1},
 }
 
 ## The desk. 7x7 lamps, row by row from the top left.

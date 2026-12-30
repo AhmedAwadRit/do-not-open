@@ -264,3 +264,65 @@ const ENDINGS := {
 	habit = ["nudge", [[]], "any ending, three times running"],
 	nothingleft = ["shown", [[]], "needs the other 155"],
 }
+
+
+# ---------------------------------------------------------------- the desk with covers (GameRules.PANELS)
+
+## As NODES. An empty list among the ways means: there is a way that needs nothing first.
+const LATER_NODES := {
+	phonecard = ["fact", "101, 118, 250, 404, 418, 0", "card under the telephone", []],
+	calendar = ["fact", "December 1987", "noticeboard", []],
+	cards = ["fact", "0418: in 06:00, out 06:00", "punch card rack", []],
+	binders = ["fact", "seven binders: knocks, complaints, cats, the door, and one not to read", "shelf", []],
+	from_chair = ["fact", "turn everything off, stay sitting", "violet: only legible from the chair", [["torch"]]],
+	drawer_side = ["fact", "it joins in after twelve", "violet: inside the bottom drawer", [["torch"]]],
+	corners = ["fact", "four corners, brightest first", "violet: a blank plate on the desk", [["torch"]]],
+	mugdoor = ["fact", "chalk at one, counting at two", "a mug against the door", [["mug"]]],
+	steam = ["fact", "a U", "a hot mug in front of the mirror", [["mug_tea"]]],
+	canteen = ["fact", "a card in E5", "radio, 104.2", [["binders"]]],
+	relief = ["fact", "nine flashes at the door", "extension 418", [["phonecard"]]],
+	stores = ["fact", "a battery for a form number", "extension 250", [["phonecard", "resign"]]],
+	alterations = ["fact", "1977 was before the covers", "last page of the handbook, steamed open", [["handbookc"]]],
+	pencilgrid = ["fact", "a door, with a handle", "inside of the plate over the lamps", [["panel_array"]]],
+	yearslip = ["fact", "1900, 1960, 2000, 2099, and one not to check", "tray of the year counter", [["panel_year"]]],
+	channel5 = ["state", "the knob goes round to five", "stop screw of the channel knob", [["screwdriver"]]],
+	label8162 = ["fact", "8162", "channel five, with the eye open", [["channel5", "panel_eye"]]],
+	thru = ["fact", "the other guard, by telephone", "line selector on THRU", [["panel_line"]]],
+	card = ["item", "a card", "vending machine E5", [["coin", "canteen"]]],
+	card_signed = ["item", "a signed card", "sign it with the pen", [["card", "pen"]]],
+	panel_shape = ["state", "glass uncovered", "channel two, or Works", [[], ["phonecard"]]],
+	panel_array = ["state", "lamps uncovered", "with the desk switched off, or Works", [[], ["phonecard"]]],
+	panel_colour = ["state", "colours turned over", "music on the radio, or on hold", [[]]],
+	panel_keys = ["state", "keys raised", "ask Control, or pull the alarm", [["phonecard"], []]],
+	panel_year = ["state", "year tray out", "1987 on the keypad, or Works", [["calendar"], ["phonecard"]]],
+	panel_lid = ["state", "plate off the lid", "a coin, the screwdriver, cola, or Works", [["coin"], ["screwdriver"], ["cola"], ["phonecard"]]],
+	panel_eye = ["state", "leaves parted", "complete dark, or the DOOR MAG breaker", [["nolight"], []]],
+	panel_reset = ["state", "lever uncovered", "three mistakes, or the brass key", [[], ["brasskey"]]],
+	panel_logger = ["state", "tape deck uncovered", "four corners in order, or the cassette", [["corners"], ["tape"]]],
+	panel_line = ["state", "line selector uncovered", "8162, five o'clock, or Works", [["label8162"], [], ["phonecard"]]],
+}
+
+## ending -> [fair, more ways]. The covers an ending is under are added by themselves, from its walkthrough.
+const LATER := {
+	tomorrow = ["shown", [["cards"]]],
+	counting = ["shown", [["mugdoor"], ["binders"]]],
+	wetpaint = ["shown", [["thru"], ["mugdoor"]]],
+	itsyou = ["shown", [["steam"]]],
+	bothsides = ["shown", [["thru", "fingers", "ironkey"]]],
+	hold = ["shown", [["phonecard"]]],
+	grievance = ["shown", [["phonecard"]]],
+	employee = ["shown", [["letters", "phonecard"]]],
+	confession = ["shown", [["phonecard"]]],
+	nothinghappens = ["shown", [["login", "binders"]]],
+	twobits = ["nudge", [["binders"]]],
+	asleep = ["shown", [["from_chair"]]],
+	duet = ["shown", [["duck", "drawer_side"]]],
+	drawadoor = ["shown", [["pencilgrid"]]],
+	smile = ["shown", [["binders"]]],
+	bedrock = ["shown", [["yearslip"]]],
+	delivery = ["shown", [["yearslip"]]],
+	rolledover = ["shown", [["yearslip"]]],
+	museumpiece = ["shown", [["yearslip"]]],
+	yourtime = ["nudge", [["yearslip"]]],
+	"signal" = ["shown", [["relief"], ["binders"]]],
+}

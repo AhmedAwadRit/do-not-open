@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays one walkthrough for every ending, then checks the rules one by one.
+## Plays one walkthrough for every ending, then checks the rules one by one: the desk as it was, then the desk with covers.
 ## Prints a line per failure, then "PASS n/n" (exit 0) or "FAIL n/n" (exit 1).
 
 const Rules := preload("res://core/game.gd")
@@ -9,6 +9,12 @@ const Texts_ := preload("res://core/texts.gd")
 const Codes_ := preload("res://core/codes.gd")
 const Walks := preload("res://core/walkthroughs.gd")
 const Clues := preload("res://tests/clues.gd")
+const Panels_ := preload("res://core/panels.gd")
+const Documents_ := preload("res://core/documents.gd")
+const Journal_ := preload("res://core/journal.gd")
+const Quiet_ := preload("res://core/quiet.gd")
+const JumpTo := preload("res://tests/jump_to.gd")
+const Words := preload("res://tests/words.gd")
 
 const EXPECTED_ENDINGS := 156
 
@@ -49,6 +55,7 @@ var _done := 0
 var _failed := 0
 var _sounds := {}
 var _effects := {}
+var _covers := false ## the games made by _new_game() have covers on the desk
 
 
 func _initialize() -> void:
@@ -56,26 +63,39 @@ func _initialize() -> void:
 	OS.add_logger(complaints)
 
 	_check_book()
-	for e: Dictionary in Book.LIST:
-		_check_walkthrough(e.id)
-	_check_steps_are_single_calls()
+	for covers: bool in [false, true]:
+		_covers = covers
+		for e: Dictionary in Book.LIST:
+			_check_walkthrough(e.id)
+		_check_career()
+		_check_steps_are_single_calls()
+		_check_input_types()
+		_check_light()
+		_check_matrix()
+		_check_colour()
+		_check_roman_and_year()
+		_check_lid_and_shutter()
+		_check_reset()
+		_check_no_power()
+		_check_desk_is_harmless()
+		_check_figure()
+		_check_signal()
+		_check_save()
+		_check_nothing_leaks()
+		_check_random_play()
 	_check_clues()
 	_check_wording()
-	_check_input_types()
-	_check_light()
-	_check_matrix()
-	_check_colour()
-	_check_roman_and_year()
-	_check_lid_and_shutter()
-	_check_reset()
-	_check_no_power()
-	_check_desk_is_harmless()
-	_check_figure()
-	_check_signal()
-	_check_save()
-	_check_nothing_leaks()
 	_check_papers()
-	_check_random_play()
+	_check_covers()
+	_check_cover_habits()
+	_check_works()
+	_check_chains()
+	_check_line()
+	_check_hidden_writing()
+	_check_journal()
+	_check_quiet()
+	_check_without_covers()
+	_check_tools()
 
 	OS.remove_logger(complaints)
 	for line in complaints.seen:
@@ -91,7 +111,7 @@ func _ok(good: bool, what: String) -> void:
 	_done += 1
 	if not good:
 		_failed += 1
-		print("FAILED: ", what)
+		print("FAILED: ", "with covers: " if _covers else "", what)
 
 
 func _same(got: Variant, want: Variant, what: String) -> void:
@@ -103,7 +123,7 @@ static func _afternoon() -> Dictionary:
 
 
 func _new_game():
-	var g = Rules.new()
+	var g = Rules.new({}, _covers)
 	g.now = _afternoon
 	g.sfx.connect(_note_name.bind(_sounds))
 	g.fx.connect(_note_name.bind(_effects))
@@ -116,12 +136,25 @@ static func _note_name(id: String, arg: Variant, into: Dictionary) -> void:
 	into[id][type_string(typeof(arg)) + " " + str(arg)] = true
 
 
-## A shift that is old enough to open the door in.
-func _shift():
+## A shift that is old enough to open the door in. If the desk has covers they all stand open, unless shut is true.
+func _shift(shut := false):
 	var g = _new_game()
 	g.start()
 	g.tick(21.0)
+	for id: String in g.state.panels:
+		if not shut:
+			g.state.panels[id] = 1.0
 	return g
+
+
+## Runs steps in the walkthrough language. Returns "" or what went wrong.
+func _run(g, script: String) -> String:
+	for label in Walks.expand(script, g):
+		var verb := label.get_slice(" ", 0)
+		var bad: String = Walks._run(g, verb, label.substr(verb.length() + 1))
+		if bad != "":
+			return "at \"%s\": %s" % [label, bad]
+	return ""
 
 
 # ---------------------------------------------------------------- ported from web/test
@@ -144,6 +177,27 @@ func _check_book() -> void:
 func _check_walkthrough(id: String) -> void:
 	var g = _new_game()
 	_same(Walks.play(id, g) if Walks.LIST.has(id) else "no walkthrough", id, "walkthrough " + id)
+	if _covers: # and again for a guard who has had every cover open before
+		var old = _new_game()
+		for panel: String in Panels_.LIST:
+			old.save.seen["panel_" + panel] = 1
+		_same(Walks.play(id, old), id, "walkthrough with everything ajar " + id)
+
+
+## One guard, one save, every ending in turn, and then the last one. Nothing is given away: this is the proof for nothingleft.
+func _check_career() -> void:
+	var g = _new_game()
+	for e: Dictionary in Book.LIST:
+		if e.id != "nothingleft":
+			_ok(not g.finale, "the door is not ajar yet")
+			_same(Walks.play(e.id, g), e.id, "in one career " + e.id)
+			g.save = JSON.parse_string(JSON.stringify(g.save))
+	g.start()
+	_ok(g.finale, "the door is ajar when the rest is found")
+	g.tick(21.0)
+	g.act("door")
+	_same(g.state.over, "nothingleft", "the last ending, earned")
+	_same(g.found_count(), Book.TOTAL, "endings in one save")
 
 
 func _check_steps_are_single_calls() -> void:
@@ -168,6 +222,7 @@ func _check_random_play() -> void:
 		locker = [0, 1, 2], fusebox = ["lights", "lift", "vent", "console", "maglock"], thermostat = [1, -1], safe = [8, 15, 61, 3],
 		radio = ["power", 89.1, 97.3, 106.6, "stop"], pattern = [[1, 2], [5, 6, 9]], terminal = ["gerald", "help", "mail", "read 2", "records", "zz"],
 		matrix = [0, 6, 24, 48, "C"], colour = [0, 1, 2, 3], roman = [1, 2, 3], year = [-10, -1, 1, 10],
+		pn_logger = [1, 2, 3, 4], linebox = ["OUT", "WORKS", "THRU"], binders = ["KNOCKS", "DO NOT READ"],
 	}
 	var ids: Array = Room.spots.keys().filter(func(id): return id == "flashlight" or not Room.spots[id].get("global", false))
 	var gazes := ["door", "monitor", "", "lift"]
@@ -218,6 +273,11 @@ func _check_wording() -> void:
 			pages["%s %s" % [part[0], key]] = str(part[1][key])
 	pages["mails"] = str(Texts_.MAILS)
 	pages["rules"] = str(Texts_.RULES)
+	for part: Array in [["docs", Documents_.DOCS], ["uv", Documents_.UV], ["journal", Journal_.ENTRIES], ["covers", Panels_.LIST]]:
+		for key in part[1]:
+			pages["later %s %s" % [part[0], key]] = str(part[1][key])
+	pages["later mails"] = str(Documents_.MAILS)
+	pages["chains.gd"] = FileAccess.get_file_as_string("res://core/chains.gd")
 	pages["world.gd"] = FileAccess.get_file_as_string("res://core/world.gd")
 	var other_room := ["ending wetpaint", "ending stillwarm", "ending bothsides", "ending penpals", "ending throughflap", "ending ductwork", "ending asleep", "ending nothingleft"]
 	for page: String in pages:
@@ -450,6 +510,9 @@ func _check_desk_is_harmless() -> void:
 	g.act("screen")
 	g.act("screen")
 	g.act("cctv")
+	for id: String in g.state.panels: # with covers, a good guard also shuts the desk before the inspection
+		if g.state.panels[id] >= 1.0:
+			g.act("pn_" + id)
 	_ok(g.state.rules.is_empty() and g.state.strikes == 0 and not g.state.touched_door, "the desk breaks no rules")
 	g.act("chair")
 	g.choose(0)
@@ -545,7 +608,7 @@ func _check_save() -> void:
 	Walks.play("donotquit", g)
 	_ok(g.save.hints == 4 and g.save.found.donotquit == 1 and g.found_count() == 1, "a new ending earns a hint")
 	_ok(g.hint("allon") and g.save.hints == 3 and g.hint("allon") and g.save.hints == 3, "a hint is paid for once")
-	var back = Rules.new(JSON.parse_string(JSON.stringify(g.save)))
+	var back = Rules.new(JSON.parse_string(JSON.stringify(g.save)), _covers)
 	_same(back.save, g.save, "a save survives JSON")
 	_ok(Rules.new({hints = 0}).hint("smile") == false, "no hints left")
 	var almost := {}
@@ -588,17 +651,30 @@ func _check_papers() -> void:
 	var mechanics := FileAccess.get_file_as_string(docs + "EXISTING_MECHANICS.md")
 	var told := func(what: String) -> bool: return mechanics.contains(what)
 	for id: String in Room.spots:
+		if Room.spots[id].has("panels"):
+			continue # the desk with covers is described in CONSOLE_DESIGN.md
 		var named: bool = told.call("`%s`" % id) or id.begins_with("hb") or id.begins_with("green")
 		_ok(named, "EXISTING_MECHANICS.md does not mention " + id)
-	for list: Array in [Codes_.KEYPAD.keys(), Codes_.PATTERNS.keys(), Codes_.VEND.keys(), Codes_.ITEMS.keys(), Codes_.RADIO.map(func(r): return "%.1f" % r.f)]:
+	var items: Array = Codes_.ITEMS.keys().filter(func(id): return not Codes_.ITEMS[id].has("later"))
+	for list: Array in [Codes_.KEYPAD.keys(), Codes_.PATTERNS.keys(), Codes_.VEND.keys(), items, Codes_.RADIO.map(func(r): return "%.1f" % r.f)]:
 		for what: String in list:
 			_ok(told.call(what), "EXISTING_MECHANICS.md does not mention " + what)
 
 	for e: Dictionary in Book.LIST:
 		_ok(Clues.ENDINGS.has(e.id) and Clues.ENDINGS[e.id][0] in ["shown", "nudge", "outside", "luck", "none"] and not Clues.ENDINGS[e.id][1].is_empty(), "clues.gd says how anybody would find " + e.id)
 	_same(Clues.ENDINGS.size(), Book.TOTAL, "endings in clues.gd")
+	var nodes: Dictionary = Clues.NODES.merged(Clues.LATER_NODES)
+	_same(nodes.size(), Clues.NODES.size() + Clues.LATER_NODES.size(), "things in clues.gd with a name of their own")
 	for id: String in Codes_.ITEMS:
-		_ok(Clues.NODES.get(id, [""])[0] == "item", "clues.gd has the item " + id)
+		_ok(nodes.get(id, [""])[0] == "item", "clues.gd has the item " + id)
+	for id: String in Clues.LATER_NODES:
+		for way: Array in Clues.LATER_NODES[id][3]:
+			for need: String in way:
+				_ok(nodes.has(need), "clues.gd: %s needs %s, which is not there" % [id, need])
+	for id: String in Clues.LATER:
+		_ok(Clues.ENDINGS.has(id) and Clues.LATER[id][1].all(func(way): return way.all(func(need): return nodes.has(need))), "clues.gd: a later way to %s is not there" % id)
+	for id: String in Panels_.LIST:
+		_ok(Clues.LATER_NODES.has("panel_" + id), "clues.gd has the cover " + id)
 	for id: String in Clues.NODES:
 		for way: Array in Clues.NODES[id][3]:
 			for need: String in way:
@@ -612,3 +688,328 @@ func _check_papers() -> void:
 	_same(table.size(), Book.TOTAL + 1, "lines in ENDING_COVERAGE.csv")
 	for e: Dictionary in Book.LIST:
 		_ok(e.n < table.size() and table[e.n].begins_with("%03d,%s," % [e.n, e.id]), "ENDING_COVERAGE.csv is behind at " + e.id)
+
+
+# ---------------------------------------------------------------- the desk with covers
+
+func _check_covers() -> void:
+	_covers = true
+	for code: String in Panels_.CODES:
+		_ok(not Codes_.KEYPAD.has(code) and code != Codes_.OFFICIAL_CODE and (code.left(2).to_int() > 23 or code.right(2).to_int() > 59), code + " can be neither another code nor a time of day")
+	for id: String in Panels_.LIST:
+		var c: Dictionary = Panels_.LIST[id]
+		for spot: String in c.covers:
+			_ok(Room.spots.has(spot), "%s covers %s, which is not there" % [id, spot])
+		_ok(["why", "way", "clue", "other", "shows", "sound", "move", "well"].all(func(k): return c.has(k)) and ["kind", "axis", "by", "sec", "how"].all(func(k): return c.move.has(k)), id + " is described in full")
+		_ok(Walks.OPEN.has(id) and Walks.OTHER.has(id), id + " has two ways in")
+
+		var shut = _shift(true)
+		shut.state.idle = 0.0
+		var before := str(shut.state)
+		for spot: String in c.covers:
+			_ok(not shut.visible(spot), spot + " is out of sight under its cover")
+			for arg: Variant in [null, 1, 3]:
+				shut.act(spot, arg)
+		shut.state.idle = 0.0
+		_same(str(shut.state), before, "nothing under %s can be used" % id)
+		_same(shut.state.panels[id], 0.0, id + " starts shut")
+
+		for way: Dictionary in [Walks.OPEN, Walks.OTHER]:
+			var g = _shift(true)
+			var moves := []
+			var learned := []
+			g.panel.connect(func(which, to, how): moves.append([which, to, how]))
+			g.learned.connect(func(what, entry): learned.append([what, entry]))
+			_same(_run(g, way[id]), "", "opening %s with: %s" % [id, way[id]])
+			_ok(g.panel_open(id) and c.covers.any(func(spot): return g.visible(spot)), "%s is open after: %s" % [id, way[id]])
+			_ok(moves.any(func(m): return m[0] == id and m[1] == 1.0), "the view hears that %s opens" % id)
+			_ok(g.save.seen.get("panel_" + id) == 1 and learned.any(func(x): return x[0] == "panel_" + id and x[1].text != ""), id + " goes into the journal")
+			_same(g.state.over, null, "opening %s is not the end" % id)
+
+			g.save = JSON.parse_string(JSON.stringify(g.save))
+			g.start()
+			_same(g.state.panels[id], Panels_.AJAR, id + " stands ajar the next night")
+			_ok(not g.panel_open(id), id + " still covers what it covers")
+			g.act("pn_" + id)
+			_ok(g.panel_open(id), id + " opens with one click")
+			g.act("pn_" + id)
+			_same(g.state.panels[id], Panels_.AJAR, id + " closes with another")
+
+
+func _check_cover_habits() -> void:
+	var g = _shift()
+	g.act("shutter")
+	g.act("pn_eye")
+	g.act("pn_eye")
+	_ok(not g.state.shutter, "the eye is shut away with its cover")
+	g.act("colour", 0)
+	g.act("pn_colour")
+	g.tick(5.0)
+	_ok(not g.state.colour.playing and g.state.colour.round == 0, "a covered panel forgets its tune")
+	g.act("reset")
+	_same(g.state.panels.values().filter(func(v): return v >= 1.0).size(), 1, "covers open after the lever")
+	_ok(g.panel_open("reset"), "the lever does not shut itself in")
+
+	var wrong = _shift(true)
+	_run(wrong, "key 1987; key 8162; key 1987")
+	_ok(wrong.state.kp_wrong == 0 and wrong.panel_open("year") and wrong.panel_open("line"), "service codes are not wrong tries")
+	_run(wrong, "key 8001; draw 12")
+	_same(wrong.state.panels.reset, 0.0, "two mistakes")
+	_run(wrong, "key 8002")
+	_ok(wrong.state.errors >= 2, "mistakes are counted")
+
+	for open: bool in [true, false]:
+		var seen = _shift(true)
+		_run(seen, "key 1987" if open else "key 1987; do pn_year")
+		seen.state.t = 239.9
+		seen.tick(1.0)
+		seen.tick(3.0)
+		_run(seen, "pick No, sir")
+		seen.tick(3.0)
+		_same(seen.state.strikes, 1 if open else 0, "strikes for a desk left %s at the inspection" % ("open" if open else "ajar"))
+
+	var early = _shift(true)
+	_run(early, "year 1977; wait 4")
+	_ok(Panels_.LIST.keys().all(func(id): return early.panel_open(id)), "1977 was before the covers")
+	_same(early.state.year, 1977, "and the counter was under one of them")
+	_run(early, "do year 1; wait 4")
+	_ok(not Panels_.any_open(early), "1978 was not")
+
+	var mains = _shift(true)
+	_run(mains, "do redbutton; do redbutton; do mains")
+	_same(mains.state.over, "paused", "the isolator is the same circuit as the breaker")
+	var plate = _shift(true)
+	_run(plate, "do pn_array")
+	_ok(not plate.panel_open("array"), "the plate over the lamps is held while there is power")
+	_run(plate, "do fusebox console; do pn_array")
+	_ok(plate.panel_open("array"), "the breaker does as well as the isolator")
+
+
+func _check_works() -> void:
+	var g = _shift(true)
+	var ear := Ear.new(g)
+	_run(g, "dial 118")
+	_ok(ear.heard("You have to have tried it first."), "Works wants to know which")
+	_run(g, "do pn_shape; do pn_array; do pn_eye; dial 118")
+	_same(g.state.menu.choices.size(), 4, "covers Works can be asked about, and hanging up")
+	_run(g, "pick VIEWING; wait 2")
+	_ok(g.state.panels.eye == 0.0 and not g.state.once.has("works"), "Works does not do that one")
+	_run(g, "dial 118; pick LIFT; wait 2")
+	_same(g.state.panels.shape, Panels_.AJAR, "a catch dropped by Works")
+	_run(g, "dial 118; wait 2")
+	_ok(g.state.menu == null and ear.heard("One a night."), "once a night")
+
+
+func _check_chains() -> void:
+	var g = _shift(true)
+	var ear := Ear.new(g)
+	_same(_run(g, "do drawer1; do p_resign; dial 250; pick R-1; pick battery; wait 21; do p_parcel"), "", "a battery from Stores")
+	_ok(g.has("battery") and g.state.strikes == 0 and not g.visible("p_parcel"), "without upsetting anybody")
+	_same(_run(g, "do handbook; pick Take; do kettle with handbookc"), "", "a cold kettle")
+	_ok(g.state.reading == null, "does not steam anything open")
+	_same(_run(g, "do kettle with none; wait 7; do kettle with handbookc"), "", "a hot one")
+	_ok(g.state.reading == "alterations" and g.doc("handbook").pages.size() == Texts_.DOCS.handbook.pages.size() + 1, "the last page of the handbook")
+	_run(g, "close; self handbookc")
+	_ok(g.state.reading == "handbook", "and it is in the book from then on")
+	_run(g, "close")
+	g.start()
+	_ok(g.doc("handbook").pages.size() == Texts_.DOCS.handbook.pages.size() + 1, "every night")
+
+	var card = _shift(true)
+	_same(_run(card, "do p_pen; do chair; pick cushion; do radio power; do radio 104.2; do vending with coin; vend E5; do vendtray; self card; do letterbox with card_signed; wait 4"), "", "a card for the other side")
+	_ok(card.state.trust == 2 and card.save.seen.has("card_sent") and card.save.seen.has("radio_canteen"), "is appreciated")
+
+	var cola = _shift(true)
+	_same(_run(cola, "do chair; pick cushion; do vending with coin; vend B2; do vendtray; do drawer3 with cola; do p_duck"), "", "cola on a stuck drawer")
+	var mirror = _shift(true)
+	_same(_run(mirror, "do p_mug; do door with mug; do kettle with none; wait 7; do kettle with mug; do mirror with mug_tea"), "", "listening, and steam on the mirror")
+	_ok(mirror.has("mug_tea") and mirror.save.seen.has("mirror_steam") and mirror.save.seen.has("mug_door") and mirror.state.mirror == 0, "the mirror shows what was drawn on it")
+
+	for name: String in ["KNOCKS", "COMPLAINTS", "CATS", "DOOR 1961-70", "DOOR 1971-80", "DOOR 1981-", "DO NOT READ"]:
+		var book = _shift(true)
+		book.act("binders", name)
+		_ok(book.state.reading != null and book.doc(book.state.reading).pages.size() > 0, "the binder %s opens" % name)
+	for id: String in Documents_.DOCS:
+		var paper: Dictionary = Documents_.DOCS[id]
+		_ok(paper.title != "" and paper.style != "" and paper.pages.all(func(page): return not page.p.is_empty()), id + " can be read")
+		_ok(not Texts_.DOCS.has(id), id + " does not hide an older paper")
+
+	var log = _shift(true)
+	log.save.last = ["dizzy", "dizzy"]
+	var hears := Ear.new(log)
+	_same(_run(log, "do logger; pick Record; pick Founder; do logger; pick Play; wait 8"), "", "the tape deck")
+	_ok(hears.heard("Look behind the Founder.") and hears.heard(Book.BY_ID.dizzy.title), "plays the note and the last shift")
+	_run(log, "do logger; pick Erase")
+	_same(log.save.last, [], "and forgets it when told to")
+	log.save = JSON.parse_string(JSON.stringify(log.save))
+	_same(log.save.note, 2, "the note is kept for the next guard")
+
+	var typed = _shift(true)
+	var reads := Ear.new(typed)
+	_run(typed, "term gerald; term covers; term read 8; term help")
+	_ok(str(reads.other).contains("INTERLOCK: LIFT VIEW") and str(reads.other).contains("ONE A NIGHT") and str(reads.other).contains("STATE OF THE DESK"), "the terminal knows about the covers")
+
+
+func _check_line() -> void:
+	var g = _shift(true)
+	var ear := Ear.new(g)
+	_same(_run(g, "do chair; pick cushion; do vending with coin; vend C3; do vendtray; do cctv with screwdriver; do cctv; do cctv; do cctv; do cctv"), "", "a knob that goes to five")
+	_ok(g.state.ch == 5 and ear.heard("Something is shut in front of it."), "five is dark until the eye is open")
+	_same(_run(g, "do shutter; " + "; ".join(range(5).map(func(_i): return "do cctv"))), "", "open the eye and go round again")
+	_ok(g.state.ch == 5 and ear.heard("LINE 8162") and g.save.seen.has("code_8162"), "then it reads a label")
+	_same(_run(g, "key 8162; do linebox THRU; do phone D; pick shape; do phone D; pick Hang"), "", "through to the other side")
+	_ok(ear.heard("Like a snake sitting up straight."), "they describe the shape")
+	_run(g, "do linebox OUT; do phone 1; do phone 2; do phone 3; do phone D")
+	_ok(ear.heard("At the third stroke"), "OUT is an ordinary telephone")
+
+	var away = _shift(true)
+	var hears := Ear.new(away)
+	_run(away, "key 8162; do linebox WORKS")
+	away.state.t = 59.9
+	away.tick(1.0)
+	_ok(away.state.ring == null and hears.heard("but not this one"), "a call that is missed")
+
+	var pair = _shift(true)
+	_same(_run(pair, "see keypad; key 8162; do linebox THRU; do phone D; pick 7258; key 7258; draw 321456987; do drawer1; do p_fishfood; do tank with fishfood; do tank with none; pick Reach; do keyhole with ironkey; do linebox OUT; look monitor; until 301; do wheel with none; wait 3"), "", "agreeing on it by telephone")
+	_same(pair.state.over, "bothsides", "is as good as by letter")
+
+
+func _check_hidden_writing() -> void:
+	var ways := {
+		corners = "", under_mat = "do mat", founder_back = "do painting", under_paper = "do fusebox vent", from_chair = "sit",
+		skirting = "", drawer_side = "do drawer3; do drawer3; do drawer3; do drawer3", array_lid = Walks.OPEN.array, coat_peg = "do coat; close; do coat", own_hand = "", locker_in = "",
+	}
+	_same(ways.keys().filter(func(id): return not Documents_.UV.has(id)), [], "every new writing is checked")
+	_same(ways.size(), Documents_.UV.size(), "new writings")
+	for id: String in Documents_.UV:
+		var g = _shift(true)
+		if id != "corners":
+			_ok(not g.uv_shown(id), id + " is not there at first")
+			g.uv_seen(id)
+			_ok(not g.save.seen.has("uv_" + id), id + " cannot be found before it is there")
+		_same(_run(g, ways[id]), "", "uncovering " + id)
+		match id:
+			"under_paper": g.state.thermo = 35
+			"skirting": g.state.small = true
+			"locker_in": g.state.hiding = true
+			"own_hand":
+				for e: Dictionary in Book.LIST.slice(0, 20):
+					g.save.found[e.id] = 1
+		_ok(g.uv_shown(id), id + " is there afterwards")
+		g.uv_seen(id)
+		_ok(g.save.seen.has("uv_" + id), id + " is remembered")
+	var old = _shift(true)
+	old.uv_seen("first")
+	_ok(old.save.seen.has("uv_first"), "the older writing is remembered as well")
+
+
+func _check_journal() -> void:
+	var source := ""
+	for file: String in ["world", "chains", "panels", "game"]:
+		source += FileAccess.get_file_as_string("res://core/%s.gd" % file)
+	var old_uv := ["first", "second", "third", "fourth", "keypad", "phone", "safe", "hollow", "mirror", "vend"]
+	for id: String in Journal_.ENTRIES:
+		var e: Dictionary = Journal_.ENTRIES[id]
+		_ok(e.group in Journal_.GROUPS and e.text != "", id + " is a proper entry")
+		var rest := id.substr(id.find("_") + 1)
+		var known: bool = source.contains("learn(\"%s\")" % id) or (id.begins_with("panel_") and Panels_.LIST.has(rest)) or (id.begins_with("read_") and (Documents_.DOCS.has(rest) or Texts_.DOCS.has(rest))) \
+			or (id.begins_with("uv_") and (Documents_.UV.has(rest) or rest in old_uv)) or (id.begins_with("letter_") and Texts_.LETTERS.has(rest))
+		_ok(known, "nothing in the rules can teach " + id)
+	for id: String in Panels_.LIST:
+		_ok(Journal_.ENTRIES.has("panel_" + id), "the journal has a line for " + id)
+	for id: String in Documents_.UV:
+		_ok(Journal_.ENTRIES.has("uv_" + id), "the journal has a line for the writing " + id)
+
+
+func _check_quiet() -> void:
+	var g = _new_game()
+	var ids := {}
+	for x: Dictionary in Quiet_.LIST:
+		ids[x.id] = 0
+		_ok(["weight", "cooldown", "when", "secs", "show"].all(func(k): return x.has(k)) and x.when.from < x.when.to, x.id + " is described in full")
+	_same(ids.size(), Quiet_.LIST.size(), "anomaly ids are unique")
+	g.start()
+	_same(g.state.quiet, [], "the first night is quiet")
+	for i in 20:
+		g.save.found[Book.LIST[i].id] = 1
+	var nights := {0: 0, 1: 0, 2: 0}
+	for night in 600:
+		var twin = Rules.new(JSON.parse_string(JSON.stringify(g.save)), true)
+		g.start()
+		twin.start()
+		if str(g.state.quiet) != str(twin.state.quiet):
+			_ok(false, "the same save gave two different nights")
+		nights[g.state.quiet.size()] += 1
+		for q: Dictionary in g.state.quiet:
+			if g.save.quiet.has(q.id) and g.save.runs - g.save.quiet[q.id] <= Quiet_.item(q.id).cooldown:
+				_ok(false, q.id + " came back too soon")
+			g.save.quiet[q.id] = g.save.runs
+			ids[q.id] += 1
+	_ok(nights[0] > 200 and nights[1] > 150 and nights[2] > 10, "most nights have none or one: " + str(nights))
+	_ok(ids.values().all(func(n): return n > 0), "every anomaly turns up sooner or later: " + str(ids))
+
+	for x: Dictionary in Quiet_.LIST:
+		var one = _shift(true)
+		for i in 20:
+			one.save.found[Book.LIST[i].id] = 1
+		var shown := []
+		one.quiet.connect(func(id, item): shown.append([id, item.show]))
+		one.state.t = x.when.from + 0.0
+		one.state.quiet = [{id = x.id, at = x.when.from}]
+		one.state.ch = x.when.get("ch", 1)
+		one.state.light_switch = x.when.get("lit", false)
+		if x.when.get("dark", false):
+			one.state.screen = false
+			one.state.flash = false
+		if x.when.get("look_away", "") != "":
+			one.look_at_spot(x.when.look_away)
+			Quiet_.tick(one)
+			_same(shown.size(), 0, x.id + " waits until you look away")
+			one.look_at_spot("")
+		var before: Dictionary = one.state.duplicate(true)
+		Quiet_.tick(one)
+		Quiet_.tick(one)
+		_same(shown.size(), 1, x.id + " comes once")
+		before.quiet = []
+		_same(str(one.state), str(before), x.id + " changes nothing in the rules")
+
+
+## With the constant off the player must not notice that any of this exists.
+func _check_without_covers() -> void:
+	_covers = false
+	_ok(Rules.new().panels == Rules.panels_wanted(), "the constant decides for the real game")
+	var g = _shift()
+	var ear := Ear.new(g)
+	for id: String in Room.spots:
+		if Room.spots[id].has("panels"):
+			_ok(not g.visible(id), id + " is not there without covers")
+	_ok(g.panel_open("shape") and g.visible("pattern"), "nothing is covered")
+	_run(g, "dial 118; key 1987; do radio power; do radio 104.2; do p_mug; do door with mug; dial 101")
+	_ok(ear.heard("Extension 118 has been disconnected."), "nobody answers on 118")
+	_ok(g.state.kp_wrong == 1 and g.save.seen.is_empty() and g.state.quiet.is_empty(), "nothing is learned")
+	_same(g.state.menu.choices.size(), 3, "things to say to Control")
+	var before = Rules.new({found = {dizzy = 2.0}, runs = 3.0, hints = 2.0, hinted = {}, last = ["dizzy"], seen_intro = true}, true)
+	_ok(before.save.seen == {} and before.save.found.dizzy == 2 and before.state.panels.shape == 0.0, "a save from before the covers still loads")
+
+
+# ---------------------------------------------------------------- the tools
+
+func _check_tools() -> void:
+	for covers: bool in [false, true]:
+		_covers = covers
+		for e: Dictionary in Book.LIST:
+			var g = _new_game()
+			var words: PackedStringArray = ["to=" + e.id]
+			g.save = JumpTo.save(words)
+			g.start()
+			_same(JumpTo.apply(g, words), "", "jumping to " + e.id)
+			_ok(g.state.over == null or e.id in ["habit", "nothingleft"], "a jump to %s stops short of it" % e.id)
+		var g = _new_game()
+		var words: PackedStringArray = ["at=03:40", "found=20", "seen=all", "do=do rug; do coat; close"]
+		g.save = JumpTo.save(words)
+		g.start()
+		_same(JumpTo.apply(g, words), "", "jumping to a time")
+		_ok(g.clock() == "03:40" and g.state.rug and g.found_count() == 20 and g.state.once.has("at180") and not g.state.once.has("at240"), "twenty to four, with twenty endings")
+		_same(JumpTo.apply(g, PackedStringArray(["to=nowhere"])), "there is no ending called nowhere", "a jump to nowhere")
+	_covers = false
+	_ok(Words.new().how("wetpaint").contains("pattern 321456987"), "a walkthrough in plain words")

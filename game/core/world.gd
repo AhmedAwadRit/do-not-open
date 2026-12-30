@@ -1,15 +1,19 @@
 class_name World
-extends RefCounted
+extends "res://core/spots.gd"
 ## Every object in the room and what happens when you interfere with it.
 ##
-## spots: id -> {name, verb, when, act, use, door, low, focus, hold, global}
+## spots: id -> {name, verb, when, act, use, more, door, low, focus, hold, global, panels}
 ##   name, verb: String, or func(state, game) -> String      when: func(state, game) -> bool
 ##   act: func(game, arg)      use: {item id: func(game, item)}
 ##   door: counts as touching the door     low: reachable when small     focus: the view steps up to it
+##   panels: only there when the desk has covers (g.panels)     more: like use, but only then
 ## The game is always passed in and never captured, so that a finished game can be freed.
 
 const _Codes := preload("res://core/codes.gd")
 const _Texts := preload("res://core/texts.gd")
+const _Panels := preload("res://core/panels.gd")
+const _Chains := preload("res://core/chains.gd")
+const _Documents := preload("res://core/documents.gd")
 
 const FOOD := ["crisps", "chocolate", "sandwich", "pizza"]
 const FIGURE_STEP := 14.0 ## seconds of nobody looking before it comes one step closer
@@ -33,6 +37,11 @@ static func _static_init() -> void:
 	_vending()
 	_floor()
 	_global()
+	spots.merge(_Panels.spots())
+	spots.merge(_Chains.spots())
+	var uses: Dictionary = _Chains.uses()
+	for id: String in uses:
+		spots[id].more = uses[id]
 	for id in spots.keys(): # plain Strings, so that a list of ids sorts and prints cleanly
 		var h: Dictionary = spots[id]
 		spots.erase(id)
@@ -40,28 +49,6 @@ static func _static_init() -> void:
 
 
 # ---------------------------------------------------------------- helpers
-
-static func _once(g, key: String) -> bool:
-	if g.state.once.has(key):
-		return false
-	g.state.once[key] = true
-	return true
-
-
-static func _count(g, key: String) -> int:
-	g.state.once[key] = g.state.once.get(key, 0) + 1
-	return g.state.once[key]
-
-
-## The nth line, or the last one for ever after.
-static func _nth(n: int, lines: Array) -> String:
-	return lines[mini(n, lines.size()) - 1]
-
-
-## A line for `use` or `act` that only gets a remark.
-static func _line(text: String, who := "you") -> Callable:
-	return func(g, _a): g.say(who, text)
-
 
 static func _pick(id: String, item: String, name: String, when := Callable(), extra := {}) -> void:
 	var h := {
@@ -71,14 +58,6 @@ static func _pick(id: String, item: String, name: String, when := Callable(), ex
 	}
 	h.merge(extra, true)
 	spots[id] = h
-
-
-static func _no_power(g) -> bool:
-	if g.state.power.console:
-		return false
-	g.sound("dead")
-	g.say("you", "No power.")
-	return true
 
 
 # ================================================================ THE DOOR
@@ -154,7 +133,7 @@ static func _door() -> void:
 	_pick("p_matkey", "matkey", "Key", func(s, _g): return s.mat_up, {low = true})
 	spots.bell = {name = "Doorbell", door = true, verb = "Ring", act = _ring_bell}
 	spots.plaque = {name = "Brass plaque", verb = "Read", act = func(g, _a): g.read("plaque")}
-	spots.days = {name = "Safety board", verb = "Read", act = _line("DAYS SINCE LAST OPENING: 8395. That's twenty-three years. So it has been opened before.")}
+	spots.days = {name = "Safety board", verb = "Read", act = func(g, _a): g.learn("seen_days"); g.say("you", "DAYS SINCE LAST OPENING: 8395. That's twenty-three years. So it has been opened before.")}
 	spots.hollow = {
 		name = func(s, _g): return "Thin bit of wall" if s.tags.has("uv_hollow") else "Wall",
 		verb = func(s, _g): return "Tap" if s.tags.has("uv_hollow") else "Touch",
@@ -183,6 +162,7 @@ static func _knock(g, _a) -> void:
 
 
 static func _door_knocks(g) -> void:
+	g.learn("knocks")
 	g.sound("doorknocks", [3, 1, 4, 2])
 	g.effect("doorknocks", [3, 1, 4, 2])
 	g.say("door", "• • •    •    • • • •    • •", 7.0)
@@ -347,7 +327,9 @@ static func _locks() -> void:
 	spots.wheel = {name = "Wheel", door = true, verb = "Turn", act = _wheel}
 	spots.lamps = {
 		name = "Three lamps", verb = "Look",
-		act = func(g, _a): g.say("you", "Numbers, metal, shape. %s lit." % ["No", "One", "Two", "All three"][g.state.lock.values().count(true)]),
+		act = func(g, _a):
+			g.learn("desk_lamps")
+			g.say("you", "Numbers, metal, shape. %s lit." % ["No", "One", "Two", "All three"][g.state.lock.values().count(true)]),
 	}
 	spots.hinge = {
 		name = "Hinges", door = true, verb = "Look",
@@ -377,6 +359,7 @@ static func _keypad(g, key) -> void:
 	var code: String = s.kp
 	if code == _Codes.OFFICIAL_CODE:
 		s.knows_code = true
+		g.learn("code_7258")
 		s.kp_msg = "OK"
 		if not s.lock.code:
 			s.lock.code = true
@@ -391,9 +374,15 @@ static func _keypad(g, key) -> void:
 		g.sound("unlock")
 		g.open_in(1.2, hit)
 		return
+	if g.panels and _Panels.CODES.has(code):
+		s.kp_msg = "OK"
+		g.sound("unlock")
+		_Panels.release(g, _Panels.CODES[code], "code")
+		return
 	s.kp_wrong += 1
 	s.kp_msg = "NO"
 	g.sound("wrong")
+	_Panels.mistake(g)
 	if s.kp_wrong >= 10:
 		g.open_in(1.0, "bruteforce")
 		return
@@ -428,6 +417,7 @@ static func _pattern(g, dots) -> void:
 		g.open_in(1.0, _Codes.PATTERNS[p])
 	else:
 		g.sound("wrong")
+		_Panels.mistake(g)
 		if _once(g, "patwrong"):
 			g.say("you", "Not that shape. It must be a shape somebody would remember.")
 
@@ -648,6 +638,7 @@ static func _console() -> void:
 		use = {pen = _pen_eye, mug_water = _water_eye},
 	}
 	spots.reset = {name = "RESET lever", verb = "Pull", act = _reset}
+	spots.mains = {name = "Desk isolator", verb = func(s, _g): return "Turn off" if s.power.console else "Turn on", panels = true, act = _mains}
 
 
 ## i: 0 to 48, row by row from the top left. "C" puts them all out.
@@ -684,6 +675,7 @@ static func _colour(g, c) -> void:
 	if int(c) != _Codes.TUNE[m.pos]:
 		g.sound("wrong")
 		m.wrong += 1
+		_Panels.mistake(g)
 		m.round = 0
 		m.pos = 0
 		if m.wrong >= 3:
@@ -736,6 +728,7 @@ static func _roman(g, k) -> void:
 			if _once(g, "roman123"):
 				g.say("door", "Everyone tries that.")
 		_:
+			_Panels.mistake(g)
 			if _once(g, "romanclunk"):
 				g.say("sys", "(Three clunks, a long way down.)")
 
@@ -756,6 +749,8 @@ static func _year_settles(g) -> void:
 	if not s.power.console:
 		return
 	g.sound("clunk")
+	if g.panels and _Chains.year(g, s.year):
+		return
 	match s.year:
 		_Codes.YEAR: pass
 		1900: g.end("bedrock")
@@ -830,6 +825,24 @@ static func _water_eye(g, item) -> void:
 		g.state.trust += 1
 
 
+## The same circuit as the breaker marked DESK: either one moves both.
+static func _mains(g, _a) -> void:
+	g.state.power.console = not g.state.power.console
+	g.sound("mains")
+	if _once(g, "mains"):
+		g.say("sys", "(Across the room, something in the fuse box clunks to match.)")
+	_desk_power_changed(g)
+
+
+static func _desk_power_changed(g) -> void:
+	var s: Dictionary = g.state
+	if not s.power.console and s.cd != null:
+		s.cd = null
+		g.end("paused")
+		return
+	_monitor_changed(g)
+
+
 static func _reset(g, _a) -> void:
 	var s: Dictionary = g.state
 	if _no_power(g):
@@ -847,6 +860,7 @@ static func _reset(g, _a) -> void:
 	s.flap = false
 	s.shutter = false
 	s.eye_for = 0.0
+	_Panels.put_back(g)
 	if s.resets >= 3:
 		g.end("resetting")
 	elif _once(g, "reset"):
@@ -1050,7 +1064,7 @@ static func _terminal(g, line) -> void:
 static func _typed(g, raw: String) -> Array:
 	var t: Dictionary = g.state.terminal
 	var c := " ".join(raw.to_lower().replace("\t", " ").split(" ", false))
-	var mails: Array = _Texts.MAILS
+	var mails: Array = _Texts.MAILS + _Documents.MAILS if g.panels else _Texts.MAILS
 	g.sound("enter")
 	if c == "":
 		return []
@@ -1081,9 +1095,14 @@ static func _typed(g, raw: String) -> Array:
 		return ["INCORRECT. THE WORD IS KNOWN ONLY TO GUARDS WHO LEFT,", "AND WE TAPED OVER MOST OF THOSE."]
 	var cmd := c.get_slice(" ", 0)
 	var arg := c.substr(cmd.length() + 1)
+	if g.panels and cmd == "covers":
+		return _Panels.report(g)
 	match cmd:
 		"help":
-			return ["MAIL            LIST MESSAGES", "READ <N>        READ ONE", "REPLYALL        TELL EVERYBODY SOMETHING", "ROSTER          WHO IS ON SHIFT", "RECORDS         WHO HAS EVER BEEN ON SHIFT", "OPEN DOOR       DO NOT", "RUN DNO         GAME", "LOGOUT"]
+			var known := ["MAIL            LIST MESSAGES", "READ <N>        READ ONE", "REPLYALL        TELL EVERYBODY SOMETHING", "ROSTER          WHO IS ON SHIFT", "RECORDS         WHO HAS EVER BEEN ON SHIFT", "OPEN DOOR       DO NOT", "RUN DNO         GAME", "LOGOUT"]
+			if g.panels:
+				known.insert(5, "COVERS          STATE OF THE DESK")
+			return known
 		"mail":
 			return range(mails.size()).map(func(i): return "%d. %s - %s" % [i + 1, mails[i].from.to_upper(), mails[i].subj.to_upper()])
 		"read":
@@ -1165,9 +1184,14 @@ static func _channel(g, _a) -> void:
 	if not g.monitor_on():
 		g.say("you", "It's off.")
 		return
-	s.ch = s.ch % 4 + 1
+	s.ch = s.ch % (5 if s.tags.get("ch5", false) else 4) + 1
 	s.ch_for = 0.0
 	g.sound("channel")
+	if s.ch == 5:
+		_Chains.channel_five(g)
+		return
+	if s.ch == 2 and _Panels.release(g, "shape", "channel"):
+		return
 	g.say("you", ["Channel one. The door. And me, from behind.", "Channel two. The lift. Empty.", "Channel three. A corridor. There isn't a corridor.", "Channel four. This room. There's a guard in it, watching the door. That isn't where I'm standing."][s.ch - 1])
 
 
@@ -1211,6 +1235,10 @@ static func _phone(g, key) -> void:
 	if key == "C":
 		p.digits = ""
 		g.sound("click")
+	elif key == "D" and s.line != "OUT":
+		p.digits = ""
+		g.sound("dial")
+		_Chains.patched(g)
 	elif key == "D":
 		var number: String = p.digits
 		p.digits = ""
@@ -1232,6 +1260,7 @@ static func _hang(g) -> void:
 	p.line = null
 	p.digits = ""
 	p.hold = 0.0
+	g.cancel("holdmusic")
 	g.sound("hangup")
 
 
@@ -1258,6 +1287,7 @@ static func _dial(g, number: String) -> void:
 			s.phone.hold = 0.01
 			_speak(g, "operator", "Operator. Please hold.")
 			g.sound("holdmusic")
+			g.after(3.0, func(q): _Panels.release(q, "colour", "hold"), "holdmusic")
 		"999", "911", "112":
 			_police(g)
 		"123":
@@ -1280,6 +1310,7 @@ static func _dial(g, number: String) -> void:
 				{q = "Which one are you? Quick. What colour are the walls?", a = ["\"Grey.\""]},
 			], "foryou"), "ring")
 		"617":
+			g.learn("ext_617")
 			s.phone.line = "door"
 			g.say("sys", "(You can hear it ringing. Not in the handset. Behind the door.)")
 			g.sound("doorphone")
@@ -1305,6 +1336,8 @@ static func _dial(g, number: String) -> void:
 				{t = "Hang up", f = _hang},
 			])
 		_:
+			if g.panels and _Chains.dial(g, number):
+				return
 			if number.begins_with("555"):
 				g.break_rule(9)
 			g.say("phone", "Extension %s has been disconnected. So has the person." % number if number.length() == 3 else "The number you have dialled is not in service.")
@@ -1325,8 +1358,16 @@ static func _dial_control(g) -> void:
 		choices.push_front({t = "\"Someone is writing to me from the other side.\"", f = func(q):
 			q.say("control", "Thank you for telling us. You've done exactly the right thing.")
 			q.end_in(3.0, "employee")})
+	if g.panels:
+		choices.push_front({t = "\"Are there any instructions?\"", f = _ask_for_instructions})
 	g.state.phone.line = "control"
 	g.menu("control", "Control. You are not supposed to need anything.", choices)
+
+
+static func _ask_for_instructions(g) -> void:
+	g.learn("ext_101")
+	_say_and_hang(g, "control", "Instructions? ...Nobody has asked. One moment. There. Those are the keys. Please do not do anything instructive with them.")
+	g.after(2.0, func(q): _Panels.release(q, "keys", "control"))
 
 
 static func _dial_pizza(g) -> void:
@@ -1376,6 +1417,9 @@ static func _pauline_calls(g) -> void:
 static func _ring(g, who: String) -> void:
 	var s: Dictionary = g.state
 	if s.phone.line != null or s.menu != null:
+		return
+	if s.line != "OUT":
+		_Chains.missed(g, who)
 		return
 	s.ring = who
 	g.ringing.emit(true)
@@ -1450,7 +1494,15 @@ static func _tune_radio(g, a) -> void:
 	if not r.on:
 		return
 	var id = _Codes.station_at(r.f).get("id")
-	if id != null and r.last != id:
+	if id == null and g.panels and absf(r.f - _Documents.CANTEEN) < 0.16:
+		id = "canteen"
+	if id == "music":
+		g.after(1.5, func(q): if q.state.radio.on and q.state.radio.last == "music": _Panels.release(q, "colour", "radio"))
+	if id == "numbers":
+		g.learn("radio_numbers")
+	if id == "canteen" and r.last != id:
+		_Chains.canteen(g)
+	elif id != null and r.last != id:
 		g.say(ON_AIR[id][0], ON_AIR[id][1], 6.0)
 	r.last = id
 
@@ -1661,11 +1713,7 @@ static func _fuses(g, k) -> void:
 		"mystery":
 			g.end_in(0.4, "unlabelled")
 		"console":
-			if not on and s.cd != null:
-				s.cd = null
-				g.end("paused")
-				return
-			_monitor_changed(g)
+			_desk_power_changed(g)
 		"maglock":
 			if not on:
 				g.say("sys", "(A hum you had stopped noticing stops.)")
@@ -1762,6 +1810,7 @@ static func _alarm(g, _a) -> void:
 	g.state.alarm = true
 	g.sound("alarm")
 	g.effect("alarm", true)
+	g.after(1.0, func(q): _Panels.release(q, "keys", "drill"))
 	g.say_in(2.0, "control", "There is no fire. We would know. Kindly evacuate anyway.")
 
 
@@ -1787,6 +1836,7 @@ static func _memo(g, _a) -> void:
 	g.state.memo_up = not g.state.memo_up
 	g.sound("paper")
 	if g.state.memo_up and _once(g, "memo"):
+		g.learn("seen_memo")
 		g.say("you", "Someone's been doing sums under here. 7734. And \"turn it upside down\".")
 
 
@@ -1903,6 +1953,7 @@ static func _open_vent(g, _i) -> void:
 		_vent(g, null)
 		return
 	g.state.vent = true
+	g.learn("seen_vent")
 	g.sound("screw")
 	g.say("you", "The grille comes off. Scratched in the metal: \"0451. it's always 0451\".")
 
@@ -2045,22 +2096,23 @@ static func _vend(g, k) -> void:
 	v.sel = v.sel[0] + k
 	g.sound("beep", 6)
 	var chosen: String = v.sel
+	var shelf: Dictionary = _Codes.VEND.merged(_Codes.VEND_LATER) if g.panels else _Codes.VEND
 	g.after(0.6, func(q): if q.state.vend.sel == chosen: q.state.vend.sel = "", "vsel")
 	if chosen == "F6":
 		g.sound("vendslide")
 		g.effect("vendslide")
 		g.end_in(1.2, "outofstock")
-	elif not _Codes.VEND.has(chosen):
+	elif not shelf.has(chosen):
 		g.say("sys", "(%s is not a thing it sells.)" % chosen)
-	elif s.got.has(_Codes.VEND[chosen].item):
+	elif s.got.has(shelf[chosen].item):
 		g.say("sys", "(SOLD OUT. There was only one.)")
 	elif v.slot != null:
 		g.say("you", "There's something in the tray already.")
 	elif v.credit <= 0:
-		g.say("you", _Codes.VEND[chosen].name + ". One coin.")
+		g.say("you", shelf[chosen].name + ". One coin.")
 	else:
 		v.credit -= 1
-		v.slot = _Codes.VEND[chosen].item
+		v.slot = shelf[chosen].item
 		g.sound("vend")
 
 
@@ -2249,6 +2301,13 @@ static func _use_on_self(g, item) -> void:
 			g.say("you", "Signed. \"Return by hand to the relevant door.\"")
 		"resign_signed":
 			g.read("resign")
+		"card":
+			if not g.has("pen"):
+				g.read("card")
+				return
+			g.swap("card", "card_signed")
+			g.sound("write")
+			g.say("you", "I've put \"Thank you for the light under the door.\" I don't know why I've put that.")
 		"signhalf":
 			g.read("signhalf")
 		"handbookc":
@@ -2293,6 +2352,7 @@ static func _read_letter(g) -> void:
 	s.letter = null
 	if not s.letters.has(id):
 		s.letters.append(id)
+	g.learn("letter_" + id)
 	g.sound("paper")
 	var choices: Array = []
 	match id:
@@ -2334,7 +2394,7 @@ static func _at(g, minute: int) -> bool:
 ## Everything that happens by itself, in the order it is checked. All take (game, real seconds, game minutes).
 static var _ticks: Array = [
 	_tick_dark, _tick_letters, _tick_night, _tick_button, _tick_power, _tick_air, _tick_radio, _tick_phone,
-	_tick_console, _tick_player, _tick_visitors, _tick_figure,
+	_tick_console, _tick_player, _tick_visitors, _tick_figure, _tick_covers,
 ]
 
 
@@ -2343,6 +2403,12 @@ static func on_tick(g, dt: float, minutes: float) -> void:
 		part.call(g, dt, minutes)
 		if g.state.over:
 			return
+
+
+static func _tick_covers(g, _dt: float, _minutes: float) -> void:
+	if g.panels:
+		_Panels.tick(g)
+		g._Quiet.tick(g)
 
 
 static func _tick_dark(g, dt: float, _minutes: float) -> void:
@@ -2355,6 +2421,7 @@ static func _tick_dark(g, dt: float, _minutes: float) -> void:
 	if s.held != "torch":
 		s.dark_for += dt
 	if s.dark_for > 6.0 and _once(g, "stars"):
+		g.learn("stars")
 		g.say("you", "Someone's stuck glow stars on the ceiling. They've joined some of them up.")
 
 
@@ -2387,7 +2454,7 @@ static func _tick_night(g, _dt: float, _minutes: float) -> void:
 	if _at(g, 180):
 		_ring(g, "pauline")
 	if _at(g, 225):
-		g.say("control", "Inspection at four. Stand up straight. Try to look as though you don't wonder.")
+		g.say("control", "Inspection at four. Stand up straight. Try to look as though you don't wonder." + (" And shut the desk." if g.panels else ""))
 		g.attention()
 	if _at(g, 240):
 		_inspector(g)
@@ -2666,8 +2733,10 @@ static func _inspector_asks(g) -> void:
 
 static func _nothing_to_report(g) -> void:
 	var s: Dictionary = g.state
-	var mess := "Then why is the rug over there?" if s.rug else "Then why is the Founder facing the wall?" if s.painting else "Then why are you holding an axe?" if s.got.has("axe") else ""
+	var mess := "Then why is the rug over there?" if s.rug else "Then why is the Founder facing the wall?" if s.painting else "Then why are you holding an axe?" if s.got.has("axe") else "Then why is the desk open?" if _Panels.any_open(g) else ""
 	if mess != "":
+		if mess.contains("desk"):
+			g.learn("desk_inspection")
 		g.say("inspector", mess)
 		g.after(2.0, func(q): q.strike("You were untidy during an inspection.", "untidy"))
 	else:

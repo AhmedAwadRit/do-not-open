@@ -24,6 +24,9 @@ signal hide(on: bool)
 signal unfocus()
 signal reset_done()
 signal save_changed(save: Dictionary)
+signal panel(id: String, to: float, how: String) ## a cover on the desk moves: 0 shut, Panels.AJAR, 1 open
+signal learned(id: String, entry: Dictionary) ## {group, text} for the journal, empty if it is not worth a line
+signal quiet(id: String, item: Dictionary) ## one of the small wrong things in Quiet.LIST is due
 @warning_ignore_restore("unused_signal")
 
 # Preloaded by path so that this runs before the editor has ever indexed the class names.
@@ -31,6 +34,15 @@ const _Codes := preload("res://core/codes.gd")
 const _Texts := preload("res://core/texts.gd")
 const _Endings := preload("res://core/endings.gd")
 const _World := preload("res://core/world.gd")
+const _Panels := preload("res://core/panels.gd")
+const _Chains := preload("res://core/chains.gd")
+const _Documents := preload("res://core/documents.gd")
+const _Journal := preload("res://core/journal.gd")
+const _Quiet := preload("res://core/quiet.gd")
+
+## The desk with covers, and everything that came with it. Stays off until the view can show it.
+## To try it in a build that is not a release: godot --path game -- --panels
+const PANELS := false
 
 const MIN_PER_SEC := 0.5 ## game minutes per real second: a shift is twelve real minutes
 const WAIT_MIN_PER_SEC := 8.0 ## while sitting or hiding
@@ -41,11 +53,17 @@ var save: Dictionary = {}: set = _set_save
 var now: Callable = _system_now ## returns {year, hour, minute}
 var finale := false ## every other ending has been found, so the door is already ajar
 var timers: Array = []
+var panels := false ## this game has covers on its desk
 
 
-func _init(saved: Dictionary = {}) -> void:
+func _init(saved: Dictionary = {}, with_panels := panels_wanted()) -> void:
+	panels = with_panels
 	save = saved
 	reset()
+
+
+static func panels_wanted() -> bool:
+	return PANELS or (OS.is_debug_build() and OS.get_cmdline_user_args().has("--panels"))
 
 
 static func fresh_state() -> Dictionary:
@@ -79,6 +97,7 @@ static func fresh_state() -> Dictionary:
 		# the console
 		matrix = _dark_lamps(), colour = {round = 0, pos = 0, wrong = 0, playing = false}, roman = [], year = _Codes.YEAR,
 		flap = false, greens = [], shutter = false, eye_for = 0.0, resets = 0,
+		panels = {}, corners = [], errors = 0, line = "OUT", parcel_at = null, quiet = [],
 		monitor_touched = false, figure = 0, figure_away = 0.0, figure_watch = 0.0, figure_at = 150.0, off_for = 0.0,
 	}
 
@@ -96,11 +115,12 @@ static func _system_now() -> Dictionary:
 
 ## A save can come from an old file or from JSON, so fill the gaps and turn the numbers back into whole ones.
 func _set_save(from: Dictionary) -> void:
-	var clean := {found = {}, runs = 0, hints = 3, hinted = {}, last = [], seen_intro = false}
+	var clean := {found = {}, runs = 0, hints = 3, hinted = {}, last = [], seen_intro = false, seen = {}, quiet = {}, note = -1}
 	clean.merge(from, true)
 	clean.runs = int(clean.runs)
 	clean.hints = int(clean.hints)
-	for tally: Dictionary in [clean.found, clean.hinted]:
+	clean.note = int(clean.note)
+	for tally: Dictionary in [clean.found, clean.hinted, clean.seen, clean.quiet]:
 		for id in tally:
 			tally[id] = int(tally[id])
 	save = clean
@@ -130,6 +150,9 @@ func reset() -> void:
 	state = fresh_state()
 	timers = []
 	finale = found_count() >= _Endings.TOTAL - 1 and not save.found.has("nothingleft")
+	if panels:
+		_Panels.on_reset(self)
+		_Chains.on_reset(self)
 	reset_done.emit()
 
 
@@ -137,6 +160,7 @@ func start() -> void:
 	reset()
 	state.started = true
 	save.runs += 1
+	_Quiet.plan(self)
 	_World.on_start(self)
 	save_changed.emit(save)
 
@@ -332,6 +356,7 @@ func strike(why: String, key := "") -> void:
 		return
 	if key != "":
 		s.struck[key] = true
+	_Panels.mistake(self)
 	s.strikes += 1
 	sound("strike")
 	say("control", ["", "Strike one. ", "Strike two. ", "Strike three. "][mini(3, s.strikes)] + why)
@@ -377,7 +402,17 @@ func choose(i: int) -> void:
 func read(id: String) -> void:
 	state.reading = id
 	sound("paper")
-	read_opened.emit(id, _Texts.DOCS[id])
+	learn("read_" + id)
+	read_opened.emit(id, doc(id))
+
+
+## {title, style, art, pages}. The view should ask here and not in Texts, which does not know the later papers.
+func doc(id: String) -> Dictionary:
+	if id == "handbook" and state.tags.get("page8", false):
+		var whole: Dictionary = _Texts.DOCS.handbook.duplicate()
+		whole.pages = whole.pages + _Documents.DOCS.alterations.pages
+		return whole
+	return _Texts.DOCS[id] if _Texts.DOCS.has(id) else _Documents.DOCS[id]
 
 
 func close_read() -> void:
@@ -395,6 +430,8 @@ func visible(id: String) -> bool:
 	if not _World.spots.has(id):
 		return false
 	var h: Dictionary = _World.spots[id]
+	if (h.has("panels") and not panels) or not panel_open(_Panels.COVERS.get(id, "")):
+		return false
 	return not h.has("when") or bool(h.when.call(state, self))
 
 
@@ -414,9 +451,11 @@ func _text_of(v: Variant) -> String:
 
 ## What the thing in your hand does to this spot, if anything.
 func _use_of(h: Dictionary) -> Callable:
-	if state.held == null or not h.has("use"):
+	if state.held == null:
 		return Callable()
-	return h.use.get(state.held, h.use.get("*", Callable()))
+	if panels and h.has("more") and h.more.has(state.held):
+		return h.more[state.held]
+	return h.get("use", {}).get(state.held, Callable())
 
 
 func can_reach(id: String) -> bool:
@@ -487,9 +526,34 @@ func look_at_spot(id: String) -> void:
 
 ## The violet lamp has found the writing at this place.
 func uv_seen(id: String) -> void:
+	if not uv_shown(id):
+		return
 	if id == "keypad":
 		state.knows_code = true
 	state.tags["uv_" + id] = true
+	learn("uv_" + id)
+
+
+## Whether the writing in Documents.UV called id is there to be found just now. Always true for the older ones.
+func uv_shown(id: String) -> bool:
+	return _Documents.shown(self, id)
+
+
+# ---------------------------------------------------------------- covers and discoveries
+
+## Whether this cover is out of the way. "" and a desk without covers are always open.
+func panel_open(id: String) -> bool:
+	return id == "" or not panels or state.panels[id] >= 1.0
+
+
+## Remember something for good. True the first time ever.
+func learn(id: String) -> bool:
+	if not panels or save.seen.has(id):
+		return false
+	save.seen[id] = save.runs
+	learned.emit(id, _Journal.ENTRIES.get(id, {}))
+	save_changed.emit(save)
+	return true
 
 
 ## The game's window was in the background for this many seconds.

@@ -20,7 +20,11 @@ func how(id: String) -> String:
 	for label: String in Walks.LIST[id].split("; ", false):
 		if g.state.over and label != "start":
 			break
-		var words := say(label)
+		var words: String = say(label)
+		var covered: Array = Walks.covers(label, g)
+		for cover: String in covered:
+			for part: String in Walks.opening(cover, g).split("; "):
+				said.append(say(part))
 		for step in Walks.expand(label, g):
 			var verb := step.get_slice(" ", 0)
 			if verb == "pick" and g.state.menu != null:
