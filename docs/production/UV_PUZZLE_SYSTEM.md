@@ -2,13 +2,13 @@
 
 ## How it works now
 
-The lamp is made of two things: the lamp in the locker and a nine-volt battery (smoke detector, wall clock or, with the covers, Stores). While it is in the hand, `game/view/ink.gd` finds every piece of writing that is closer than 2.4 m and inside the beam, and calls `g.uv_seen(id)`. The writing in place today is listed in `EXISTING_MECHANICS.md`. Two pieces matter to the rules: `keypad` (the guard knows the number and may give it away) and `hollow` (the wall gets a name).
+The lamp is made of two things: the lamp in the locker and a nine-volt battery (smoke detector, wall clock or, with the covers, Stores). While it is in the hand, `game/view/ink.gd` calls `g.uv_seen(id)` for a piece of writing once all of this has been true for a quarter of a second: it is closer than 2.4 m, inside the beam, on the side that faces the lamp, with nothing solid in between, in the picture, and seen from within its `angle`. Sweeping the beam across a wall does not count as reading it. The writing in place today is listed in `EXISTING_MECHANICS.md`. Two pieces matter to the rules: `keypad` (the guard knows the number and may give it away) and `hollow` (the wall gets a name).
 
 With `GameRules.PANELS` on, every id that is seen is also remembered for good and may have a line in the journal.
 
 ## What is new
 
-Until now all of it was simply there, once you had the lamp. The new pieces have to be uncovered, warmed, crouched for or sat down for. `g.uv_shown(id)` says whether a piece exists at the moment; the view only draws it when that is true, and `uv_seen` ignores an id that is not shown. The angle is the view's to keep: it calls `uv_seen` only from inside it.
+Until now all of it was simply there, once you had the lamp. The new pieces have to be uncovered, warmed, crouched for or sat down for. `g.uv_shown(id)` says whether a piece exists at the moment; the view only draws it when that is true, and `uv_seen` ignores an id that is not shown. The angle is the view's to keep: `ink.gd` takes `angle` from `Documents.UV` and measures it between the piece's own +z axis and the line to the eye. 180 means anywhere on the lit side.
 
 <!-- writing -->
 11 pieces, on top of those already in the room.
@@ -31,7 +31,7 @@ Until now all of it was simply there, once you had the lamp. The new pieces have
 ## Notes for whoever draws it
 
 - **`corners`** must be fingerprints, with the same fading as on the keypad, and nothing else on the plate. That is the whole clue: the rule was learned somewhere else in the room.
-- **`from_chair`** is stretched over the north wall and the edge of the shelf so that it closes up only from the seated eye (x and z of the chair, 1.12 m high). Within 6 degrees of that line it is a sentence; elsewhere it is loose strokes that look like cleaning marks. Do not add an arrow.
+- **`from_chair`** is stretched over the north wall and the edge of the shelf so that it closes up only from the seated eye (x and z of the chair, 1.12 m high). Within 6 degrees of that line it is a sentence; elsewhere it is loose strokes that look like cleaning marks. Do not add an arrow. Two things to get right: the piece's +z axis has to point at that eye and not straight out of the wall, or `ink.gd` measures the wrong angle; and the chair can be pushed, so "the chair" is the place it has at the start of a night, (0.12, -0.55). Six degrees is about 19 cm at 1.8 m. Somebody who has pushed it further than that has to push it back. *Asleep at the Door* has another clue besides.
 - **`under_paper`** belongs to the seam that curls when the thermostat is at 35 or more. The rules only say that it is warm enough. The curl itself should be visible in ordinary light.
 - **`array_lid`** crosses the pencil grid in another hand, and later. The pencil is visible without the lamp; the sentence is not.
 - **`locker_in`** and **`skirting`** are read at arm's length. Letters 9 mm and 4 mm.

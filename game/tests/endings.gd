@@ -10,7 +10,9 @@ func _ready() -> void:
 		elif x.begins_with("to="): b = v.to_int()
 		elif x.begins_with("only="): only = v.split(",")
 		elif x.begins_with("speed="): speed = v.to_float()
-	var m: Node = load("res://main.tscn").instantiate(); m.testing = true; add_child(m)
+	var m: Node = load("res://main.tscn").instantiate()
+	if not "mode" in m: printerr("!! main.gd does not compile, see the errors above"); get_tree().quit(1); return
+	m.testing = true; add_child(m)
 	while m.mode == m.LOADING: await get_tree().process_frame
 	m.tuning = false; m._quality(1); AudioServer.set_bus_mute(0, true); await get_tree().create_timer(0.3).timeout; m.title.leave(); Engine.time_scale = speed
 	var list: Array = GameRules._Endings.LIST

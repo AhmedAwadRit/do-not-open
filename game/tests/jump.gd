@@ -10,6 +10,10 @@ func _ready() -> void:
 	Store.ephemeral = true
 	var words := OS.get_cmdline_user_args()
 	var main: Node = load("res://main.tscn").instantiate()
+	if not "mode" in main: # a script of the game does not compile: say so and let go of the shared slot
+		printerr("JUMP main.gd does not compile, see the errors above")
+		get_tree().quit(1)
+		return
 	main.testing = words.has("check")
 	add_child(main)
 	while main.mode == main.LOADING:
