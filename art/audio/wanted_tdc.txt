@@ -1,0 +1,261 @@
+DOORS|Coca Cola Vending Machine, Sliding Door, Open, Close
+DOORS|Retro 50's Refrigerator, Open, Close
+DOORS|Hussman Large Industrial Freezer Door, Open, Close
+DOORS|Metal Mailbox, Open, Close 01
+DOORS|Metal Mailbox, Open, Close 02
+DOORS|Squeaky, Open, Close
+DOORS|Master Bathroom, Squeaks
+DOORS|Garage, In Distance, Int POV
+DOORS|Garage Door, Mechanical, Close
+DOORS|Garage, Door, Mechanical, Open
+DOORS|Pet, Close
+DOORS|Pet, Open
+DOORS|Knob, Jiggle
+DOORS|Door Lock, Locking, Unlocking
+DOORS|Doorknob, Rattling
+DOORS|Rec Inside Telephone Booth-Hydraulic Releasing Air, Then Close
+DOORS|Master Bathroom Door, Knocks, Pounds
+DOORS|Tiny, Open, Close
+DOORS|USPO-Mail Slot, Open, Letters in Slot, Close
+DOORS|Close, Reverberant
+DOORS|Front, Open, Close, Squeaks
+DOORS|Shed, Open, Close
+DRAWERS|File Cabinet, Slide Open, Close
+DRAWERS|Drawer, Antique, Open, Close
+DRAWERS|Drawer, Slide Open, Close
+ELECTRICITY|Ballast, Hum
+ELECTRICITY|Electrical Arcs, Sparks, Zaps
+ELECTRICITY|Tesla Coil, Sparking, Bursts
+MACHINES|Frigidaire Mini Fridge Or Cooler, Turn On, Run, Off
+MACHINES|Heater, Turn On, Run, Off
+MACHINES|Elevator, Doors Closing, Operating, Opening
+MACHINES|Bathroom Fan, Whirrs, Air Whistles
+MACHINES|Maintenance Free Pump, Running, Looped
+MACHINES|Gumball Machine, Put Quarter, Turn Handle, Gumball Slides
+MACHINES|Large, Running, Manitowec
+MACHINES|HP LaserJet Pro Printer, Printing
+MACHINES|Coffee Percolator, Working, Looped
+MACHINES|Paper Shredder, Start, Reverse, Stop
+MECHANICAL|Button, Rectangular, Press
+MECHANICAL|Light Switch, Button
+MECHANICAL|Flashlight, Clicking, On or Off
+MECHANICAL|Plastic, Clicking, Flashlight
+MECHANICAL|Portable CD G Karaoke Player, Power Button, Press, On, Off
+MECHANICAL|Jewerly Box, Unlatch, Latch
+MECHANICAL|Arcade Game, Lever
+MECHANICAL|Combination Lock, Locking
+MECHANICAL|Combination Lock, Unlocking
+MECHANICAL|Desk Call, Phone Holder, Ratchet, Button Clicks, Also Comedic
+MECHANICAL|Car Jack, Raise, Lower
+MECHANICAL|Wrench
+MECHANICAL|Radio, Hand Turbine, Dial Turn
+MECHANICAL|Winch, Wind Up, Squeaky, Mechanical
+MECHANICAL|Crockpot, Ratchet Dial, Turning
+MECHANICAL|Washing Machine, Ratchet Dial, Turning
+MECHANICAL|Lamp Switch, Pull Chain, Turn On, Off
+MECHANICAL|Breville Electric Juicer, Toggle Switch
+MECHANICAL|Lamp Switch With Pull Chain
+MECHANICAL|Lamp Switch, Click On, Off
+MECHANICAL|Light Switch, Wall
+METAL|Metal, Screech, Loud, Annoying
+METAL|Movements, Squeaks, Squeals
+METAL|Valve Squeaks
+METAL|Bolt, Drop
+METAL|Bucket, Pick Up, Put Down
+METAL|Metal, Clang, Dull, Quiet
+METAL|Metal, Clang 01
+METAL|Metal, Clang 03
+METAL|Metal, Clang 04
+METAL|Metal, Clang, Thin 01
+METAL|Metal, Clang, Thin 02
+METAL|Metal, Bong, Konk, Dull, Resonant
+METAL|Air Conditioner Hit
+METAL|Back Porch Railing Hit 01
+METAL|Back Porch Railing Hit 02
+METAL|Bang
+METAL|Giant Tub
+METAL|Hit, Ring
+METAL|Pipe, Drop
+METAL|Sign, Hit
+METAL|Big Metal Pail, Clanks
+METAL|Wrench, Drop, On Concrete
+METAL|Stake, Hammer, Hit, Tent, Vampire
+MOTORS|Servo Motor, Bed, Lower, Creaks
+MOTORS|Servo Motor, Desk, Raise
+MOTORS|Servo Motor, Desk, Lower
+OBJECTS|Book, Page, Turn 01
+OBJECTS|Book, Page, Turn 02
+OBJECTS|Book, Page, Turn 03
+OBJECTS|Book, Page, Turn 04
+OBJECTS|Book, Page, Turn 05
+OBJECTS|Book, Page, Turn 06
+OBJECTS|Comic Book, Page, Turn 01
+OBJECTS|Comic Book, Page, Turn 02
+OBJECTS|Quarter, Drop, Spin 01
+OBJECTS|Quarter, Drop, Spin 03
+OBJECTS|Quarter, Drop, Spin 07
+OBJECTS|Quarter, Drop, Spin 05
+OBJECTS|Quarter, Drop, Spin 08
+OBJECTS|Quarter, Drop, Spin 11
+OBJECTS|Soda Can, Open
+OBJECTS|Toolbox, Unlatch, Open, Close, Latch
+OBJECTS|Lunchbox, Metal, Open, Close
+OBJECTS|Case, Box, Slide
+OBJECTS|Jacket, Put On, Zip, Unzip, Take Off
+OBJECTS|Chair Scrapes
+OBJECTS|Chair, Couch, Get Off
+OBJECTS|Chair, Couch, Sit Down
+OBJECTS|Keys Jingling
+OBJECTS|Keys Drop, Pick Up
+OBJECTS|Blood Pressure Cuff, Air Pumps, Release, Velcro Rip At End
+OBJECTS|Stapler, On Paper, No Staple
+OBJECTS|TI 30XIIS Calculator, Pressing Buttons
+OBJECTS|Three Hole Paper Punch, Punching Holes, No Paper
+OBJECTS|Shopping Cart Wheels Rolling, Looped
+OBJECTS|Rolling Ball Pen, Writing
+OBJECTS|Pencil, Writing
+OBJECTS|Jeans
+OBJECTS|Bottle, Soda, Empty, Lid, Screw, Unscrew
+OBJECTS|Aluminum Can, Pick Up, Put Down
+OBJECTS|Box, Chinese Health Balls, Open, Close, Latch
+PAPER|Paper, Crumple
+PAPER|Card
+PAPER|Cardboard, Assorted
+PAPER|Paper 01
+PAPER|Paper 02
+PAPER|Paper, Slow
+PAPER|Long
+CLOTH|Single
+CLOTH|Swish, Impact, Fight
+ALARMS|Large, Ringing
+ALARMS|Air Raid Siren Wails
+ALARMS|Klaxon Horn
+BELLS|Desk 01
+BELLS|Desk, Ring 01
+BELLS|Desk, Ring 03
+BELLS|Timer Ding
+BELLS|Large, Strike
+BELLS|Elephant Claw, Single Hits, Some Quiet Chain Rattle
+BELLS|Doorbell, Single Ring
+BELLS|Meditation Chime, Ring
+CLOCKS|Wall
+CLOCKS|Antique, Looped
+CLOCKS|Windup, Wind
+CLOCKS|Timer, Winding Up
+CLOCKS|Stopwatch, Wind, Start, Tick, Stop
+CLOCKS|Clocks, Ticking, Slowly
+CLOCKS|Grandfather Clock Winding
+COMMUNICATIONS|Cassette Player, Open, Close
+COMMUNICATIONS|Tuning, AM Radio
+COMMUNICATIONS|Tuning, FM Radio
+COMMUNICATIONS|Hand Turbine, Tuning, AM Band
+COMMUNICATIONS|White Noise
+COMMUNICATIONS|Landline Pushbutton, Buttons Pushed
+COMMUNICATIONS|Landline Pushbutton, Pick Up, Hang Up, Slam Reciever
+COMMUNICATIONS|Telephone, External, Vintage, Ringing
+COMMUNICATIONS|Telephone, Vintage, Pick Up, Hang Up
+COMMUNICATIONS|Telephone, Dial Tone
+COMMUNICATIONS|Typewriter
+COMMUNICATIONS|VHS Tape Inserted to VCR, Start, Run, Stop, Eject, Insert
+COMMUNICATIONS|Projector, Slide, Changes
+COMMUNICATIONS|Megaphone, Feedbacks 02
+COMMUNICATIONS|Vinyl Record, Needle Down, Groove Noise
+COMMUNICATIONS|Canon DL 9000, Click, Auto Wind, Shutter
+COMMUNICATIONS|Kodak M4 Instamatic Movie Camera, Trigger, Unlock, Pop
+COMPUTERS|Typing
+COMPUTERS|Enter
+COMPUTERS|PC Turns On, Running, Turns Off
+AMBIENCES|Quiet, Nighttime
+AMBIENCES|Tone, Faint Fan Running
+AMBIENCES|Attic, Weird
+AMBIENCES|Birds, Faint Room Tone Buzzing, Light Breeze Through Trees
+AMBIENCES|Restaurant Or Bar Walla
+CHAINS|Chains, Rattling, Rustling
+CERAMICS|Bowl, Ceramic, Pick Up, Put Down
+CERAMICS|Mug, Ceramic, Small, Break
+FOLEY|Ink Stamp, Stamping
+FOLEY|Thermos, Open, Close
+FOLEY|Lightbulb, Unscrew, Screw
+FOLEY|Filing Fingernails
+FOLEY|Box, Wooden, Boatswain Pipes, Open, Close
+FOLEY|Socket, Plug, Unplug
+FOLEY|Pizza Box, Open, Close
+FOLEY|Floor Slide
+FOOTSTEPS|Footsteps On Concrete
+FOOTSTEPS|Footsteps, On Wood, Simulated
+FOOTSTEPS|Walking Upstairs, Reverberant Hallway, Looped
+FOOTSTEPS|Cold Puddle, Splashes
+GLASS|Taps
+GLASS|Coca Cola Bottle Smash
+GLASS|Shotglass Break
+GLASS|Vase, Dings
+GORE|Breaking Bones, Flesh Crunching
+GORE|Vampire, Suck
+GORE|Water Bottle Spilling Hard, Bloody, Splash, Splat
+HUMAN|Breathing, Deep, Inhale, Exhale
+HUMAN|Gasp, Long
+HUMAN|Panting, Slow
+HUMAN|Thru Respirator
+HUMAN|Snoring, Breathing, Nose
+HUMAN|Swallow, Liquid
+HUMAN|Stomach Growling 04
+HUMAN|Stomach Growling 05
+HUMAN|Applause, Single Person, Clapping
+HUMAN|Coughing
+HUMAN|Clear Throat
+HUMAN|Scrubbing, Skin, Brush
+HUMAN|Claps, Slaps, Multiple
+VOICES|Whispering
+RUBBER|Rubber, Stretch
+RUBBER|Rubber Squeaking
+RUBBER|Balloon Stretching
+WOOD|Ship, Creaking, Sound Design
+WOOD|Floorboard, Creak
+WOOD|Board Drop 01
+WOOD|Board Drop 03
+WOOD|Board Hits
+WOOD|Branch, Snaps, Crackles
+FIRE|Campfire Crackling
+FIRE|Match Strike
+FIRE|Gas Stove, Ignite
+AIR|Steam Release, Acme Windmaster
+AIR|Ventillation Whistling, Wind Element
+AIR|Can, Spray
+AIR|Wagner SteamCleaner, Steam Hiss
+ANIMALS|Sad Meows
+ANIMALS|Meowing, X3
+ANIMALS|Cat Purring, Looped
+ANIMALS|Kitten, Meow
+WATER|Bathtub Dripping
+WATER|On Metal Bucket
+WATER|On Ceramic Plate
+WATER|Bubbles, Medium, Gurgle
+WATER|Bubbling, Large
+WATER|Bubble, Glugs, Multiple, Short 01
+WATER|Cartoon Sweat, Teardrops, Mouth Water, Saliva, Drool
+WATER|Cloth, Wet, Wring Out
+WATER|Water Pouring, Into Cup
+WATER|Sink Water, Into Kettle
+WATER|Water, Splash, Small
+WATER|Swirling
+WATER|Water, Flowing, Motor, Running
+WATER|Drain, Gurgle
+FOOD|Sip, Slurp
+FOOD|Straw, Suck Through Liquid
+FOOD|Apple, Bite, Chewing
+FOOD|Eating Cereal, Crunching, Gulp
+FOOD|Coffee, Into Mug
+FOOD|Metal Tongs, Clack
+FOOD|Strawberries
+WINDOWS|Window, Attic, Open, Close
+WINDOWS|Glass
+MUSICAL|Grand Piano, Note 01
+MUSICAL|Grand Piano, Note 02
+MUSICAL|Piano, Note, Reverb
+MUSICAL|Singing, Ambient
+MUSICAL|Big Timpani Impact
+MUSICAL|Kalimba, Notes
+MUSICAL|Steel Tongue Drum, Notes, Soft
+MUSICAL|Tuning Fork, Muted
+MUSICAL|Bagpipe, Single Blown Note, Looped
+WEATHER|Rain, On Roof

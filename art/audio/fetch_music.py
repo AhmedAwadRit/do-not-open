@@ -1,0 +1,9 @@
+"""Three pieces of music.  python art/audio/fetch_music.py   Recordings published in the United States before 1926 are in the public domain; the Goldberg recording is CC0."""
+import json, os, time, urllib.request, urllib.parse, hashlib
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'source', 'audio'); os.makedirs(OUT + '/music', exist_ok=True); H = {'User-Agent': 'asset-fetch/1.0 (generic script)'}
+W = dict(barcarolle=('loc-jukebox-135104-barcarolle', None, 'Victor Military Band, 14 May 1914 (Offenbach). Library of Congress National Jukebox', 'Public domain (Public Domain Mark 1.0)'), waves=('loc-jukebox-118300-over-the-waves', None, "Sousa's Band, 15 May 1912 (Juventino Rosas). Library of Congress National Jukebox", 'Public domain (Public Domain Mark 1.0)'), aria=('J.S.-Bach-Open-Goldberg-Variations-BWV-988-Piano', 'Aria-1080650953.mp3', 'Kimiko Ishizaka, Open Goldberg Variations (J. S. Bach)', 'CC0 1.0'))
+rec = OUT + '/more.json'; src = json.load(open(rec)) if os.path.exists(rec) else {}
+for k, (item, f, by, lic) in W.items():
+    if k in src: continue
+    m = json.load(urllib.request.urlopen(urllib.request.Request('https://archive.org/metadata/' + item, headers=H), timeout=60)); print(k, m['metadata'].get('licenseurl'), [(x['name'], x.get('size')) for x in m['files'] if x['name'].lower().endswith(('.mp3', '.wav', '.flac'))])
+    f = f or next(x['name'] for x in m['files'] if x['name'].lower().endswith('.mp3')); b = urllib.request.urlopen(urllib.request.Request(f'https://archive.org/download/{item}/' + urllib.parse.quote(f), headers=H), timeout=180).read(); p = f'music/{k}.mp3'; open(OUT + '/' + p, 'wb').write(b); src[k + '.mp3'] = dict(file=p, page='https://archive.org/details/' + item, licence=lic, by=by, part=f, sha1=hashlib.sha1(b).hexdigest()); json.dump(src, open(rec, 'w'), indent=1); print(k, len(b) // 1024, 'KB', flush=True); time.sleep(3)
