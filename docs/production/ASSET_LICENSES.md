@@ -34,3 +34,38 @@ Raw files lie in `art/source/mh_system/` and `art/source/cmu/` (not in git). Ste
 Asked for by CMU, in the credits: *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
 
 Nobody in the game is a real person.
+
+## Letters
+
+Every printed or written thing is set in one of these. The files used by the sheets lie in `art/fonts/`, the files used while reading in `game/assets/fonts/` (renamed after what they stand for). Licence texts: `art/fonts/licences/`, and all of those in the game together in `game/assets/fonts/OFL.txt`.
+
+OFL is the [SIL Open Font License 1.1](https://openfontlicense.org). "Google" is the repository [google/fonts](https://github.com/google/fonts), folder `ofl/NAME` or `apache/NAME`.
+
+| Face | By | From | Licence | Stands for |
+|---|---|---|---|---|
+| IBM Plex Sans | IBM Corp. | Google, `ibmplexsans` | OFL | everything on the glass: captions, prompts, plain type (`plex.ttf`) |
+| TT2020 Style E, Base | Fredrick R. Brennan | https://github.com/ctrlcctrlv/TT2020 | OFL | the office typewriter, with its faults (`typed.ttf`) |
+| Special Elite | Astigmatic | Google, `specialelite` | Apache 2.0 | an older typewriter |
+| Courier Prime | Quote-Unquote Apps | Google, `courierprime` | OFL | pica typewriter, files (`pica.ttf`) |
+| Cutive Mono | Vernon Adams | Google, `cutivemono` | OFL | telex |
+| Share Tech Mono | Carrois Type Design | Google, `sharetechmono` | OFL | line printer, time clock (`line.ttf`) |
+| IBM Plex Mono | IBM Corp. | Google, `ibmplexmono` | OFL | computer forms |
+| Routed Gothic (3 widths) | Darren Embry | https://github.com/dse/routed-gothic | OFL | routed plates, drawings (`gorton.ttf`) |
+| TeX Gyre Heros, Heros Cn, Adventor, Schola, Termes, Bonum | B. Jackowski, J. M. Nowacki, P. Strzelczyk | https://ctan.org/pkg/tex-gyre | [GUST Font License](https://www.gust.org.pl/projects/e-foundry/licenses) | the printer's Helvetica, Avant Garde, Century Schoolbook, Times and Bookman (`helv*`, `gothic*`, `schola*`, `times*`) |
+| Archivo | Omnibus-Type | Google, `archivo` | OFL | enamel signs |
+| Libre Franklin | Impallari Type | Google, `librefranklin` | OFL | packets, tickets |
+| League Gothic | The League of Moveable Type | Google, `leaguegothic` | OFL | posters |
+| Bowlby One | Vernon Adams | Google, `bowlbyone` | OFL | posters |
+| Stardos Stencil, Allerta Stencil | Vernon Adams; Matt McInerney | Google, `stardosstencil`, `allertastencil` | OFL | stencils |
+| Caprasimo | The Caprasimo Project Authors | Google, `caprasimo` | OFL | 1970s fat face (`cooper.ttf`) |
+| Shrikhand | Jonny Pinhorn | Google, `shrikhand` | OFL | writing paper heading, sweets (`swash.ttf`) |
+| Varela Round | Joe Prince | Google, `varelaround` | OFL | moulded plastic |
+| Kalam Light | Indian Type Foundry | Google, `kalam` | OFL | neat hand (`h_neat.ttf`) |
+| Nothing You Could Do, Cedarville Cursive, La Belle Aurore, Waiting for the Sunrise, Zeyada, Just Me Again Down Here, Dawning of a New Day, Over the Rainbow, Covered By Your Grace | Kimberly Geswein | Google, same names | OFL | nine people's handwriting (`h_*.ttf`, `covered.ttf`) |
+| Homemade Apple | Font Diner | Google, `homemadeapple` | Apache 2.0 | a tenth |
+| Mrs Saint Delafield, Herr Von Muellerhoff | Sudtipos | Google, same names | OFL | signatures |
+| Reenie Beanie, Nanum Pen Script, VT323 | James Grieshaber; NHN/Sandoll; Peter Hull | Google, same names | OFL | thin pen, plain pen, terminal |
+
+Papers, folds, stains, stamps, printing faults and pictures on the sheets are computed by `art/ink.py`, `art/prints.py`, `art/walls.py`, `art/stocks.py` and `art/uvprints.py`. Nothing is copied from a photograph.
+
+Looked at while drawing, not used: from [Wikimedia Commons](https://commons.wikimedia.org), Fuel Ration book 1974 (CC BY-SA 4.0), 1403 printout green-bar (CC BY 2.0), Bound computer printout (CC BY-SA 3.0), Xerox 1200 printouts (CC BY-SA 4.0), Dymo output (public domain), Dymo tape message (CC BY 2.0), Dymo tape (CC BY 2.0), ARPANET IMP log (public domain), Entiat hatchery logbook (public domain), Graphite Reactor log (public domain), Telex 192-2-002 (CC BY-SA 4.0), Siemens T100 (CC BY-SA 3.0), WACs teletype (public domain).
