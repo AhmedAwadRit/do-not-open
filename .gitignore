@@ -9,3 +9,4 @@ __pycache__/
 game/.godot/
 build/
 *.tmp
+art/source/
