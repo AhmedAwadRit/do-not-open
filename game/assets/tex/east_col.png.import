@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/east_col.png-5378c2704d91ca5f6b281cf78f16e42a
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

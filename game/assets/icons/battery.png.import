@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/battery.png-0a57850727f7b06d67e977e694913370.
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

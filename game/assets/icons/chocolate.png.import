@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/chocolate.png-a0116f7c9c1365fe5534322a66d3684
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

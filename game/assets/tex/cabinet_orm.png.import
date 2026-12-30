@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/cabinet_orm.png-294488f8a3e94f4aa70f709e130a5
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/bulb_col.png-c3d6a93e905c640e56891c17bac03379
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

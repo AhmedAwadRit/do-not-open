@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/guard_orm.png-4db3870a0918957581123b4685d57f6
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/setprops_orm.png-7b283a64cbd86592ddde99cc7a8d
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

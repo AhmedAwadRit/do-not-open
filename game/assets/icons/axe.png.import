@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/axe.png-d410e29c2402bb86221a4c1c938ead63.bptc
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

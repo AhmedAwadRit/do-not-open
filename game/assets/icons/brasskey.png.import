@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/brasskey.png-3fcd8c8767cdc061283df287f74b1f33
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

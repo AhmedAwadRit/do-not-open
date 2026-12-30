@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/tools_col.png-75902e8484033897978ec0331518c0e
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

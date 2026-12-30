@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/west_orm.png-2313e76f65b37e840ffb31df5f01e30c
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

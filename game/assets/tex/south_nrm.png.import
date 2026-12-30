@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/south_nrm.png-3e4198ce00867f436a4b96c719ca968
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

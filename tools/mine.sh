@@ -14,4 +14,6 @@ while IFS= read -r p; do
   if [ -d "$root/$p" ]; then mkdir -p "$d/$p"; cp -ru "$root/$p/." "$d/$p/"; elif [ -e "$root/$p" ]; then mkdir -p "$d/$(dirname "$p")"; cp -p "$root/$p" "$d/$p"; [ -e "$root/$p.import" ] && cp -p "$root/$p.import" "$d/$p.import"; else echo "no such path: $p"; fi
 done < "$d/paths"
 if [ ! -d "$d/game/.godot" ]; then cp -rp "$root/game/.godot" "$d/game/.godot"; echo "new copy: run --import once"; fi
+# imports are named after the file and checked by content, so finished ones can be shared both ways
+[ "$d/game/.godot/imported" -ef "$root/game/.godot/imported" ] || cp -rup "$root/game/.godot/imported/." "$d/game/.godot/imported/" 2>/dev/null
 echo "ready: GD_PROJECT=build/my/$me/game   last commit $(git log -1 --format='%h %s')"

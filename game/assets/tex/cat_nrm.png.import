@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/cat_nrm.png-6e5c0a1e2b1eaf81ec20d854f32e2048.
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

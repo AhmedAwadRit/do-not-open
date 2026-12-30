@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/matkey.png-754c1399cf791bde5c227f516bdcbc57.b
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
