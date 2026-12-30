@@ -930,3 +930,182 @@ flowchart LR
 - `cola`: a cola (vending machine B2)
 
 **Writing under the violet lamp that leads nowhere, on purpose:** WHO IS THIS SIGN FOR and *it is a different room every time* (door), *stop looking up here and go to sleep* (ceiling), *nobody ever comes back for their coat* (lift), *knock harder than that* (window), *the paper is not blank* (north wall), *it stands where you stood* (south wall), and one set of bare footprints from the door to the lift. *fingers fade. brightest = first* (desk) explains the keypad. These are placed in `game/view/ink.gd` and drawn in `art/uvprints.py`; only some of them are in `Texts.UV`.
+
+## The desk with covers
+
+What changes when `GameRules.PANELS` is on: ten covers, the clues that open them, and new clues for endings that had none. An empty way ("nothing") means it can be done straight away.
+
+```mermaid
+flowchart LR
+  phonecard(["101, 118, 250, 404, 418, 0"])
+  calendar(["December 1987"])
+  cards(["0418: in 06:00, out 06:00"])
+  binders(["seven binders: knocks, complaints, cats, the door, and one not to read"])
+  from_chair(["turn everything off, stay sitting"])
+  torch["the violet lamp"]
+  drawer_side(["it joins in after twelve"])
+  corners(["four corners, brightest first"])
+  mugdoor(["chalk at one, counting at two"])
+  mug["a mug"]
+  steam(["a U"])
+  mug_tea["a mug of tea"]
+  canteen(["a card in E5"])
+  relief(["nine flashes at the door"])
+  stores(["a battery for a form number"])
+  resign["a resignation form"]
+  alterations(["1977 was before the covers"])
+  handbookc["the handbook"]
+  pencilgrid(["a door, with a handle"])
+  panel_array{{"lamps uncovered"}}
+  yearslip(["1900, 1960, 2000, 2099, and one not to check"])
+  panel_year{{"year tray out"}}
+  channel5{{"the knob goes round to five"}}
+  screwdriver["a screwdriver"]
+  label8162(["8162"])
+  panel_eye{{"leaves parted"}}
+  thru(["the other guard, by telephone"])
+  panel_line{{"line selector uncovered"}}
+  card["a card"]
+  coin["a coin"]
+  card_signed["a signed card"]
+  pen["a pen"]
+  panel_shape{{"glass uncovered"}}
+  panel_colour{{"colours turned over"}}
+  panel_keys{{"keys raised"}}
+  panel_lid{{"plate off the lid"}}
+  cola["a cola"]
+  nolight{{"no bulb, no torch, no monitor"}}
+  panel_reset{{"lever uncovered"}}
+  brasskey["a little brass key"]
+  panel_logger{{"tape deck uncovered"}}
+  tape["a cassette"]
+  torch --> from_chair
+  torch --> drawer_side
+  torch --> corners
+  mug --> mugdoor
+  mug_tea --> steam
+  binders --> canteen
+  phonecard --> relief
+  phonecard --> stores
+  resign --> stores
+  handbookc --> alterations
+  panel_array --> pencilgrid
+  panel_year --> yearslip
+  screwdriver --> channel5
+  channel5 --> label8162
+  panel_eye --> label8162
+  panel_line --> thru
+  coin --> card
+  canteen --> card
+  card --> card_signed
+  pen --> card_signed
+  phonecard -->|2| panel_shape
+  phonecard -->|2| panel_array
+  phonecard -->|1| panel_keys
+  calendar -->|1| panel_year
+  phonecard -->|2| panel_year
+  coin -->|1| panel_lid
+  screwdriver -->|2| panel_lid
+  cola -->|3| panel_lid
+  phonecard -->|4| panel_lid
+  nolight -->|1| panel_eye
+  brasskey -->|2| panel_reset
+  corners -->|1| panel_logger
+  tape -->|2| panel_logger
+  label8162 -->|1| panel_line
+  phonecard -->|3| panel_line
+```
+
+| Thing | What | Where | Needs | Depth |
+|---|---|---|---|---|
+| `phonecard` | 101, 118, 250, 404, 418, 0 | card under the telephone | nothing | 0 |
+| `calendar` | December 1987 | noticeboard | nothing | 0 |
+| `cards` | 0418: in 06:00, out 06:00 | punch card rack | nothing | 0 |
+| `binders` | seven binders: knocks, complaints, cats, the door, and one not to read | shelf | nothing | 0 |
+| `from_chair` | turn everything off, stay sitting | violet: only legible from the chair | torch | 4 |
+| `drawer_side` | it joins in after twelve | violet: inside the bottom drawer | torch | 4 |
+| `corners` | four corners, brightest first | violet: a blank plate on the desk | torch | 4 |
+| `mugdoor` | chalk at one, counting at two | a mug against the door | mug | 1 |
+| `steam` | a U | a hot mug in front of the mirror | mug_tea | 2 |
+| `canteen` | a card in E5 | radio, 104.2 | binders | 1 |
+| `relief` | nine flashes at the door | extension 418 | phonecard | 1 |
+| `stores` | a battery for a form number | extension 250 | phonecard + resign | 2 |
+| `alterations` | 1977 was before the covers | last page of the handbook, steamed open | handbookc | 1 |
+| `pencilgrid` | a door, with a handle | inside of the plate over the lamps | panel_array | 2 |
+| `yearslip` | 1900, 1960, 2000, 2099, and one not to check | tray of the year counter | panel_year | 2 |
+| `channel5` | the knob goes round to five | stop screw of the channel knob | screwdriver | 2 |
+| `label8162` | 8162 | channel five, with the eye open | channel5 + panel_eye | 3 |
+| `thru` | the other guard, by telephone | line selector on THRU | panel_line | 2 |
+| `card` | a card | vending machine E5 | coin + canteen | 2 |
+| `card_signed` | a signed card | sign it with the pen | card + pen | 3 |
+| `panel_shape` | glass uncovered | channel two, or Works | nothing **or** phonecard | 1 |
+| `panel_array` | lamps uncovered | with the desk switched off, or Works | nothing **or** phonecard | 1 |
+| `panel_colour` | colours turned over | music on the radio, or on hold | nothing | 1 |
+| `panel_keys` | keys raised | ask Control, or pull the alarm | phonecard **or** nothing | 1 |
+| `panel_year` | year tray out | 1987 on the keypad, or Works | calendar **or** phonecard | 1 |
+| `panel_lid` | plate off the lid | a coin, the screwdriver, cola, or Works | coin **or** screwdriver **or** cola **or** phonecard | 1 |
+| `panel_eye` | leaves parted | complete dark, or the DOOR MAG breaker | nolight **or** nothing | 1 |
+| `panel_reset` | lever uncovered | three mistakes, or the brass key | nothing **or** brasskey | 1 |
+| `panel_logger` | tape deck uncovered | four corners in order, or the cassette | corners **or** tape | 3 |
+| `panel_line` | line selector uncovered | 8162, five o'clock, or Works | label8162 **or** nothing **or** phonecard | 1 |
+
+**Endings that change**
+
+| No. | Ending | Ways | Depth | Fair |
+|---|---|---|---|---|
+| 019 | Tomorrow Morning | handbook **or** cards | 1 → 1 | nudge → shown |
+| 022 | Somebody Was Counting | knocks **or** mugdoor **or** binders | 1 → 1 | nudge → shown |
+| 032 | More Wall | shape + panel_shape **or** thru + panel_shape **or** mugdoor + panel_shape | 3 → 2 | shown |
+| 034 | Signage | fingers + shape + panel_shape | 5 → 5 | shown |
+| 035 | It Breathes In | ironkey + shape + panel_shape | 3 → 3 | shown |
+| 036 | Still Warm | fingers + ironkey + shape + panel_shape | 5 → 5 | shown |
+| 037 | Both Sides | plan + ironkey + shape + panel_shape **or** thru + fingers + ironkey + panel_shape | 6 → 5 | shown |
+| 042 | Do Not Disturb | sleepposter + panel_shape | 1 → 2 | nudge |
+| 043 | It's U | uline + panel_shape **or** steam + panel_shape | 5 → 3 | shown |
+| 044 | Inward | doodle + panel_shape | 3 → 3 | shown |
+| 045 | Planetarium | stars + nolight + panel_shape | 1 → 2 | nudge |
+| 046 | Miso's Room | flapname + panel_shape | 1 → 2 | nudge |
+| 047 | The Smallest Possible Secret | panel_shape | 1 → 2 | luck |
+| 061 | Your Call Is Important To Us | phonecard | 1 → 1 | outside → shown |
+| 067 | Grievance | phonecard | 1 → 1 | none → shown |
+| 068 | Employee of the Month | letters + phonecard | 2 → 2 | none → shown |
+| 070 | False Confession | phonecard | 1 → 1 | shown |
+| 077 | Nothing Happens | login + binders | 2 → 2 | outside → shown |
+| 090 | Two Bits | binders | 1 → 1 | outside → nudge |
+| 114 | Asleep at the Door | nolight **or** from_chair | 1 → 1 | nudge → shown |
+| 127 | Duet | duck **or** duck + drawer_side | 1 → 1 | nudge → shown |
+| 130 | Lit Up Like A Building | panel_array | 1 → 2 | nudge |
+| 131 | Draughtsman | pencilgrid + panel_array | 1 → 3 | none → shown |
+| 132 | It Smiled First | binders + panel_array | 1 → 2 | none → shown |
+| 133 | X | panel_array | 1 → 2 | luck |
+| 134 | Good Pupil | panel_colour | 1 → 2 | shown |
+| 135 | Simon Didn't Say | panel_colour | 1 → 2 | shown |
+| 136 | Three, Two, One | panel_keys | 1 → 2 | nudge |
+| 137 | This Is A Drill | drillposter + panel_keys | 1 → 2 | shown |
+| 138 | Before The Hole | panel_year **or** yearslip + panel_year | 1 → 2 | nudge → shown |
+| 139 | Delivery | plaque + panel_year **or** yearslip + panel_year | 1 → 2 | nudge → shown |
+| 140 | Rolled Over | panel_year **or** yearslip + panel_year | 1 → 2 | nudge → shown |
+| 141 | Hello From Here | mails + panel_year **or** yearslip + panel_year | 3 → 3 | nudge |
+| 142 | Please Do Not Touch The Guard | panel_year **or** yearslip + panel_year | 1 → 2 | nudge → shown |
+| 143 | We Did Say | panel_lid | 1 → 2 | shown |
+| 144 | It Blinked First | panel_eye | 1 → 2 | nudge |
+| 145 | From The Top | panel_reset | 1 → 2 | nudge |
+| 148 | Signal | relief **or** binders | 1 → 1 | none → shown |
+
+| Depth | Endings (without the last one) |
+|---|---|
+| 1 | 82 |
+| 2 | 37 |
+| 3 | 23 |
+| 4 | 5 |
+| 5 | 8 |
+
+| Fair | Endings (without the last one) |
+|---|---|
+| shown | 92 |
+| nudge | 59 |
+| outside | 2 |
+| luck | 2 |
+| none | 0 |
+
+**New things that no ending needs:** `corners`, `canteen`, `stores`, `alterations`, `card`, `card_signed`, `panel_logger`. They lead to other clues, to trust, to the tape deck or to nothing.

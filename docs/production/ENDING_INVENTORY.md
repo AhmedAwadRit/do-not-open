@@ -371,7 +371,7 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 037 Both Sides
 `bothsides`
 
-- Path: take pen, wait 42 s, letterbox (there's a note), "Yes. Who are you?", wait 25 s, letterbox (there's a note), "The same. I guard the door.", wait 25 s, letterbox (there's a note), "Not before breakfast.", turn locker wheel 1 ×3, turn locker wheel 3 ×4, take another torch, smoke detector, violet lamp on keypad, wait 25 s, letterbox (there's a note), "Write down 7258", wait 14 s, letterbox (there's a note), "Fold it up and keep it", keypad 7258, pattern 321456987, top drawer, take fish food, use fish food on Gerald, Gerald, "Reach in", use iron key on keyhole, wait until 05:01, wheel
+- Path: take pen, wait 42 s, letterbox (there's a note), "Yes. Who are you?", wait 25 s, letterbox (there's a note), "The same. I guard the door.", wait 25 s, letterbox (there's a note), "Not before breakfast.", turn locker wheel 1 ×3, turn locker wheel 3 ×4, take another torch, smoke detector, violet lamp on keypad, wait 25 s, letterbox (there's a note), "Write down 7258", wait 14 s, letterbox (there's a note), "Fold it up and keep it", keypad 7258, pattern 321456987, top drawer, take fish food, use fish food on Gerald, Gerald, "Reach in", use iron key on keyhole, look at monitor, wait until 05:01, wheel
 - Steps 33, time 583 s. Objects: Fish food, Iron key. Fair: shown
 - Scene: `door=bluemeet`
 - Hint: Answer every letter kindly. Trade your half for theirs. At five, wait for the knock.
