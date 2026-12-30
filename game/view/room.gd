@@ -154,6 +154,9 @@ func _lights() -> void:
 	add_child(light_chamber); light_chamber.position = Vector3(0, 1.7, 3.9)
 
 # ------------------------------------------------------------------ light that comes off things
+## A lamp that gives no light still draws its shadows. So it goes.
+func _rest() -> void:
+	for l: Light3D in [light_monitor, light_bulb, light_beacon, light_lift, light_term, light_vend, light_chamber] + light_fx: l.visible = l.light_energy > 0.002
 var gi: VoxelGI
 var motes: GPUParticles3D
 func passes_light() -> bool: return gi != null and gi.visible
@@ -161,6 +164,7 @@ func quality(q: int, refl: int) -> void:
 	if q >= 2 and gi == null: _voxels()
 	if gi: gi.visible = q >= 2
 	if motes == null: _motes()
+	if mir_vp: var pm: float = [460.0, 700.0, 1000.0, 1400.0][clampi(refl, 0, 3)]; mir_vp.size = Vector2i(int(mir_size.x * pm), int(mir_size.y * pm)); mir_vp.msaa_3d = Viewport.MSAA_2X if refl >= 2 else Viewport.MSAA_DISABLED
 	motes.visible = q >= 1; motes.amount_ratio = [0.0, 0.4, 0.8, 1.0][q]
 	env.ambient_light_energy = 0.10 if not passes_light() else 0.055
 func _voxels() -> void:
@@ -359,6 +363,10 @@ func reset() -> void:
 	n.door_leaf.transform = home("door_leaf"); n.door_leaf.visible = true; puffs.clear(); col_lit = [0.0, 0.0, 0.0, 0.0]; k.dial_to = 0.0; k.coat_off = false; k.fish_show = true; k.slot_id = null
 	for c in ["cctv_at", "mon_note", "mon_text", "mirror_shift"]: k.erase(c)
 
+## The leaf, opened by a radians. It turns about the hinge pin when the model has one (an empty called door_pin on the leaf), else about its own edge.
+func door_at(a: float) -> Transform3D:
+	var p: Vector3 = n.door_pin.position if n.has("door_pin") else Vector3.ZERO
+	return home("door_leaf") * Transform3D(Basis(), p) * Transform3D(Basis(Vector3.UP, -a), Vector3.ZERO) * Transform3D(Basis(), -p)
 func _turn(id: String, axis: Vector3, a: float) -> void: n[id].transform = home(id) * Transform3D(Basis(axis, a), Vector3.ZERO)
 func _shift(id: String, d: Vector3) -> void: n[id].transform = home(id).translated_local(d)
 
@@ -377,7 +385,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	door_shake = maxf(0.0, door_shake - dt * 1.6)
 	var ajar := 0.10 if g.finale else 0.0
 	var a := maxf(door_angle, ajar) + door_shake * 0.004 * sin(t * 70.0)
-	if not n.door_leaf.has_meta("held"): _turn("door_leaf", Vector3.UP, -a)
+	if not n.door_leaf.has_meta("held"): n.door_leaf.transform = door_at(a)
 	wheel_spin *= exp(-dt * 1.6); k.wheel = k.get("wheel", 0.0) + wheel_spin * dt; n.wheel.transform = home("wheel") * Transform3D(Basis(Vector3.BACK, k.wheel), Vector3.ZERO)
 	n.sign_half.visible = s.sign_fixed; n.door_key.visible = s.lock.key
 	for i in 3: n["pin_%d" % (i + 1)].visible = i < s.pins
@@ -455,7 +463,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 		col_lit[i] = maxf(0.0, col_lit[i] - dt); var cm: StandardMaterial3D = Mats.get_mat("m_col%d" % i); cm.emission_enabled = true; cm.emission = COLS[i]; cm.emission_energy_multiplier = 3.2 * minf(1.0, col_lit[i] * 8.0)
 	k.dial = lerpf(k.get("dial", 0.0), k.get("dial_to", 0.0), 1.0 - exp(-dt * 14.0)); _turn("safe_dial", Vector3.BACK, k.dial * TAU / 100.0)
 	_puff(dt); _people(dt)
-	_figure(s); _chair(dt, s); _cctv(dt, s, cam); _reflect(cam)
+	_figure(s); _chair(dt, s); _cctv(dt, s, cam); _reflect(cam); _rest()
 
 # ------------------------------------------------------------------ the mirror over the punch clock
 const COLS := [Color(0.15, 1.0, 0.35), Color(1.0, 0.12, 0.08), Color(0.2, 0.42, 1.0), Color(1.0, 0.75, 0.12)]
@@ -467,7 +475,7 @@ func _mirror() -> void:
 	if first: return
 	mir_mid = Vector3(bb.end.x + 0.0015, bb.get_center().y, bb.get_center().z); mir_size = Vector2(bb.size.z, bb.size.y)
 	mir_vp = SubViewport.new(); mir_vp.size = Vector2i(int(mir_size.x * 460), int(mir_size.y * 460)); mir_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(mir_vp); mir_cam = Camera3D.new(); mir_cam.cull_mask = V_NORMAL | V_BODY; mir_vp.add_child(mir_cam); mir_cam.environment = Environment.new(); mir_cam.environment.background_mode = Environment.BG_COLOR; mir_cam.environment.background_color = Color.BLACK; mir_cam.environment.tonemap_mode = Environment.TONE_MAPPER_AGX; mir_cam.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; mir_cam.environment.ambient_light_color = env.ambient_light_color; mir_cam.environment.ambient_light_energy = 0.12
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = mir_vp.get_texture(); m.albedo_color = Color(0.82, 0.88, 0.86); m.uv1_scale = Vector3(-1, 1, 1); m.uv1_offset = Vector3(1, 0, 0); m.texture_repeat = true; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = mir_vp.get_texture(); m.albedo_color = Color(0.82, 0.88, 0.86); m.uv1_scale = Vector3(-1, 1, 1); m.uv1_offset = Vector3(1, 0, 0); m.texture_repeat = true; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	var q := QuadMesh.new(); q.size = mir_size; var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = m; mi.name = "Glass"; add_child(mi); mi.position = mir_mid; mi.rotation.y = PI / 2; n.mirror_glass = mi
 func _reflect(cam: Camera3D) -> void:
 	if mir_vp == null or cam == null: return
