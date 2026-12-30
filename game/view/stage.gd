@@ -19,6 +19,7 @@ var base := Transform3D()
 var shake := 0.0
 var bob := 0.0 ## a floor that hums
 var fov := 0.0
+var grain := 0.022 ## what the settings ask for
 var D: Chamber ## what is put into the room for this ending
 var ch: Chamber ## what is behind the door
 var jobs := []
@@ -30,6 +31,21 @@ var spot_k := 0.0
 var hide_hands := false
 var undo: Array[Callable] = []
 
+## Endings with a scene of their own: one file per drawer in view/scenes/, one function per ending, named like the ending.
+## It gets this stage as `st` and is free to do anything with it. An ending without one is played from its table (cam, fx, door, fade).
+const SCENES := "res://view/scenes/"
+static var directors := {} ## ending -> script
+var director: RefCounted
+signal moment(what: String) ## "reveal", "key", "peak", "resolve": where the review pictures are taken
+func mark(what: String) -> void: moment.emit(what)
+static func find_directors() -> void:
+	if directors.size(): return
+	directors["-"] = null
+	for f in ResourceLoader.list_directory(SCENES):
+		if not f.ends_with(".gd"): continue
+		var sc: GDScript = load(SCENES + f)
+		for m in sc.get_script_method_list(): if not String(m.name).begins_with("_"): directors[String(m.name)] = sc
+
 class Job extends RefCounted:
 	signal over
 	var t := 0.0
@@ -37,7 +53,7 @@ class Job extends RefCounted:
 	var f := Callable()
 	var ease := 0
 
-func build(room_: Room, you_: Player, ui_: UI, snd_: Audio) -> void: room = room_; you = you_; ui = ui_; snd = snd_; g = room.g; env = room.env
+func build(room_: Room, you_: Player, ui_: UI, snd_: Audio) -> void: find_directors(); room = room_; you = you_; ui = ui_; snd = snd_; g = room.g; env = room.env
 
 # ------------------------------------------------------------------ small tools
 enum {IO, OUT, IN, LIN}
@@ -234,7 +250,7 @@ func fx_trolley() -> void:
 	if id == "grievance": visitor(o, Vector3(-0.95, 0, 0.8))
 	else: room.lift_force = 1.0; o.position = Vector3(-1.9, 0, 0.7); o.rotation.y = 1.2; tw(4.0, func(k): o.position = Vector3(-1.9, 0, 0.7).lerp(Vector3(-0.75, 0, 1.0), k); o.position.y = absf(sin(k * 22.0)) * 0.012)
 func fx_mail() -> void: sfx("mail"); snow(130, func(): return D.box(Mats.flat(Color(0.88, 0.86, 0.78), 0.9), Vector3(0.15, 0.002, 0.10), Vector3.ZERO), 1.0, 2.0); var n := [0.0, 0.22]; every(func(_t, d): n[0] -= d; if n[0] < 0.0 and T < 6.0: n[0] = n[1]; n[1] = maxf(0.06, n[1] * 0.93); sfx("mail"))
-func fx_static() -> void: sfx("channel"); tw(2.0, func(k): fx("grain", 0.05 + 0.13 * k); room.snow = 0.5 * k)
+func fx_static() -> void: sfx("channel"); tw(2.0, func(k): fx("grain", grain + 0.15 * k); room.snow = 0.5 * k)
 func fx_disco() -> void:
 	snd.disco = true; dim(0.10); var n := [0.0]; g.state.flash = false; var ball_ := D.ball(Mats.flat(Color(0.8, 0.85, 0.9), 0.05, 1.0), 0.16, Vector3(-0.1, 2.0, 0.12))
 	every(func(t, d): ball_.rotation.y += d; var h := int(t * 4.2); var c := [Color(1, 0.1, 0.5), Color(0.1, 1, 0.8), Color(1, 0.8, 0.1), Color(0.35, 0.25, 1)]; light(0, c[h % 4], 3.2, Vector3(sin(t * 2.2) * 1.4, 2.1, 0.2 + cos(t * 1.9) * 1.0)); light(1, c[(h + 2) % 4], 3.2, Vector3(-sin(t * 2.2) * 1.4, 2.1, 0.2 - cos(t * 1.9) * 1.0)); n[0] -= d; if n[0] < 0.0: n[0] = 0.48; room.door_shake = 0.5)
@@ -429,7 +445,9 @@ func play(ending: Dictionary, card: Callable) -> void:
 	var sc: Dictionary = ending.scene
 	if sc.get("title", false): skip(); return
 	if room.visitor: room.visitor.queue_free(); room.visitor = null; room.lift_force = -1.0
-	dress(); await _run(sc)
+	find_directors()
+	if directors.get(id): director = directors[id].new(); director.st = self; await director.call(id)
+	else: dress(); await _run(sc)
 	if my == token: skip()
 
 func _run(sc: Dictionary) -> void:
@@ -491,4 +509,4 @@ func stop() -> void:
 	room.visible = true; room.light_chamber.light_energy = 0.0; room.n.door_leaf.remove_meta("held"); you.rig.visible = true; you.free = false; you.ink.all = 0.0; snd.disco = false; snd.rain = false
 	for l in room.light_fx: l.light_energy = 0.0
 	for k in ["mono", "warp", "off", "lids", "peep", "slats", "grille", "frost"]: fx(k, 0.0)
-	fx("wash", Color(0, 0, 0, 0)); fx("tint", Vector3.ONE); fx("grain", 0.05)
+	fx("wash", Color(0, 0, 0, 0)); fx("tint", Vector3.ONE); fx("grain", grain)
