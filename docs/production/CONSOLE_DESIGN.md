@@ -14,7 +14,7 @@ A plain steel desk with less on it than a desk of that size ought to have:
 - the telephone, the terminal, the handbook on its rest
 - blank metal. Ten pieces of it have a gap all the way round
 
-Nothing says "puzzle". Each gap has something engraved beside it that is a rule for staff, not a hint for a player: *ISOLATE BEFORE LIFTING*, *INTERLOCK: LIFT VIEW*, *IN CASE OF ERROR*. Every one of them is literally true and is the solution, once somebody believes it.
+Nothing says "puzzle". Nine of the ten have something engraved on them that is a rule for staff, not a hint for a player: *ISOLATE BEFORE LIFTING*, *INTERLOCK: LIFT VIEW*, *IN CASE OF ERROR*. Every one of them is literally true and is the solution, once somebody believes it.
 
 Guards were given the whole desk in 1961. In 1978 it was covered, one good reason at a time, because guards had begun to try things. The covers are the Company's idea of a kindness.
 
@@ -22,7 +22,7 @@ Guards were given the whole desk in 1961. In 1978 it was covered, one good reaso
 
 1. **Nothing was removed.** What is under a cover is the control that was there before, with the same rules. All 156 endings are played with the covers shut, from a fresh save, by legal actions only.
 2. **The reason comes first.** Each cover opens because of what it was fitted for.
-3. **Two ways in.** The second is always of another kind: a person, an object, a mistake or a time.
+3. **Two ways in.** The second never depends on the first: a person, an object, a breaker, a mistake or a time.
 4. **Once is enough.** A cover that has let go is written into the save, and stands ajar at the start of every later night. One click opens it, one click closes it.
 5. **No waiting.** The only cover with a time (05:00) has two other ways, and the clock can be wound.
 6. **Opening something is an act.** Turning the knob to the lift brings somebody to the door at half past two. The dark that parts the leaves is the dark that ends you after a minute. The alarm that raises the keys also raises the water. A desk left open at four is a strike.
@@ -45,7 +45,7 @@ Guards were given the whole desk in 1961. In 1978 it was covered, one good reaso
 | `line` | Round blank | LINE | `linebox` | -0.305, -0.325, -0.185, -0.205 | rotate, w, through the middle | 90° | 0.80 | turns, then sinks 12 mm and slides under the surface to the left | `cover_dial` |
 <!-- /covers -->
 
-`u` runs to the right and `v` away from the guard along the desk's surface, from the origin used in `art/console.py`; `w` is out of the surface. `well` is the area the cover fills when it is shut. For six of them that is the present well of the control. `logger` and `line` are new holes in metal that is blank today; the isolator is suggested at u -0.262, v -0.020, 0.08 m across. Move them if they collide with something, and say so.
+`u` runs to the right and `v` away from the guard along the desk's surface, from the origin used in `art/console.py`; `w` is out of the surface. `well` is the area the cover fills when it is shut. For seven of them that is the present well of the control; `year` reaches a little further towards the guard, over the arrows. `logger` and `line` are new holes in metal that is blank today; the isolator is suggested at u -0.262, v -0.020, 0.08 m across. Move them if they collide with something, and say so.
 
 `state.panels[id]` is a number: **0** shut, **0.12** (`Panels.AJAR`) once the catch has let go, **1** open. The rules only ask for 1. Suggested reading for the view: move the cover to `value × by` and add a spring. At 0.12 a hinge stands a finger open, a slide shows a dark line and a rotating module is a few degrees off.
 

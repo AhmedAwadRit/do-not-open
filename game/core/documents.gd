@@ -159,7 +159,7 @@ const UV := {
 		place = "inside of the locker door, seen from inside", tells = "how long to hide",
 	},
 	under_paper = {
-		text = "(an older wallpaper, and an arrow pointing south) THE REST OF THE ROOM IS THIS WAY", when = {hot = 35}, angle = 70,
+		text = "(an older wallpaper, and an arrow) THE REST OF THE ROOM IS THIS WAY", when = {hot = 35}, angle = 70,
 		place = "west wall, behind the seam that curls when it is hot; the arrow points at the hollow bit", tells = "where the wall is thin",
 	},
 	from_chair = {

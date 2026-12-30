@@ -19,7 +19,7 @@ Until now all of it was simply there, once you had the lamp. The new pieces have
 | `under_mat` | for us. it has never needed one | floor under the doormat | mat_up: true | any | that the house key is for the door after all |
 | `founder_back` | he stopped it at the moment. they say it was the right moment | back of the portrait, once it is swung open | painting: true | 60° | that the watch is worth reading |
 | `locker_in` | it counts to a hundred. then it says it again. three hours and it gives up | inside of the locker door, seen from inside | hiding: true | any | how long to hide |
-| `under_paper` | (an older wallpaper, and an arrow pointing south) THE REST OF THE ROOM IS THIS WAY | west wall, behind the seam that curls when it is hot; the arrow points at the hollow bit | hot: 35 | 70° | where the wall is thin |
+| `under_paper` | (an older wallpaper, and an arrow) THE REST OF THE ROOM IS THIS WAY | west wall, behind the seam that curls when it is hot; the arrow points at the hollow bit | hot: 35 | 70° | where the wall is thin |
 | `from_chair` | turn everything off. stay sitting | north wall and shelf edge in one line, stretched so that it only reads from the chair; from anywhere else it is loose strokes | sitting: true | 6° | asleep |
 | `skirting` | we were all this size to begin with. come in | skirting beside the hole, letters 4 mm high | small: true | any | that the hole is a door as well |
 | `drawer_side` | it joins in after twelve | inside of the bottom drawer, left side | drawer3: true | any | how often to squeak |
