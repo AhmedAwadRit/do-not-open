@@ -11,7 +11,7 @@ MAN = [(0, .066), (18, .067), (30, .071), (42, .062), (50, .036), (57, .014), (6
 WOMAN = [(0, .066), (20, .064), (32, .058), (42, .046), (50, .030), (57, .010), (61, -.012), (68, -.018), (72, .011), (90, .013), (98, .002), (106, -.022), (118, -.044), (135, -.058), (160, -.066), (180, -.068)]
 OLD = [(0, .096), (20, .104), (32, .108), (43, .080), (51, .044), (57, .014), (61, -.012), (68, -.018), (72, .011), (90, .013), (98, .002), (106, -.022), (118, -.044), (135, -.058), (160, -.066), (180, -.068)]
 STYLE = {'a': dict(line=MAN, kind='part', part=.030, len=(.052, .030, .017), puff=.0105, mess=.30, n=640, w=.0145, grey=.25),
-         'b': dict(line=WOMAN, kind='bob', part=-.022, len=(.19, .17, .15), puff=.014, mess=.10, n=400, w=.019, grey=.10),
+         'b': dict(line=WOMAN, kind='bob', part=-.022, len=(.185, .150, .115), puff=.012, mess=.09, n=470, w=.018, cut=.62, grey=.10),
          'c': dict(line=MAN, kind='crop', h=.0030, shells=3, grey=.35), 'g': dict(line=WOMAN, kind='crop', h=.020, shells=9, grey=.0),
          'd': dict(line=WOMAN, kind='bun', part=.0, len=(.12, .12, .11), puff=.007, mess=.10, n=380, w=.018, grey=1.),
          'e': dict(line=OLD, kind='part', part=.045, len=(.040, .032, .020), puff=.005, mess=.20, n=470, w=.0130, grey=1.),
@@ -56,7 +56,7 @@ def grow(k, X, seed=5, amount=1.):
     if st['kind'] == 'crop': return shells(k, X, S, st)
     den = density(k, X, S.P) * (above(k, X, S.P) > .0005); cand = r.permutation(np.flatnonzero((den > .25) & (S.ear < .08))); n = int(st['n'] * amount); roots = []; t = None; area = len(cand) / len(S.P); sp = .0068
     # even spread: throw darts, closer together near the edge
-    keep = []; P = S.P[cand]; ab = above(k, X, P); rad = np.where(ab < .012, .75, 1.) * np.sqrt(.052 / n) * .86; grid = {}
+    keep = []; P = S.P[cand]; ab = above(k, X, P); rad = np.where(ab < .012, .75, 1.) * (np.where((np.abs(P[:, 0] - st['part']) < .014) & (P[:, 1] - O[1] > .055), .55, 1.) if 'part' in st else 1.) * np.sqrt(.052 / n) * .86; grid = {}
     for i, p in enumerate(P):
         c = tuple((p / .012).astype(int)); ok = True
         for a in range(-1, 2):
@@ -75,7 +75,7 @@ def grow(k, X, seed=5, amount=1.):
     for i in range(1, m):
         u = i / (m - 1); pp, nn, _ = S.near(cur); v = flow(st, S, pp, O, sc) + mess * (.5 + .5 * u); d = np.linalg.norm(cur - pp, axis=1); v = v - nn * (v * nn).sum(1, keepdims=True); v /= np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6)
         if st['kind'] in ('bob', 'long'):
-            fall = np.clip((u - .15) * 2.2, 0, 1); below = tx.smoothstep(.045, -.005, (cur - O)[:, 1]); a = np.clip(fall * .5 + below, 0, 1)[:, None]; v = v * (1 - a) + g * a; w = (nn * [1, 0, 1]); v += w * 0
+            fall = np.clip((u - .15) * 2.2, 0, 1); below = tx.smoothstep(.045, -.005, (cur - O)[:, 1]); a = np.clip(fall * .5 + below, 0, 1)[:, None]; qz = cur - O; fa = np.degrees(np.arctan2(np.abs(qz[:, 0]), qz[:, 2])); inf = tx.smoothstep(74, 50, fa)[:, None]; sg = np.where(cur[:, 0] > st['part'], 1., -1.); side_ = np.stack([sg * .55, -.45 * np.ones(len(cur)), -1.0 * np.ones(len(cur))], 1); side_ -= nn * (side_ * nn).sum(1, keepdims=True); side_ /= np.linalg.norm(side_, axis=1, keepdims=True); v = v * (1 - a) + (g * (1 - inf) + side_ * inf) * a; v = v * (1 - inf * .55) + side_ * inf * .55
         if v_old is not None: v = v * .62 + v_old * .38
         v /= np.linalg.norm(v, axis=1, keepdims=True); v_old = v; step = (L / (m - 1))[:, None]; c2 = cur + v * step; pp, nn, _ = S.near(c2); h = ((c2 - pp) * nn).sum(1); lay = r.uniform(.35, 1.0, len(R)) if i == 1 else lay; pf = st['puff'] * lay * np.sin(np.pi * np.clip(.12 + u * .80, 0, 1)) * (.35 + .65 * top + .25 * back * (st['kind'] == 'bob')) * (.55 if st['kind'] == 'part' else 1) * np.clip(ab / .02, .25, 1); want = .0012 + pf * (1.45 if st['kind'] == 'part' else 1)
         if st['kind'] == 'part': c2 = pp + nn * want[:, None]
@@ -83,11 +83,14 @@ def grow(k, X, seed=5, amount=1.):
             free = tx.smoothstep(.02, -.03, (c2 - O)[:, 1])[:, None]; c3 = pp + nn * np.maximum(h, want)[:, None]; c4 = pp + nn * want[:, None]; c2 = c4 * (1 - free) + c3 * free
             if st['kind'] == 'bob': c2 = c2 - nn * (free[:, 0] * tx.smoothstep(.75, 1., np.full(len(R), u)) * .010)[:, None] * (h > .012)[:, None]
         cur = c2; pts.append(cur)
-    C = np.stack(pts, 1); _, NN, near = S.near(C.reshape(-1, 3)); NN = NN.reshape(C.shape); order = np.argsort(hi + .12 * top + lay * .02 if st['kind'] != 'bun' else -np.linalg.norm(p0 - O, axis=1)); P_, F, U, Nn, W = [], [], [], [], []; w0 = st['w']; far = tx.smoothstep(.02, .05, ab)
+    C = np.stack(pts, 1); qz = C - O; fa = np.degrees(np.arctan2(np.abs(qz[..., 0]), qz[..., 2])); low = above(k, X, C.reshape(-1, 3)).reshape(C.shape[:2]); bad = ((fa < (46 if st['kind'] == 'part' else 40)) & (low < (-.006 if st['kind'] == 'part' else -.014))).any(1)
+    if k == 't': bad &= r.random(len(bad)) < .72
+    _, NN, near = S.near(C.reshape(-1, 3)); NN = NN.reshape(C.shape); order = np.argsort(hi + .12 * top + lay * .02 if st['kind'] != 'bun' else -np.linalg.norm(p0 - O, axis=1)); P_, F, U, Nn, W = [], [], [], [], []; w0 = st['w']; cut = st.get('cut', 1.); far = tx.smoothstep(.02, .05, ab)
     for i in order:
+        if bad[i]: continue
         c = C[i]; t = np.gradient(c, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); nr = NN[i]; b = np.cross(nr, t); b /= np.maximum(np.linalg.norm(b, axis=1, keepdims=True), 1e-6); tw = r.normal(0, .16); b = b * np.cos(tw) + nr * np.sin(tw); u = np.linspace(0, 1, m); w = w0 * r.uniform(.75, 1.2) * (.70 + .30 * far[i]) * (1 - .42 * u ** 2.2) * .5; col = r.integers(0, 5) if (far[i] > .3 or az[i] < 50) or st['kind'] != 'part' else r.integers(4, 8); fl = r.random() < .5; a0 = len(P_) and sum(len(x) for x in P_); P_.append(np.stack([c - b * w[:, None], c + b * w[:, None]], 1).reshape(-1, 3)); nq = np.repeat(nr * .82 + np.cross(t, b) * np.sign((np.cross(t, b) * nr).sum(1, keepdims=True)) * .18, 2, 0); nq = nq + np.stack([-b, b], 1).reshape(-1, 3) * .30; nq /= np.linalg.norm(nq, axis=1, keepdims=True); x0, x1 = (col + .03) / 8, (col + .97) / 8; x0, x1 = (x1, x0) if fl else (x0, x1); W.append(np.repeat(S.W[R[i]][None], 2 * m, 0) if st['kind'] == 'part' else np.repeat(np.eye(len(pm.NAMES))[pm.IX['head']][None], 2 * m, 0))
         for j in range(m - 1):
-            f = [a0 + 2 * j, a0 + 2 * j + 1, a0 + 2 * j + 3, a0 + 2 * j + 2]; v0, v1 = 1 - u[j], 1 - u[j + 1]; F.append(f); U.append(np.array([[x0, v0], [x1, v0], [x1, v1], [x0, v1]])); Nn.append(nq[[2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2]])
+            f = [a0 + 2 * j, a0 + 2 * j + 1, a0 + 2 * j + 3, a0 + 2 * j + 2]; v0, v1 = 1 - u[j] * cut, 1 - u[j + 1] * cut; F.append(f); U.append(np.array([[x0, v0], [x1, v0], [x1, v1], [x0, v1]])); Nn.append(nq[[2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2]])
             a, b_, c_ = (P_[-1][q] for q in (2 * j, 2 * j + 1, 2 * j + 3))
             if np.cross(b_ - a, c_ - a) @ nq[2 * j] < 0: F[-1] = f[::-1]; U[-1] = U[-1][::-1]; Nn[-1] = Nn[-1][::-1]
     out = [pm.Part('p_hair', np.concatenate(P_), F, U, np.concatenate(W), N=Nn)]
@@ -120,14 +123,14 @@ def moustache(X, S, r):
         L.append((q, f, u))
     return join(L)
 def shells(k, X, S, st):
-    """tight curls: thin layers of the scalp itself, each letting through less"""
-    ab = above(k, X, X); den = density(k, X, X); W = pm.weights(); out = []; O, sc = frame(X); fs = [i for i, f in enumerate(S.F) if max(ab[v] for v in f) > -.004 and min(den[v] for v in f) > .02 or min(ab[v] for v in f) > 0]; Q = X - O; az = np.arctan2(Q[:, 0], Q[:, 2]); U0 = np.stack([Q[:, 0], Q[:, 1], Q[:, 2]], 1); P, F, UV, Ws = [], [], [], []; n = 0; h = st['h']
+    """tight curls: thin layers of the scalp itself, each letting through less. Colour: r how dense, g how high"""
+    ab = above(k, X, X); den = density(k, X, X) * (1 - ears()); W = pm.weights(); O, sc = frame(X); fs = [i for i, f in enumerate(S.F) if max(den[v] for v in f) > .03 and max(ab[v] for v in f) > -.002]; Q = X - O; P, F, UV, Ws, Cs = [], [], [], [], []; n = 0; h = st['h']
     for s in range(st['shells']):
-        z = (s + 1) / st['shells']; off = h * z * np.clip(ab / .02, .05, 1) ** .6; p = X + S.n * off[:, None]; P.append(p); Ws.append(W)
+        z = (s + 1) / st['shells']; off = h * z * np.clip(ab / .022, .04, 1) ** .7; P.append(X + S.n * off[:, None]); Ws.append(W); Cs.append(np.stack([den, np.full(len(X), z), 0 * den, 0 * den + 1], 1))
         for i in fs:
-            f = S.F[i]; nr = S.n[f].mean(0); a = np.argmax(np.abs(nr)); ax = [q for q in range(3) if q != a]; base = U0[f][:, ax] / .034; F.append([v + n for v in f]); UV.append(np.stack([base[:, 0], base[:, 1]], 1) + [0, 0] + [z * 64, 0])
+            f = S.F[i]; nr = S.n[f].mean(0); a = np.argmax(np.abs(nr)); ax = [q for q in range(3) if q != a]; F.append([v + n for v in f]); UV.append(Q[f][:, ax] / (.036 if h > .01 else .026))
         n += len(X)
-    p = pm.Part('p_curl', np.concatenate(P), F, UV, np.concatenate(Ws)); p.pack(); return [p]
+    p = pm.Part('p_curl', np.concatenate(P), F, UV, np.concatenate(Ws), C=np.concatenate(Cs)); p.pack(); return [p]
 
 def strands(n=1024):
     """8 columns of strands, root at the top. rgb: light and dark of single hairs, a: cover"""

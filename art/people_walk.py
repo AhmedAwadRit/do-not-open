@@ -17,6 +17,10 @@ def best(b, want, lo=.75, hi=1.5, vmin=.35):
             e = np.linalg.norm(X[a] - X[a + p]) + abs(h[a + p] - h[a]) * 1.2 + np.ptp(h[a:a + p + 1]) * .5 + ac * 1.0
             if e < B[0]: B = (e, a, a + p, al, ac)
     return B
+def level(G, want=5.):
+    """people look where they go: lift the head so that it nods `want` degrees on average"""
+    m = np.degrees(np.arcsin(np.clip(-G['head'][:, 1, 2].mean(), -1, 1))); d = want - m; y = np.degrees(np.arctan2(G['head'][:, 0, 2].mean(), G['head'][:, 2, 2].mean()))
+    for k, a in (('neck_01', .35), ('neck_02', .65), ('head', 1.)): G[k] = np.array([E(0, -y * a) @ E(d * a) @ q for q in G[k]])
 def loop(name, want, stride=1., speed=None, hands=1., lo=.75, hi=1.5, hipdy=0., vmin=.35, yawfix=True):
     b = mv.Bvh(name); e, a, z, v, ac = best(b, want, lo, hi, vmin); W, hip, yaw = track(b); n = z - a; ov = min(8, a); m = nd.gaussian_filter1d(yaw, 6); y0 = m[a:z].mean(); Ry = E(0, -np.degrees(y0)); d = np.array(dict(fwd=(0, 0, 1), back=(0, 0, -1), left=(1, 0, 0), right=(-1, 0, 0))[want], float); T = n / FPS; drift = Ry @ (hip[z] - hip[a]); drift[1] = 0; v = np.linalg.norm(drift) / T; al = np.arctan2(drift[0], drift[2]) - np.arctan2(d[0], d[2]); al = (al + np.pi) % (2 * np.pi) - np.pi; Rt = E(0, -np.degrees(al)); drift = Rt @ drift
     if want in ('fwd', 'back'): Ry = Rt @ Ry
@@ -28,14 +32,14 @@ def loop(name, want, stride=1., speed=None, hands=1., lo=.75, hi=1.5, hipdy=0., 
         if j >= 0:
             t = (j + 1) / (ov + 1); t = t * t * (3 - 2 * t); w2 = {k: Ry @ q for k, q in W[a - ov + j].items()}; h2 = Ry @ (hip[a - ov + j] - hip[a]) - drift * (j - ov) / n; w = {k: mv.mixq(w[k], w2[k], t) for k in w}; h = h * (1 - t) + h2 * t
         G.append(w); H.append(h)
-    H = np.array(H); H[:, [0, 2]] -= H[:, [0, 2]].mean(0); H[:, 1] += hip[a, 1]; keys = list(G[0]); G = {k: mv.smoothq(np.array([g[k] for g in G]), .8, True) for k in keys}; H = nd.gaussian_filter1d(H, .8, axis=0, mode='wrap'); vel = d * v
+    H = np.array(H); H[:, [0, 2]] -= H[:, [0, 2]].mean(0); H[:, 1] += hip[a, 1]; keys = list(G[0]); G = {k: mv.smoothq(np.array([g[k] for g in G]), .8, True) for k in keys}; H = nd.gaussian_filter1d(H, .8, axis=0, mode='wrap'); vel = d * v; level(G)
     return finish(G, H, vel, stride, hipdy, dict(clip=name, frames=[int(a), int(z)], cost=round(float(e), 3)))
-def finish(G, H, vel, stride=1., hipdy=0., info=None):
+def finish(G, H, vel, stride=1., hipdy=0., info=None, wrap=True):
     """plant the feet, solve the legs, turn into local turns. Returns dict(L=[...], hip=(n,3), v=velocity, plant={s:[bool]})"""
     n = len(H); keys = list(G); v2 = vel * stride; pl, A, FR = {}, {}, {}; R0, _ = None, None; TH = {}
     for s in 'lr':
         th = np.array([H[i] + G['hips'][i] @ (J[IX['thigh_' + s]] - J[IX['hips']]) for i in range(n)]); an = th + np.einsum('nij,j->ni', G['thigh_' + s], J[IX['calf_' + s]] - J[IX['thigh_' + s]]) + np.einsum('nij,j->ni', G['calf_' + s], J[IX['foot_' + s]] - J[IX['calf_' + s]]); fr = G['foot_' + s]; TH[s] = th; heel = an + np.einsum('nij,j->ni', fr, HEEL); toe = an + np.einsum('nij,j->ni', fr, TOE[s]); A[s], FR[s] = an, fr
-        g = lambda P: np.linalg.norm(((np.roll(P, -1, 0) - np.roll(P, 1, 0)) * FPS / 2 + vel) * [1, 0, 1], axis=1); lo = min(np.percentile(heel[:, 1], 4), np.percentile(toe[:, 1], 4)); on = ((np.minimum(heel[:, 1], toe[:, 1]) < lo + .035) & (np.minimum(g(heel), g(toe)) < .36 * max(np.linalg.norm(vel), .8))); on = nd.binary_closing(np.tile(on, 3), iterations=2)[n:2 * n]; on = nd.binary_opening(np.tile(on, 3), iterations=2)[n:2 * n]; pl[s] = on; pl['lo' + s] = lo; pl['h' + s], pl['t' + s] = heel, toe
+        g = lambda P: np.linalg.norm(((np.roll(P, -1, 0) - np.roll(P, 1, 0)) * FPS / 2 + vel) * [1, 0, 1], axis=1); lo = min(np.percentile(heel[:, 1], 4), np.percentile(toe[:, 1], 4)); on = ((np.minimum(heel[:, 1], toe[:, 1]) < lo + .035) & (np.minimum(g(heel), g(toe)) < .36 * max(np.linalg.norm(vel), .8))); on = nd.binary_closing(np.tile(on, 3), iterations=2)[n:2 * n]; on = nd.binary_opening(np.tile(on, 3), iterations=2)[n:2 * n]; on = on if wrap else on & (np.arange(n) > 0) & (np.arange(n) < n - 1); pl[s] = on; pl['lo' + s] = lo; pl['h' + s], pl['t' + s] = heel, toe
     out_an, out_fr = {}, {}; t = np.arange(n) / FPS
     for s in 'lr':
         on = pl[s]; heel, toe, an, fr = pl['h' + s], pl['t' + s], A[s], FR[s]; C = np.full((n, 3), np.nan); fr = fr.copy(); pitch = np.degrees(np.arcsin(np.clip(-fr[:, 1, 2], -1, 1))) # toe down is positive
@@ -69,7 +73,7 @@ def finish(G, H, vel, stride=1., hipdy=0., info=None):
         for s, k in (('l', 1), ('r', -1)):
             th = H[i] + W['hips'] @ (J[IX['thigh_' + s]] - J[IX['hips']]); kn = W['thigh_' + s] @ np.array([.0, .15, 1.]) * .55 + W['calf_' + s] @ np.array([0, .15, 1.]) * .25 + W['hips'] @ np.array([.08 * k, 0, 1.]) * .2; a, b_, K, Te = LEG[s].solve(th, out_an[s][i], kn); W['thigh_' + s], W['calf_' + s] = a, b_; fr = out_fr[s][i]; W['foot_' + s] = fr; p = np.degrees(np.arcsin(np.clip(-fr[1, 2], -1, 1))); W['ball_' + s] = fr @ E(-np.clip(p, 0, 48) * (1. if pl[s][i] else .5))
         L = mv.local(W); h = H[i] - J[IX['hips']]; rel(L); F.append((L, h))
-    return dict(F=F, v=v2, plant={s: pl[s] for s in 'lr'}, info=info or {}, loop=True)
+    return dict(F=F, v=v2, plant={s: pl[s] for s in 'lr'}, info=info or {}, loop=wrap)
 def rel(L):
     """hands of a walking person are loose, not flat"""
     for s in 'lr': mv.fingers(L, s, .24, .22)
@@ -84,3 +88,6 @@ def slip(C):
     for s in 'lr':
         on = C['plant'][s]; v = [np.linalg.norm((np.roll(P[q + s], -1, 0) - P[q + s]) * FPS + C['v'], axis=1) for q in 'ht']; both = on & np.roll(on, -1); w = np.minimum(*v)[both]; o += list(w)
     o = np.array(o); return round(float(o.mean()), 3), round(float(np.percentile(o, 95)), 3), round(min(P[q][:, 1].min() for q in P), 3)
+def travel(name, i0, i1, turn=0.):
+    """a stretch of a clip that starts or stops, with its way along the floor on the root"""
+    b = mv.Bvh(name); W, hip, yaw = track(b); Ry = E(0, -np.degrees(np.median(yaw[i0:i1])) + turn); G = {k: mv.smoothq(np.array([Ry @ W[i][k] for i in range(i0, i1)]), .8) for k in W[0]}; H = (hip[i0:i1] - hip[i0] * [1, 0, 1]) @ Ry.T; H = nd.gaussian_filter1d(H, .8, axis=0, mode='nearest'); level(G); C = finish(G, H, np.zeros(3), info=dict(clip=name, frames=[i0, i1]), wrap=False); return C

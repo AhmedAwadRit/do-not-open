@@ -1,0 +1,320 @@
+class_name Person extends Node3D
+## Somebody. One skeleton for all; a head, clothes and colours make the person.
+##   var p := Person.new(); add_child(p); p.build("guard")
+##   every frame: p.global_position = where; p.drive(velocity, yaw, pitch, dt)      yaw 0 faces +Z
+## Feet stand where they were put until they have to step, whatever moves the body.
+
+const DIR := "res://assets/models/people/"
+const V_BODY := 2
+## head, clothes, height, colours: shirt or suit, trousers. Everybody here is made up.
+const CAST := {
+	"guard": {"head": "a", "wear": "uniform", "shirt": "#a9bfd6", "legs": "#1d222d"},
+	"other": {"head": "b", "wear": "uniform", "shirt": "#e0b4b6", "legs": "#4a1c26", "size": 0.985},
+	"figure": {"head": "t", "wear": "tall", "suit": "#17181b", "legs": "#131416", "wet": 0.85, "still": true},
+	"founder": {"head": "e", "wear": "suit", "suit": "#2b2724", "legs": "#26231f", "size": 1.02},
+	"auditor": {"head": "f", "wear": "suit", "suit": "#4b4f55", "legs": "#43474d", "size": 1.0},
+	"inspector": {"head": "c", "wear": "suit", "suit": "#1f2836", "legs": "#1c2430", "size": 1.05},
+	"relief": {"head": "g", "wear": "uniform", "shirt": "#a9bfd6", "legs": "#1d222d", "size": 0.98},
+	"guard_1961": {"head": "c", "wear": "tunic", "suit": "#26302f", "legs": "#222b2a", "size": 1.04},
+	"guard_1974": {"head": "f", "wear": "uniform", "shirt": "#c9bd9a", "legs": "#3a3226", "size": 1.03},
+	"cleaner": {"head": "d", "wear": "coat", "shirt": "#7d95a8", "legs": "#35383d", "size": 0.95},
+	"guest_1": {"head": "g", "wear": "suit", "suit": "#3b1f2a", "legs": "#1a1718", "size": 0.98},
+	"guest_2": {"head": "c", "wear": "suit", "suit": "#15161a", "legs": "#15161a", "size": 1.05},
+	"guest_3": {"head": "d", "wear": "suit", "suit": "#4a4636", "legs": "#2a2822", "size": 0.95},
+	"guest_4": {"head": "e", "wear": "suit", "suit": "#20283a", "legs": "#1d2434", "size": 1.02},
+}
+## hair colour, share of grey hairs, iris
+const LOOK := {"a": ["#2e241c", 0.25, "grey"], "b": ["#251a14", 0.1, "brown"], "c": ["#0d0b0a", 0.35, "brown"], "d": ["#8d8782", 0.0, "blue"], "e": ["#8f8b86", 0.0, "grey"], "f": ["#14110f", 0.05, "brown"], "g": ["#0f0c0b", 0.0, "brown"], "t": ["#0e0d0d", 0.0, "grey"]}
+const LOCO := {"idle": Vector2.ZERO, "walk": Vector2(0, 1.267), "walk_back": Vector2(0, -0.765), "strafe_l": Vector2(0.587, 0), "strafe_r": Vector2(-0.488, 0), "hurry": Vector2(0, 2.543)}
+const LOW := {"crouch": Vector2.ZERO, "crouch_walk": Vector2(0, 0.74), "crouch_back": Vector2(0, -0.666)}
+const UPPER := ["spine_02", "spine_03", "neck_01", "neck_02", "head", "jaw", "eye_l", "eye_r"]
+static var moves: AnimationLibrary
+static var info: Dictionary
+static var mats: Dictionary
+
+var kind := ""
+var detail := 2
+var model: Node3D
+var sk: Skeleton3D
+var bones: Bones
+var anim: AnimationPlayer
+var tree: AnimationTree
+var sm: AnimationNodeStateMachinePlayback
+var meshes: Array[MeshInstance3D] = []
+var faces: Array = []            # [mesh, {shape name: index}]
+var mood := {}                   # shape -> amount asked for
+var vel := Vector3.ZERO
+var pace := Vector2.ZERO
+var facing := 0.0
+var placed := false
+var seated := false
+var low := false
+var lit := 0.0
+var lit_to := 0.0
+var pose_name := ""
+var pose_w := 0.0
+var pose_to := 0.0
+var doing := ""
+var doing_t := 0.0
+var doing_full := false
+var stay := false                # keeps an action at its holding point until release()
+var blink_t := 2.0
+var blink := 0.0
+var rng := RandomNumberGenerator.new()
+
+# ---------------------------------------------------------------- making
+## kind: a name in CAST, or a Dictionary of the same form. detail: 2 near and close up, 1 in the room, 0 one of many
+func build(k: Variant, d := 2) -> Person:
+	var c: Dictionary = CAST[k] if k is String else k; kind = k if k is String else "own"; detail = d; rng.randomize()
+	model = (load(DIR + "head_%s.glb" % c.head) as PackedScene).instantiate(); add_child(model); sk = model.find_children("*", "Skeleton3D", true, false)[0]
+	var w: Node = (load(DIR + "wear_%s.glb" % c.wear) as PackedScene).instantiate()
+	for mi: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false):
+		mi.owner = null; mi.get_parent().remove_child(mi); sk.add_child(mi); mi.skeleton = NodePath("..")
+	w.free()
+	model.scale = Vector3.ONE * float(c.get("size", 1.0))
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		meshes.append(mi); mi.extra_cull_margin = 0.3
+		if d == 0 and mi.name in ["Lashes", "Cornea", "Teeth"]: mi.visible = false; continue
+		if d == 0: mi.lod_bias = 0.35
+		for i in mi.mesh.get_surface_count(): mi.set_surface_override_material(i, mat(mi.mesh.surface_get_material(i).resource_name, c, d))
+		if mi.mesh.get_blend_shape_count() > 0:
+			var n := {}
+			for i in mi.mesh.get_blend_shape_count(): n[String(mi.mesh.get_blend_shape_name(i))] = i
+			faces.append([mi, n])
+	_animate(c); bones = Bones.new(); bones.who = self; bones.far = d == 0; sk.add_child(bones); bones.setup(sk); layers(1); return self
+
+## what the cameras of the game see it as: 1 everybody, 2 only cameras and mirrors, 4 only the monitor
+func layers(mask: int) -> void:
+	for m in meshes: m.layers = mask
+
+static func tex(n: String) -> Texture2D: return load(DIR + n) if ResourceLoader.exists(DIR + n) else null
+static func mat(n: String, c: Dictionary, d: int) -> Material:
+	var h: String = c.head; var key := "%s|%s|%s|%s|%d" % [n, h, c.get("suit", c.get("shirt", "")), c.get("legs", ""), mini(d, 1)]
+	if mats.has(key): return mats[key]
+	var m: Material; var wet: float = c.get("wet", 0.0)
+	match n:
+		"p_skin":
+			var s := StandardMaterial3D.new(); s.albedo_texture = tex("skin_%s_col.jpg" % h); s.normal_enabled = true; s.normal_texture = tex("skin_%s_nrm.jpg" % h); s.normal_scale = 0.9; s.roughness_texture = tex("skin_%s_orm.jpg" % h); s.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN; s.roughness = 1.0
+			s.ao_enabled = true; s.ao_texture = tex("skin_%s_orm.jpg" % h); s.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED; s.ao_light_affect = 0.2; s.metallic_specular = 0.42
+			if d > 0: s.subsurf_scatter_enabled = true; s.subsurf_scatter_strength = 0.12; s.subsurf_scatter_skin_mode = true
+			if h == "t": s.albedo_color = Color(0.62, 0.66, 0.68)
+			m = s
+		"p_eye":
+			var s := StandardMaterial3D.new(); s.albedo_texture = tex("eye_%s.png" % LOOK[h][2]); s.roughness = 0.35; s.metallic_specular = 0.4; s.albedo_color = Color(0.80, 0.80, 0.80) if h != "t" else Color(0.5, 0.52, 0.52); m = s
+		"p_cornea":
+			var s := StandardMaterial3D.new(); s.albedo_color = Color(0, 0, 0, 1); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.roughness = 0.06; s.metallic_specular = 0.5; s.render_priority = 1; m = s
+		"p_lash":
+			var s := StandardMaterial3D.new(); s.albedo_color = Color("#120d0a"); s.albedo_texture = tex("lash.png"); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.roughness = 0.8; s.metallic_specular = 0.1; m = s
+		"p_teeth":
+			var s := StandardMaterial3D.new(); s.albedo_color = Color("#8d8068"); s.roughness = 0.35; m = s
+		"p_hair", "p_curl":
+			var s := ShaderMaterial.new(); s.shader = load(DIR + ("hair" if n == "p_hair" else "curl") + ".gdshader"); s.set_shader_parameter("tint", Color(LOOK[h][0])); s.set_shader_parameter("grey", LOOK[h][1]); s.set_shader_parameter("strand_tex" if n == "p_hair" else "curl_tex", tex("hair_col.png" if n == "p_hair" else "curl_col.png"))
+			if n == "p_hair": s.set_shader_parameter("wet", wet)
+			m = s
+		_:
+			var s := ShaderMaterial.new(); s.shader = load(DIR + "cloth.gdshader"); var sheet: String = {"p_shirt": "top", "p_trouser": "legs", "p_black": "legs", "p_suit": "suit", "p_linen": "suit", "p_coat": "coat"}.get(n, "legs")
+			for q in ["col", "nrm", "orm"]: s.set_shader_parameter(q + "_tex", tex("%s_%s.jpg" % [sheet, q]))
+			s.set_shader_parameter("tint", Color({"p_shirt": c.get("shirt", "#dcdcd8"), "p_trouser": c.get("legs", "#1d222d"), "p_suit": c.get("suit", "#222222"), "p_coat": c.get("shirt", "#7d95a8")}.get(n, "#ffffff"))); s.set_shader_parameter("wet", wet)
+			if n == "p_black": s.set_shader_parameter("weave", 0.0)
+			m = s
+	mats[key] = m; return m
+
+func _animate(c: Dictionary) -> void:
+	if moves == null:
+		var s: Node = (load(DIR + "moves.glb") as PackedScene).instantiate(); var p: AnimationPlayer = s.find_children("*", "AnimationPlayer", true, false)[0]; moves = p.get_animation_library(p.get_animation_library_list()[0]).duplicate(); s.free()
+		info = (load(DIR + "moves.json") as JSON).data
+		for n in moves.get_animation_list():
+			if info.has(String(n)): moves.get_animation(n).loop_mode = Animation.LOOP_LINEAR if info[String(n)].loop else Animation.LOOP_NONE
+	anim = AnimationPlayer.new(); anim.name = "Anim"; model.add_child(anim); anim.root_node = NodePath(".."); anim.add_animation_library("", moves); anim.active = false
+	if c.head == "t": sk.motion_scale = sk.get_bone_rest(sk.find_bone("hips")).origin.y / 0.904
+	var b := AnimationNodeBlendTree.new(); var s := AnimationNodeStateMachine.new()
+	s.add_node("loco", _space(LOCO, "still" if c.get("still", false) else "idle")); s.add_node("low", _space(LOW, "crouch")); s.add_node("sit_down", _clip("sit_down")); s.add_node("sit", _clip("sit")); s.add_node("stand_up", _clip("stand_up"))
+	for t: Array in [["Start", "loco", 0.0, true], ["loco", "low", 0.35, false], ["low", "loco", 0.35, false], ["loco", "sit_down", 0.2, false], ["sit_down", "sit", 0.25, true], ["sit", "stand_up", 0.2, false], ["stand_up", "loco", 0.3, true], ["loco", "sit", 0.0, false]]:
+		var q := AnimationNodeStateMachineTransition.new(); q.xfade_time = t[2]; q.switch_mode = AnimationNodeStateMachineTransition.SWITCH_MODE_AT_END if t[3] and t[0] != "Start" else AnimationNodeStateMachineTransition.SWITCH_MODE_IMMEDIATE; q.advance_mode = AnimationNodeStateMachineTransition.ADVANCE_MODE_AUTO if t[3] else AnimationNodeStateMachineTransition.ADVANCE_MODE_ENABLED
+		if t[1] == "sit" and t[0] == "loco": q.priority = 9
+		s.add_transition(t[0], t[1], q)
+	b.add_node("base", s); b.add_node("pace", AnimationNodeTimeScale.new()); b.connect_node("pace", 0, "base")
+	b.add_node("pose_clip", _clip("read")); b.add_node("pose", _mask(AnimationNodeBlend2.new(), "upper")); b.connect_node("pose", 0, "pace"); b.connect_node("pose", 1, "pose_clip")
+	b.add_node("torch_clip", _clip("torch")); b.add_node("torch", _mask(AnimationNodeBlend2.new(), "arm_r")); b.connect_node("torch", 0, "pose"); b.connect_node("torch", 1, "torch_clip")
+	for q in ["upper", "full"]:
+		b.add_node(q + "_clip", _clip("press_desk")); b.add_node(q + "_seek", AnimationNodeTimeScale.new()); b.connect_node(q + "_seek", 0, q + "_clip"); var o := AnimationNodeOneShot.new(); o.fadein_time = 0.16; o.fadeout_time = 0.28; b.add_node(q, _mask(o, q) if q == "upper" else o); b.connect_node(q, 0, "torch" if q == "upper" else "upper"); b.connect_node(q, 1, q + "_seek")
+	b.connect_node("output", 0, "full"); tree = AnimationTree.new(); tree.name = "Tree"; tree.tree_root = b; model.add_child(tree); tree.anim_player = NodePath("../Anim"); tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; tree.active = true; sm = tree.get("parameters/base/playback"); tree.set("parameters/pace/scale", 1.0); tree.advance(rng.randf() * 0.01)
+
+static func _clip(n: String) -> AnimationNodeAnimation: var a := AnimationNodeAnimation.new(); a.animation = n; return a
+static func _space(L: Dictionary, idle: String) -> AnimationNodeBlendSpace2D:
+	var s := AnimationNodeBlendSpace2D.new(); s.sync = true; s.min_space = Vector2(-1.5, -1.5); s.max_space = Vector2(1.5, 3); s.auto_triangles = true
+	for n: String in L: s.add_blend_point(_clip(idle if L[n] == Vector2.ZERO else n), L[n])
+	if L.size() < 4: s.add_blend_point(_clip("crouch_walk"), Vector2(0.6, 0.1)); s.add_blend_point(_clip("crouch_walk"), Vector2(-0.6, 0.1))
+	return s
+func _mask(n: AnimationNode, part: String) -> AnimationNode:
+	n.filter_enabled = true; var base := String(model.get_path_to(sk)) + ":"
+	for i in sk.get_bone_count():
+		var b := sk.get_bone_name(i); var arm := b.ends_with("_r") and not (b.begins_with("thigh") or b.begins_with("calf") or b.begins_with("foot") or b.begins_with("ball") or b.begins_with("knee") or b.begins_with("eye")); var arml := arm or (b.ends_with("_l") and not (b.begins_with("thigh") or b.begins_with("calf") or b.begins_with("foot") or b.begins_with("ball") or b.begins_with("knee")))
+		if (part == "arm_r" and arm) or (part == "upper" and (arml or b in UPPER)): n.set_filter_path(NodePath(base + b), true)
+	return n
+
+# ---------------------------------------------------------------- moving
+## velocity in the world, yaw (0 faces +Z) and pitch (up is positive) of the view, seconds
+func drive(velocity: Vector3, yaw: float, pitch: float, dt: float) -> void:
+	if not placed: facing = yaw; placed = true
+	var sp := Vector2(velocity.x, velocity.z).length(); vel = vel.lerp(velocity, 1.0 - exp(-dt * 9.0)); if sp < 0.02 and vel.length() < 0.04: vel = Vector3.ZERO
+	# the body follows the view at once when it walks, and lags behind it when it stands
+	var off := wrapf(yaw - facing, -PI, PI); var lag := 0.0 if sp > 0.15 or seated else 0.45
+	if seated: pass
+	elif absf(off) > lag: facing += (off - signf(off) * lag) * (1.0 - exp(-dt * (10.0 if sp > 0.15 else 6.0)))
+	rotation.y = facing; off = wrapf(yaw - facing, -PI, PI); bones.turn = clampf(off, -1.2, 1.2); bones.nod = clampf(-pitch, -1.0, 1.0)
+	var s: float = model.scale.x * sk.motion_scale; var l := vel.rotated(Vector3.UP, -facing) / s; var v := Vector2(l.x, l.z); var a := v.length(); var c := 1.0
+	if a > 0.02:
+		# slow steps are both shorter and slower; past the fastest clip the legs only go faster
+		var top := 2.543 if v.y > 0.3 * a else 0.765 if v.y < -0.3 * a else 0.55
+		c = clampf(0.55 + 0.45 * a / 1.0, 0.55, 1.0) if a < 1.0 else clampf(a / 1.267, 1.0, 1.18) if a < 1.7 else lerpf(1.18, 1.0, clampf((a - 1.7) / 0.6, 0, 1))
+		if a / c > top: c = a / top
+	pace = v / c; tree.set("parameters/base/loco/blend_position", pace); tree.set("parameters/base/low/blend_position", pace); tree.set("parameters/pace/scale", c); bones.speed = a; tick(dt)
+
+## for people who are not driven: call it once a frame instead of drive()
+func tick(dt: float) -> void:
+	lit = move_toward(lit, lit_to, dt * 4.0); tree.set("parameters/torch/blend_amount", smoothstep(0.0, 1.0, lit)); pose_w = move_toward(pose_w, pose_to, dt * 3.2); tree.set("parameters/pose/blend_amount", smoothstep(0.0, 1.0, pose_w))
+	if doing:
+		doing_t += dt * float(tree.get("parameters/%s_seek/scale" % ("full" if doing_full else "upper"))); var i: Dictionary = info[doing]
+		if stay and i.has("hold") and doing_t >= i.hold[0]: tree.set("parameters/%s_seek/scale" % ("full" if doing_full else "upper"), 0.0)
+		if doing_t >= float(i.dur) - 0.02: doing = ""; bones.reach.clear()
+	_face(dt); bones.dt += dt; tree.advance(dt)
+
+## plays something once. target: the thing in the world that the hand should meet. Returns the seconds until contact
+func act(n: String, target := Vector3.INF, keep := false) -> float:
+	if not info.has(n): push_warning("no movement " + n); return 0.0
+	var i: Dictionary = info[n]
+	if i.get("pose", false): pose(n); return 0.3
+	if i.loop: return 0.0
+	doing_full = i.layer == "full" and not seated; var q := "full" if doing_full else "upper"; ((tree.tree_root as AnimationNodeBlendTree).get_node(q + "_clip") as AnimationNodeAnimation).animation = n; tree.set("parameters/%s_seek/scale" % q, 1.0); tree.set("parameters/%s/request" % q, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE); doing = n; doing_t = 0.0; stay = keep; bones.reach.clear()
+	var to := String(i.get("to", ""))
+	if to in ["inspect", "phone"]: pose(to, float(i.dur) - 0.3)
+	elif n in ["put_down"]: pose("")
+	if target.is_finite() and i.has("touch"):
+		for h: String in i.touch: bones.reach[h] = {"goal": target, "touch": Vector3(i.touch[h][0], i.touch[h][1], i.touch[h][2]), "in": float(i.get("contact", i.get("hold", [0.4])[0])), "out": float(i.get("release", i.get("hold", [0, 0.6])[-1]))}
+	return float(i.get("contact", i.get("hold", [i.dur])[0]))
+## lets go of an action that was kept (lean, peephole)
+func release() -> void: stay = false; tree.set("parameters/full_seek/scale", 1.0); tree.set("parameters/upper_seek/scale", 1.0)
+## a posture of the arms that stays: read, write, phone, inspect, drink, talk, "" for none
+func pose(n: String, after := 0.0) -> void:
+	if after > 0.0: await get_tree().create_timer(after).timeout
+	if n: ((tree.tree_root as AnimationNodeBlendTree).get_node("pose_clip") as AnimationNodeAnimation).animation = n
+	if n and pose_to == 0.0 and after > 0.0: pose_w = 0.6
+	pose_name = n; pose_to = 1.0 if n else 0.0
+## a loop for the whole body that is not walking: wheel, wheel_hold, "" to stop
+func loop(n: String) -> void:
+	if n: doing_full = true; ((tree.tree_root as AnimationNodeBlendTree).get_node("full_clip") as AnimationNodeAnimation).animation = n; tree.set("parameters/full_seek/scale", 1.0); tree.set("parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	else: tree.set("parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+## hands stay on two points of the world for as long as wanted (INF lets go)
+func hand_to(hand: String, p: Vector3) -> void:
+	if p.is_finite(): bones.pin[hand] = p
+	else: bones.pin.erase(hand)
+## puts a thing in a hand: its -Z points out over the forefinger side, its +Y out of the back of the hand
+func hold(node: Node3D, hand := "r") -> void:
+	var a := BoneAttachment3D.new(); a.bone_name = "grip_" + hand; sk.add_child(a); if node.get_parent(): node.get_parent().remove_child(node)
+	a.add_child(node); node.transform = bones.grip(hand)
+func torch(on: bool) -> void: lit_to = 1.0 if on else 0.0
+func sit(on: bool, at_once := false) -> void:
+	if on == seated: return
+	seated = on; low = false
+	if at_once: sm.start("sit" if on else "loco")
+	else: sm.travel("sit" if on else "loco")
+func crouch(on: bool) -> void:
+	if on == low or seated: return
+	low = on; sm.travel("low" if on else "loco")
+## head and eyes follow a point; INF looks ahead again
+func look_at_point(p: Vector3) -> void: bones.look = p
+## blink smile sad fear angry purse wide squint, 0..1
+func express(n: String, amount: float) -> void: mood[n] = clampf(amount, 0.0, 1.0)
+## after a jump to another place: forget where the feet were
+func place(p: Vector3, yaw: float) -> void: global_position = p; facing = yaw; rotation.y = yaw; placed = true; vel = Vector3.ZERO; bones.forget()
+func bone_at(n: String) -> Vector3: return (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n))).origin
+func _face(dt: float) -> void:
+	blink_t -= dt
+	if blink_t < 0.0: blink_t = 99.0 if kind == "figure" else rng.randf_range(1.6, 5.5) if rng.randf() > 0.15 else 0.28; blink = 1.0
+	blink = maxf(blink - dt / 0.19, 0.0); var b := 1.0 - absf(blink * 2.0 - 1.0) if blink > 0.0 else 0.0
+	for f: Array in faces:
+		for n: String in f[1]: var v: float = mood.get(n, 0.0); f[0].set_blend_shape_value(f[1][n], maxf(v, smoothstep(0.0, 0.8, b)) if n == "blink" else v)
+
+# ---------------------------------------------------------------- what the clips cannot know: ground, targets, twist
+class Limb:
+	var a: int; var b: int; var c: int; var la: float; var lb: float; var u0: Basis; var f0: Basis
+	func _init(s: Skeleton3D, rest: Array, x: String, y: String, z: String, pole := Vector3.ZERO) -> void:
+		a = s.find_bone(x); b = s.find_bone(y); c = s.find_bone(z); var u: Vector3 = rest[b] - rest[a]; var f: Vector3 = rest[c] - rest[b]; la = u.length(); lb = f.length(); u /= la; f /= lb; var n := u.cross(f) if pole == Vector3.ZERO else pole.cross(u); var nu := (n - u * n.dot(u)).normalized(); var nf := (n - f * n.dot(f)).normalized(); u0 = Basis(u, nu, u.cross(nu)).transposed(); f0 = Basis(f, nf, f.cross(nf)).transposed()
+class Bones extends SkeletonModifier3D:
+	var who: Person; var far := false; var s: Skeleton3D; var ix := {}; var rest := []; var leg := {}; var arm := {}
+	var dt := 0.0; var speed := 0.0; var turn := 0.0; var nod := 0.0; var look := Vector3.INF; var ly := 0.0; var lp := 0.0; var ey := 0.0; var ep := 0.0
+	var reach := {}; var pin := {}; var pin_w := {"l": 0.0, "r": 0.0}; var pin_p := {"l": Vector3.ZERO, "r": Vector3.ZERO}; var foot := {}; var drop := 0.0; var palm := {}; var slide := 0.0; var clock := 0.0
+	func setup(k: Skeleton3D) -> void:
+		s = k; rest.resize(s.get_bone_count())
+		for i in s.get_bone_count(): ix[String(s.get_bone_name(i))] = i; rest[i] = s.get_bone_global_rest(i).origin
+		for h: String in ["l", "r"]:
+			leg[h] = Limb.new(s, rest, "thigh_" + h, "calf_" + h, "foot_" + h, Vector3(0.12 if h == "l" else -0.12, 0, 1)); arm[h] = Limb.new(s, rest, "upperarm_" + h, "lowerarm_" + h, "hand_" + h)
+			var d: Vector3 = (rest[ix["middle_01_" + h]] - rest[ix["hand_" + h]]).normalized(); var t: Vector3 = rest[ix["index_01_" + h]] - rest[ix["pinky_01_" + h]]; t = (t - d * t.dot(d)).normalized(); palm[h] = [d, t]
+		forget()
+	func forget() -> void:
+		for h: String in ["l", "r"]: foot[h] = {"on": false, "p": Vector3.ZERO, "b": Basis(), "was": Vector3.INF, "off": Vector3.ZERO, "bo": 0.0, "step": -1.0, "from": Vector3.ZERO, "fb": Basis()}
+	func grip(h: String) -> Transform3D: var z: Vector3 = -palm[h][1]; var y: Vector3 = (palm[h][0] as Vector3).cross(palm[h][1]) * (-1.0 if h == "l" else 1.0); return Transform3D(Basis(y.cross(z), y, z).orthonormalized(), Vector3.ZERO)
+	func world_turn(i: int, r: Basis) -> void:
+		var p := s.get_bone_parent(i); var pb := s.get_bone_global_pose(p).basis if p >= 0 else Basis(); s.set_bone_pose_rotation(i, (pb.inverse() * r).orthonormalized().get_rotation_quaternion())
+	func add_turn(i: int, r: Basis) -> void: world_turn(i, r * s.get_bone_global_pose(i).basis)
+	func solve(l: Limb, t: Vector3, pole: Vector3, end: Basis) -> void:
+		var o := s.get_bone_global_pose(l.a).origin; var d := t - o; var L := clampf(d.length(), absf(l.la - l.lb) + 0.02, (l.la + l.lb) * 0.9985); d = d.normalized(); var x := (l.la * l.la - l.lb * l.lb + L * L) / (2.0 * L); var h := sqrt(maxf(l.la * l.la - x * x, 0.0)); var p := (pole - d * pole.dot(d)).normalized(); var k := o + d * x + p * h; var e := o + d * L; var u := (k - o).normalized(); var f := (e - k).normalized(); var n := p.cross(d).normalized(); var ub := Basis(u, n, u.cross(n)) * l.u0; var fb := Basis(f, n, f.cross(n)) * l.f0; world_turn(l.a, ub); world_turn(l.b, fb); world_turn(l.c, end)
+	static func twist(q: Quaternion, ax: Vector3) -> float: return wrapf(2.0 * atan2(q.x * ax.x + q.y * ax.y + q.z * ax.z, q.w), -PI, PI)
+	static func soft(a: float, b: float, r: float) -> float: return lerpf(a, b, 1.0 - exp(-r))
+	func _process_modification() -> void:
+		var d := minf(dt, 0.1); dt = 0.0; clock += d
+		if who == null: return
+		_head(d)
+		if not far: _legs(d); _arms(d)
+		_helpers()
+	func _head(d: float) -> void:
+		var y := turn; var p := nod; var gy := 0.0; var gp := 0.0
+		if look.is_finite():
+			var e := s.global_transform.affine_inverse() * look - s.get_bone_global_pose(ix.head).origin - Vector3(0, 0.05, 0.05); y = clampf(atan2(e.x, e.z), -1.5, 1.5); p = clampf(-atan2(e.y, Vector2(e.x, e.z).length()), -0.7, 0.9)
+		gy = clampf(y - ly, -0.45, 0.45); gp = clampf(p - lp, -0.3, 0.3); var hy := clampf(y * 0.86, -1.25, 1.25); ly = soft(ly, hy, d * 5.5); lp = soft(lp, p * 0.85, d * 6.0); ey = soft(ey, gy, d * 26.0); ep = soft(ep, gp, d * 26.0)
+		if absf(ly) + absf(lp) < 0.002: pass
+		else:
+			for q: Array in [["spine_02", 0.10, 0.06], ["spine_03", 0.14, 0.08], ["neck_01", 0.20, 0.22], ["neck_02", 0.24, 0.26], ["head", 0.32, 0.38]]: add_turn(ix[q[0]], Basis(Vector3.UP, ly * q[1]) * Basis(Basis(Vector3.UP, ly) * Vector3.RIGHT, lp * q[2]))
+		var g := Basis.from_euler(Vector3(ep, ey, 0)); for h in ["l", "r"]: s.set_bone_pose_rotation(ix["eye_" + h], (g * Basis(s.get_bone_pose_rotation(ix["eye_" + h]))).get_rotation_quaternion())
+	func _legs(d: float) -> void:
+		var g := s.global_transform; var gi := g.affine_inverse(); var k := g.basis.get_scale().y; var want := {}; var need := 0.0; var still := speed < 0.12
+		for h: String in ["l", "r"]:
+			var f: Dictionary = foot[h]; var l: Limb = leg[h]; var at := s.get_bone_global_pose(l.c); var w := g * at.origin; var b := (g.basis * at.basis).orthonormalized(); var o: Dictionary = foot["r" if h == "l" else "l"]; var v := (w - f.was) / maxf(d, 0.001) if f.was != Vector3.INF else Vector3.ZERO; f.was = w; v.y = 0.0; var high: float = at.origin.y - rest[l.c].y
+			if f.p.distance_to(w) > 0.7 * k: f.on = false; f.off = Vector3.ZERO; f.bo = 0.0; f.step = -1.0
+			if f.step >= 0.0:
+				f.step += d / 0.30; var t := smoothstep(0.0, 1.0, minf(f.step, 1.0)); f.p = f.from.lerp(w, t); f.b = Basis(Quaternion(f.fb).slerp(Quaternion(b), t)); var up := sin(PI * minf(f.step, 1.0)) * 0.05 * k
+				if f.step >= 1.0: f.step = -1.0; f.on = true; f.p = w; f.b = b
+				want[h] = [gi * (f.p + Vector3.UP * up), g.basis.inverse() * f.b]; continue
+			var down := high < 0.075 if not still else high < 0.03; var slow := v.length() < (0.42 if not still else 9.0) * maxf(k, 0.6)
+			if f.on:
+				var e: Vector3 = w - f.p; e.y = 0.0; var a := absf(wrapf((b.get_euler().y - f.b.get_euler().y), -PI, PI))
+				if still and high < 0.05:
+					if (e.length() > 0.085 * k or a > 0.50) and o.step < 0.0: f.step = 0.0; f.from = f.p; f.fb = f.b
+				elif not down or not slow or e.length() > 0.14 * k: f.on = false; f.off = Vector3(f.p.x - w.x, 0, f.p.z - w.z); f.bo = 1.0; f.fb = f.b
+			elif down and slow and f.off.length() < 0.03: f.on = true; f.p = w + f.off; f.b = b
+			if f.on: f.p.y = w.y; var q := b if not still else f.b; want[h] = [gi * f.p, g.basis.inverse() * (q if still else b)]
+			else: f.off = f.off.lerp(Vector3.ZERO, 1.0 - exp(-d * 11.0)); want[h] = [gi * (w + f.off), g.basis.inverse() * b]; f.p = w + f.off
+		for h: String in want: var l: Limb = leg[h]; var o := s.get_bone_global_pose(l.a).origin; var q: Vector3 = want[h][0] - o; var r := (l.la + l.lb) * 0.997; need = maxf(need, -q.y - sqrt(maxf(r * r - q.x * q.x - q.z * q.z, 0.0)))
+		drop = soft(drop, clampf(need, 0.0, 0.09), d * 14.0) if need < drop else clampf(need, 0.0, 0.09)
+		if drop > 0.0005: s.set_bone_pose_position(ix.hips, s.get_bone_pose_position(ix.hips) - Vector3(0, drop, 0))
+		for h: String in want: var l: Limb = leg[h]; var kn := s.get_bone_global_pose(l.b); var o := s.get_bone_global_pose(l.a); var fw: Vector3 = (want[h][1] as Basis).orthonormalized() * Vector3(0, 0, 1); solve(l, want[h][0], o.basis * Vector3(0, 0.1, 1) * 0.6 + kn.basis * Vector3(0, 0.1, 1) * 0.3 + Vector3(fw.x, 0, fw.z) * 0.3, (want[h][1] as Basis).orthonormalized())
+	func _arms(d: float) -> void:
+		var gi := s.global_transform.affine_inverse(); var goal := {}
+		for h: String in ["l", "r"]:
+			var l: Limb = arm[h]; var w := s.get_bone_global_pose(l.c); var move := Vector3.ZERO
+			if reach.has(h) and who.doing: var r: Dictionary = reach[h]; var t := who.doing_t; var k := smoothstep(0.0, 1.0, (t - r["in"] * 0.25) / (r["in"] * 0.75)) * (1.0 - smoothstep(0.0, 0.32, t - r.out)); move = (gi * (r.goal as Vector3) - r.touch) * k
+			pin_w[h] = move_toward(pin_w[h], 1.0 if pin.has(h) else 0.0, d * 4.0)
+			if pin.has(h): pin_p[h] = pin[h]
+			if pin_w[h] > 0.0: var c: Vector3 = w.origin + w.basis * (rest[ix["grip_" + h]] - rest[l.c]); move = move.lerp(gi * (pin_p[h] as Vector3) - c, smoothstep(0.0, 1.0, pin_w[h]))
+			if move.length() > 0.001: goal[h] = [w.origin + move, w.basis, s.get_bone_global_pose(l.b).origin]
+		if goal.is_empty(): return
+		var far_ := 0.0; var way := Vector3.ZERO
+		for h: String in goal: var l: Limb = arm[h]; var q: Vector3 = goal[h][0] - s.get_bone_global_pose(l.a).origin; var x := q.length() - (l.la + l.lb) * 0.97; if x > far_: far_ = x; way = q
+		if far_ > 0.002: var ax := Vector3.UP.cross(Vector3(way.x, 0, way.z)).normalized(); var an := clampf(far_ * 1.5, 0.0, 0.5); for b in ["spine_01", "spine_02", "spine_03"]: add_turn(ix[b], Basis(ax, an / 3.0)); add_turn(ix.head, Basis(ax, -an * 0.6))
+		for h: String in goal: var l: Limb = arm[h]; var o := s.get_bone_global_pose(l.a).origin; var side := 1.0 if h == "l" else -1.0; solve(l, goal[h][0], (goal[h][2] - (o + goal[h][0]) * 0.5).normalized() + Vector3(side * 0.15, -0.35, -0.1), goal[h][1])
+	func _helpers() -> void:
+		for h: String in ["l", "r"]:
+			var a: Limb = arm[h]; var l: Limb = leg[h]; var ua := a.u0.transposed().x; var fa := a.f0.transposed().x; var ta := l.u0.transposed().x
+			s.set_bone_pose_rotation(ix["elbow_" + h], Quaternion.IDENTITY.slerp(s.get_bone_pose_rotation(a.b), 0.5)); s.set_bone_pose_rotation(ix["knee_" + h], Quaternion.IDENTITY.slerp(s.get_bone_pose_rotation(l.b), 0.5))
+			s.set_bone_pose_rotation(ix["lowerarm_tw_" + h], Quaternion(fa, twist(s.get_bone_pose_rotation(a.c), fa) * 0.55)); s.set_bone_pose_rotation(ix["upperarm_tw_" + h], Quaternion(ua, -twist(s.get_bone_pose_rotation(a.a), ua) * 0.55)); s.set_bone_pose_rotation(ix["thigh_tw_" + h], Quaternion(ta, -twist(s.get_bone_pose_rotation(l.a), ta) * 0.5))

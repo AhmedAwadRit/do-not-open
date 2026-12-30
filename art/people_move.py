@@ -10,16 +10,16 @@ J, _ = pm.conform(pc.body()); unit = lambda v: v / np.maximum(np.linalg.norm(v, 
 def E(x=0, y=0, z=0): return Q.from_euler('YXZ', [y, x, z], degrees=True).as_matrix()  # x: nod down, y: turn to the left, z: tilt to the right shoulder down... all about world axes
 class Limb:
     """two bones and what hangs on them, by the triangle rule"""
-    def __init__(self, a, b, c): self.a, self.b, self.c = IX[a], IX[b], IX[c]; u, f = J[self.b] - J[self.a], J[self.c] - J[self.b]; self.la, self.lb = np.linalg.norm(u), np.linalg.norm(f); self.u, self.f = u / self.la, f / self.lb; self.n = unit(np.cross(self.u, self.f)); self.U0 = np.stack([self.u, self.n, np.cross(self.u, self.n)], 1); self.F0 = np.stack([self.f, self.n, np.cross(self.f, self.n)], 1)
+    def __init__(self, a, b, c, pole=None): self.a, self.b, self.c = IX[a], IX[b], IX[c]; u, f = J[self.b] - J[self.a], J[self.c] - J[self.b]; self.la, self.lb = np.linalg.norm(u), np.linalg.norm(f); self.u, self.f = u / self.la, f / self.lb; n = np.cross(self.u, self.f) if pole is None else np.cross(np.array(pole, float), self.u); nu = unit(n - self.u * (n @ self.u)); nf = unit(n - self.f * (n @ self.f)); self.U0 = np.stack([self.u, nu, np.cross(self.u, nu)], 1); self.F0 = np.stack([self.f, nf, np.cross(self.f, nf)], 1)
     def solve(self, S, T, pole):
         """world turns of both bones so that the end lands on T; `pole` is where elbow or knee should point"""
         d = T - S; L = np.linalg.norm(d); m = (self.la + self.lb) * .9985; L = np.clip(L, abs(self.la - self.lb) + .02, m); d = unit(d); x = (self.la ** 2 - self.lb ** 2 + L * L) / (2 * L); h = np.sqrt(max(self.la ** 2 - x * x, 0)); p = pole - d * (pole @ d); p = unit(p); K = S + d * x + p * h; T = S + d * L; u, f = unit(K - S), unit(T - K); n = np.cross(u, f); n = unit(n) if np.linalg.norm(n) > 1e-4 else unit(np.cross(d, p)) * -1
         if n @ np.cross(p, d) < 0: n = -n
         return np.stack([u, n, np.cross(u, n)], 1) @ self.U0.T, np.stack([f, n, np.cross(f, n)], 1) @ self.F0.T, K, T
-ARM = {s: Limb('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s) for s in 'lr'}; LEG = {s: Limb('thigh_' + s, 'calf_' + s, 'foot_' + s) for s in 'lr'}
+ARM = {s: Limb('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s) for s in 'lr'}; LEG = {s: Limb('thigh_' + s, 'calf_' + s, 'foot_' + s, (.12 if s == 'l' else -.12, 0, 1)) for s in 'lr'}
 # each hand at rest: along the fingers, and out of the palm
 HAND = {}
-for s in 'lr': d = unit(J[IX['middle_01_' + s]] - J[IX['hand_' + s]]); a = J[IX['index_01_' + s]] - J[IX['pinky_01_' + s]]; a = unit(a - d * (a @ d)); p = np.cross(d, a) * (1 if s == 'r' else -1); HAND[s] = np.stack([d, p, np.cross(d, p)], 1)
+for s in 'lr': d = unit(J[IX['middle_01_' + s]] - J[IX['hand_' + s]]); a = J[IX['index_01_' + s]] - J[IX['pinky_01_' + s]]; a = unit(a - d * (a @ d)); p = np.cross(d, a) * (1 if s == 'l' else -1); HAND[s] = np.stack([d, p, np.cross(d, p)], 1)
 def hand_turn(s, d, p): d = unit(np.array(d, float)); p = np.array(p, float); p = unit(p - d * (p @ d)); return np.stack([d, p, np.cross(d, p)], 1) @ HAND[s].T
 # ---- fingers: 0 straight, 1 fist
 def fingers(L, s, curl=.18, thumb=.2, spread=0., point=0., pinch=0.):
@@ -36,7 +36,7 @@ def helpers(L):
 def twist(R, ax): q = Q.from_matrix(R).as_quat(); return 2 * np.arctan2(q[:3] @ ax, q[3]) if abs(q[3]) + abs(q[:3] @ ax) > 1e-9 else 0.
 
 # ------------------------------------------------------------------ the puppet: channels over time -> turns
-REST = dict(hip=(0, 0, 0), hipr=(0, 0, 0), bend=(0, 0, 0), head=(0, 0, 0), neckf=(0,), shl=(0, 0), shr=(0, 0), fl=(0, 0, 0, 0, 0), fr=(0, 0, 0, 0, 0), hl=(.265, .795, .075), hr=(-.265, .795, .075), dl=(.04, -.96, .22), dr=(-.04, -.96, .22), pl=(-.97, -.02, -.12), pr=(.97, -.02, -.12), el=(.55, -.1, -.8), er=(-.55, -.1, -.8), gl=(.24, .18, .2, 0, 0), gr=(.24, .18, .2, 0, 0), eyes=(0, 0), jaw=(0,))
+REST = dict(hip=(0, 0, 0), hipr=(0, 0, 0), bend=(0, 0, 0), head=(0, 0, 0), neckf=(0,), shl=(0, 0), shr=(0, 0), fl=(0, 0, 0, 0, 0), fr=(0, 0, 0, 0, 0), hl=(.250, .893, .090), hr=(-.250, .893, .090), dl=(.02, -.95, .30), dr=(-.02, -.95, .30), pl=(-.94, -.08, -.22), pr=(.94, -.08, -.22), el=(.55, -.1, -.8), er=(-.55, -.1, -.8), gl=(.24, .18, .2, 0, 0), gr=(.24, .18, .2, 0, 0), eyes=(0, 0), jaw=(0,))
 FOOT = {s: J[IX['foot_' + s]].copy() for s in 'lr'}; STAND = {'l': .118, 'r': -.118}
 def tab(keys, T, **base):
     """keys: {channel: [(time, value), ...]} -> values at times T, eased"""

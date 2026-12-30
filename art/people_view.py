@@ -17,7 +17,7 @@ def draw(parts, eye, at, fov=20, size=(700, 900), tex=None, tint=None, clay=Fals
             if not (I >= 0).any(): break
             y, x, t, B = tx.bary(X, T, I); zi = B / z[T[t]]; zz = 1 / zi.sum(1); B = zi * zz[:, None]; n = (N[T[t]] * B[..., None]).sum(1); n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9); uv = (UV[T[t]] * B[..., None]).sum(1); col = np.tile(np.array(tint.get(mat, (.72, .70, .68))), (len(t), 1)); a = np.ones(len(t)); tt = tex.get(mat)
             if tt is not None and (see or not clay):
-                hh, ww = tt.shape[:2]; g = tt[(uv[:, 1] % 1 * hh).astype(int) % hh, (uv[:, 0] % 1 * ww).astype(int) % ww]; col = tx.lin(g[:, :3]) * (col if mat in tint else 1); a = g[:, 3] if see else a; a = (g[:, 3] > np.floor(uv[:, 0] / 64) * .012 + .15).astype(float) if mat == 'p_curl' else a
+                hh, ww = tt.shape[:2]; g = tt[(uv[:, 1] % 1 * hh).astype(int) % hh, (uv[:, 0] % 1 * ww).astype(int) % ww]; col = tx.lin(g[:, :3]) * (col if mat in tint else 1); a = g[:, 3] if see else a; a = (g[:, 3] * (cc := (o['C'][T[t]] * B[..., None]).sum(1))[:, 0] ** .5 > cc[:, 1] * .62 + .12).astype(float) if mat == 'p_curl' else a
             if see: n = np.where((n @ f)[:, None] > 0, -n, n)
             r = col * .16
             for v, lc, e in L: v = np.array(v) / np.linalg.norm(v); v = v[0] * s + v[1] * u - v[2] * f; hv = v - f; hv /= np.linalg.norm(hv); r = r + (col * np.maximum(n @ v, 0)[:, None] + (.03 * np.maximum(n @ hv, 0) ** 24)[:, None]) * np.array(lc) * e * .9

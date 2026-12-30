@@ -73,15 +73,15 @@ def bind(fit, W=None):
 
 class Part:
     """one surface: P points, F polygons, uv and normals per corner, W weights, M morphs (name -> offsets)"""
-    def __init__(self, mat, P, F, UV, W, M=None, sharp=180, N=None):
-        self.mat = mat; self.P = np.asarray(P, float); self.F = [list(f) for f in F]; self.UV = [np.asarray(u, float) for u in UV]; self.W = np.asarray(W, float); self.M = M or {}; self.sharp = sharp; self.N = N
+    def __init__(self, mat, P, F, UV, W, M=None, sharp=180, N=None, C=None):
+        self.mat = mat; self.P = np.asarray(P, float); self.F = [list(f) for f in F]; self.UV = [np.asarray(u, float) for u in UV]; self.W = np.asarray(W, float); self.M = M or {}; self.sharp = sharp; self.N = N; self.C = C
     def keep(self, ok):
         """only faces for which ok(face) holds, and drop loose points"""
         i = [k for k, f in enumerate(self.F) if ok(f)]; self.F = [self.F[k] for k in i]; self.UV = [self.UV[k] for k in i]
         if self.N is not None: self.N = [self.N[k] for k in i]
         return self.pack()
     def pack(self):
-        u = np.unique(np.concatenate([np.array(f) for f in self.F])); m = np.full(len(self.P), -1); m[u] = np.arange(len(u)); self.P = self.P[u]; self.W = self.W[u]; self.M = {k: v[u] for k, v in self.M.items()}; self.F = [[int(m[q]) for q in f] for f in self.F]; self.old = u; return self
+        u = np.unique(np.concatenate([np.array(f) for f in self.F])); m = np.full(len(self.P), -1); m[u] = np.arange(len(u)); self.P = self.P[u]; self.W = self.W[u]; self.C = None if self.C is None else self.C[u]; self.M = {k: v[u] for k, v in self.M.items()}; self.F = [[int(m[q]) for q in f] for f in self.F]; self.old = u; return self
     def tris(self): return sum(len(f) - 2 for f in self.F)
     def copy(self): import copy; return copy.deepcopy(self)
 
@@ -116,6 +116,7 @@ def bake(p):
     V = np.concatenate([np.array(f) for f in p.F]); U = np.concatenate(p.UV); n = np.concatenate(p.N) if p.N is not None else (vnormals(p.P, p.F)[V] if p.sharp >= 180 else np.concatenate(cnormals(p.P, p.F, p.sharp)))
     key = np.concatenate([V[:, None], np.round(U * 16384), np.round(n * 200)], 1).astype(np.int64); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); T = inv[triangles(p.F)]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
     i, w = top4(p.W[V[first]]); O = dict(P=p.P[V[first]].astype(np.float32), N=n[first].astype(np.float32), UV=np.stack([U[first][:, 0], 1 - U[first][:, 1]], 1).astype(np.float32), J=i, W=w, T=T.astype(np.uint32), M={})
+    if getattr(p, 'C', None) is not None: O['C'] = np.asarray(p.C, np.float32)[V[first]]
     for k, d in p.M.items():
         q = p.P + d; dn = vnormals(q, p.F)[V[first]] - vnormals(p.P, p.F)[V[first]]; O['M'][k] = (d[V[first]].astype(np.float32), dn.astype(np.float32))
     return O
@@ -154,7 +155,13 @@ def conform(X):
         h = 'hand_' + s; R, T = fk(J, L); w = T[IX[h]]; d = T[IX['middle_01_' + s]] - w; d /= np.linalg.norm(d); a = T[IX['index_01_' + s]] - T[IX['pinky_01_' + s]]; a -= d * (a @ d); a /= np.linalg.norm(a); want = np.array([-.25 * k, 0, 1.]); want -= d * (want @ d); want /= np.linalg.norm(want); an = np.arctan2(np.cross(a, want) @ d, a @ want); tw = lambda q: axis(d, an * q)
         Rp = R[IX['lowerarm_' + s]]; L['lowerarm_tw_' + s] = Rp.T @ tw(.55) @ Rp; Rh = R[IX[h]]; L[h] = Rp.T @ tw(1.) @ Rh
         e = 'elbow_' + s; ra = R[IX['lowerarm_' + s]]; ru = R[IX['upperarm_' + s]]; from_ = J[IX['lowerarm_' + s]]; L[e] = half(ru.T @ ra); L['knee_' + s] = half(L['calf_' + s])
-    R, T = fk(J, L); dy = -min((skin(X[pb.groups()['body']], weights()[pb.groups()['body']], J, R, T))[:, 1]); T = T + [0, dy, 0]; T[0] = 0; return T.copy(), (lambda P, W: skin(P, W, J, R, T))
+    R, T = fk(J, L); conform.last = R; dy = -min((skin(X[pb.groups()['body']], weights()[pb.groups()['body']], J, R, T))[:, 1]); T = T + [0, dy, 0]; T[0] = 0; return T.copy(), (lambda P, W: skin(P, W, J, R, T))
+def skin_turn(W, X, k=None):
+    """how much each point of body X is turned by going to the rest pose"""
+    from people_cast import body
+    R = conform.turns[id(X)] if id(X) in conform.turns else conform_turns(X); return np.einsum('nb,bij->nij', W, R)
+def conform_turns(X): conform(X); return conform.last
+conform.turns = {}
 def half(R):
     from scipy.spatial.transform import Rotation as Q
     return Q.from_rotvec(Q.from_matrix(R).as_rotvec() * .5).as_matrix()
@@ -188,12 +195,13 @@ class Gltf:
             for k in p.M: names += [k] if k not in names else []
         for p in parts:
             o = bake(p); at = dict(POSITION=self.acc(o['P'], 'VEC3', 5126, 34962, True), NORMAL=self.acc(o['N'], 'VEC3', 5126, 34962), TEXCOORD_0=self.acc(o['UV'], 'VEC2', 5126, 34962), JOINTS_0=self.acc(o['J'], 'VEC4', 5121, 34962), WEIGHTS_0=self.acc(o['W'], 'VEC4', 5126, 34962)); q = dict(attributes=at, indices=self.acc(o['T'].ravel(), 'SCALAR', 5125, 34963), material=self.mat(p.mat))
+            if 'C' in o: at['COLOR_0'] = self.acc(o['C'], 'VEC4', 5126, 34962)
             if names: z = np.zeros_like(o['P']); q['targets'] = [dict(POSITION=self.acc(o['M'].get(k, (z, z))[0], 'VEC3', 5126, 34962, True), NORMAL=self.acc(o['M'].get(k, (z, z))[1], 'VEC3', 5126, 34962)) for k in names]
             prims.append(q)
         m = dict(name=name, primitives=prims)
         if names: m['extras'] = dict(targetNames=names); m['weights'] = [0.] * len(names)
         self.j['meshes'].append(m); self.j['nodes'][self.rig]['children'].append(self.node(name=name, mesh=len(self.j['meshes']) - 1, skin=0))
-    def animation(self, name, times, R, hips):
+    def animation(self, name, times, R, hips, root=None):
         """R: (frames, bones, 4) quaternions xyzw local; hips: (frames, 3) offset of the hips from rest"""
         t = self.acc(np.asarray(times, np.float32), 'SCALAR', 5126, None, True); S, C = [], []
         for i in range(len(NAMES)):
@@ -201,6 +209,7 @@ class Gltf:
             if np.abs(np.abs(q[:, 3]) - 1).max() < 1e-7: continue
             S.append(dict(input=t, output=self.acc(q.astype(np.float32), 'VEC4', 5126), interpolation='LINEAR')); C.append(dict(sampler=len(S) - 1, target=dict(node=self.first + i, path='rotation')))
         h = IX['hips']; S.append(dict(input=t, output=self.acc((hips + self.J[h] - self.J[PARENT[h]]).astype(np.float32), 'VEC3', 5126), interpolation='LINEAR')); C.append(dict(sampler=len(S) - 1, target=dict(node=self.first + h, path='translation')))
+        if root is not None: S.append(dict(input=t, output=self.acc(np.asarray(root, np.float32), 'VEC3', 5126), interpolation='LINEAR')); C.append(dict(sampler=len(S) - 1, target=dict(node=self.first, path='translation')))
         self.j.setdefault('animations', []).append(dict(name=name, samplers=S, channels=C))
     def save(self, path):
         for k in ('meshes', 'materials', 'skins'):
