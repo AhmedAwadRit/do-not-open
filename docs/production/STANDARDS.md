@@ -57,6 +57,15 @@ Parts are painted with a *role* (`ROLES` in `art/kit.py`: colour, wear, grime). 
 Rule tests have their own queue in `tools/gd.sh` and no longer wait for pictures.
 After big changes to the shapes or colours of the room: `bash tools/gd.sh --windowed res://tests/voxels.tscn` renews the bounced light.
 
+## Testing without breaking each other
+
+The last commit must always load. Half-finished scripts live in the shared folder only while you write them.
+
+1. `bash tools/mine.sh NAME path path ...` makes `build/my/NAME/game`: the last commit plus only your files.
+2. `export GD_PROJECT=build/my/NAME/game`, then use `tools/gd.sh` and `tools/shot.sh` as always. After new classes, models or pictures run `bash tools/gd.sh --headless --import` once.
+3. Commit when `--headless --script res://tests/compile.gd` says COMPILE PASS there. Commit small and often: others see your work through commits only.
+4. Pictures share one queue. One run with many `shot=` steps is better than many runs. Keep test windows at 1280x720 or less and runs under three minutes.
+
 ## Settings keys (`main.sett`, defaults in `save.gd`)
 `quality` 0–3 = Low, Medium, High, Ultra. Sound: `volume, v_voice, v_effects, v_ambience, v_music, v_ui` (0–1), `night` (smaller difference between loud and quiet). Captions: `captions` (speech), `captions_sound` (non-speech), `cap_size` 0–2, `cap_back` 0–1, `cap_names` true/false, `cap_color` 0–2. Picture: `scale` 0.5–1.0, `bright, fov, fullscreen, vsync, fps, grain, fringe, shadows, reflections, fog, textures`. Comfort: `calm, invert, sens`.
 

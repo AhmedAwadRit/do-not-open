@@ -4,4 +4,4 @@
 # Pure rule tests (--headless --script ...) use neither the graphics card nor the import folder: they have their own queue, two at a time.
 cd "$(dirname "$0")/.."; q=godot; n=1; m=650
 case " $* " in *" --headless --script "*) q=rules; n=2; m=350;; esac
-exec bash tools/lock.sh $q $n $m timeout ${GD_TIME:-280} "${GODOT:-$HOME/Tools/Godot/Godot_v4.7.2-stable_win64_console.exe}" --path game "$@"
+exec bash tools/lock.sh $q $n $m timeout ${GD_TIME:-280} "${GODOT:-$HOME/Tools/Godot/Godot_v4.7.2-stable_win64_console.exe}" --path "${GD_PROJECT:-game}" "$@"
