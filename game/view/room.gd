@@ -64,6 +64,12 @@ var letter_open := 0.0
 var water_node: MeshInstance3D
 var foam_bits: Array[Node3D] = []
 var led_done := -1
+var mir_vp: SubViewport
+var mir_cam: Camera3D
+var mir_mid := Vector3.ZERO
+var mir_size := Vector2.ONE
+var col_lit := [0.0, 0.0, 0.0, 0.0]
+var puffs := []
 var pressed := {} ## node name -> how far a button is still down
 
 func build(rules: GameRules) -> void:
@@ -86,6 +92,7 @@ func build(rules: GameRules) -> void:
 	_labels()
 	_place()
 	_spots()
+	_mirror()
 	k.chair = Vector2(0.12, -0.55)
 	n.fish.position = n.tank.position + Vector3(0, 0.15, 0)
 
@@ -318,7 +325,8 @@ func reset() -> void:
 	for v in [visitor, relief]:
 		if v: v.queue_free()
 	visitor = null; relief = null
-	n.door_leaf.transform = home("door_leaf"); n.door_leaf.visible = true
+	n.door_leaf.transform = home("door_leaf"); n.door_leaf.visible = true; puffs.clear(); col_lit = [0.0, 0.0, 0.0, 0.0]; k.dial_to = 0.0; k.coat_off = false; k.fish_show = true; k.slot_id = null
+	for c in ["cctv_at", "mon_note", "mon_text", "mirror_shift"]: k.erase(c)
 
 func _turn(id: String, axis: Vector3, a: float) -> void: n[id].transform = home(id) * Transform3D(Basis(axis, a), Vector3.ZERO)
 func _shift(id: String, d: Vector3) -> void: n[id].transform = home(id).translated_local(d)
@@ -338,7 +346,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	door_shake = maxf(0.0, door_shake - dt * 1.6)
 	var ajar := 0.10 if g.finale else 0.0
 	var a := maxf(door_angle, ajar) + door_shake * 0.004 * sin(t * 70.0)
-	_turn("door_leaf", Vector3.UP, a)
+	if not n.door_leaf.has_meta("held"): _turn("door_leaf", Vector3.UP, -a)
 	wheel_spin *= exp(-dt * 1.6); k.wheel = k.get("wheel", 0.0) + wheel_spin * dt; n.wheel.transform = home("wheel") * Transform3D(Basis(Vector3.BACK, k.wheel), Vector3.ZERO)
 	n.sign_half.visible = s.sign_fixed; n.door_key.visible = s.lock.key
 	for i in 3: n["pin_%d" % (i + 1)].visible = i < s.pins
@@ -412,7 +420,61 @@ func sync(dt: float, cam: Camera3D) -> void:
 	_turn("vendtray", Vector3.RIGHT, glide("tray", 0.5 if s.vend.slot else 0.0, 9, dt)); _vend_slot(s.vend.slot)
 	n.receiver.transform = home("receiver").translated_local(Vector3(0, 0.03, 0.05) * (1.0 if s.phone.line != null else 0.0)) * Transform3D(Basis(Vector3.BACK, 0.02 * sin(t * 60.0) if s.ring and fmod(t, 3.0) < 1.2 else 0.0), Vector3.ZERO)
 	n.cat.visible = s.cat == "room"
-	_figure(s); _chair(dt, s); _cctv(dt, s, cam)
+	for i in 4:
+		col_lit[i] = maxf(0.0, col_lit[i] - dt); var cm: StandardMaterial3D = Mats.get_mat("m_col%d" % i); cm.emission_enabled = true; cm.emission = COLS[i]; cm.emission_energy_multiplier = 3.2 * minf(1.0, col_lit[i] * 8.0)
+	k.dial = lerpf(k.get("dial", 0.0), k.get("dial_to", 0.0), 1.0 - exp(-dt * 14.0)); _turn("safe_dial", Vector3.BACK, k.dial * TAU / 100.0)
+	_puff(dt); _people(dt)
+	_figure(s); _chair(dt, s); _cctv(dt, s, cam); _reflect(cam)
+
+# ------------------------------------------------------------------ the mirror over the punch clock
+const COLS := [Color(0.15, 1.0, 0.35), Color(1.0, 0.12, 0.08), Color(0.2, 0.42, 1.0), Color(1.0, 0.75, 0.12)]
+func _mirror() -> void:
+	var o: MeshInstance3D = n.mirror; var bb := AABB(); var first := true
+	for i in o.mesh.get_surface_count():
+		if o.mesh.surface_get_material(i) and o.mesh.surface_get_material(i).resource_name == "m_mirror" or String(o.get_surface_override_material(i).resource_name) == "m_mirror" or o.get_surface_override_material(i) == Mats.get_mat("m_mirror"):
+			for v: Vector3 in o.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]: var w := o.global_transform * v; bb = AABB(w, Vector3.ZERO) if first else bb.expand(w); first = false
+	if first: return
+	mir_mid = Vector3(bb.end.x + 0.0015, bb.get_center().y, bb.get_center().z); mir_size = Vector2(bb.size.z, bb.size.y)
+	mir_vp = SubViewport.new(); mir_vp.size = Vector2i(int(mir_size.x * 460), int(mir_size.y * 460)); mir_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(mir_vp); mir_cam = Camera3D.new(); mir_cam.cull_mask = V_NORMAL | V_BODY; mir_vp.add_child(mir_cam); mir_cam.environment = Environment.new(); mir_cam.environment.background_mode = Environment.BG_COLOR; mir_cam.environment.background_color = Color.BLACK; mir_cam.environment.tonemap_mode = Environment.TONE_MAPPER_AGX; mir_cam.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; mir_cam.environment.ambient_light_color = env.ambient_light_color; mir_cam.environment.ambient_light_energy = 0.12
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = mir_vp.get_texture(); m.albedo_color = Color(0.82, 0.88, 0.86); m.uv1_scale = Vector3(-1, 1, 1); m.uv1_offset = Vector3(1, 0, 0); m.texture_repeat = true; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var q := QuadMesh.new(); q.size = mir_size; var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = m; mi.name = "Glass"; add_child(mi); mi.position = mir_mid; mi.rotation.y = PI / 2; n.mirror_glass = mi
+func _reflect(cam: Camera3D) -> void:
+	if mir_vp == null or cam == null: return
+	var e := cam.global_position; var to := mir_mid - e; var near: bool = visible and to.length() < 3.2 and e.x > mir_mid.x + 0.03 and to.normalized().dot(-cam.global_basis.z) > 0.25
+	mir_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if near else SubViewport.UPDATE_DISABLED
+	if not near: return
+	var d := e.x - mir_mid.x; mir_cam.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(mir_mid.x - d, e.y, e.z)); mir_cam.set_frustum(mir_size.y, Vector2(mir_mid.z - e.z, mir_mid.y - e.y), d, 12.0)
+
+# ------------------------------------------------------------------ foam, and people who come down in the lift
+func foam(at: Vector3, dir: Vector3, stay := false) -> void:
+	for i in 16:
+		var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = randf_range(0.02, 0.05); sp.height = sp.radius * 2; sp.radial_segments = 8; sp.rings = 5; b.mesh = sp; b.material_override = Mats.flat(Color(0.86, 0.88, 0.90), 0.9); add_child(b); b.position = at + Vector3(randf_range(-0.03, 0.03), randf_range(-0.03, 0.03), randf_range(-0.03, 0.03)); foam_bits.append(b)
+		if not stay: puffs.append([b, dir * randf_range(1.2, 2.6) + Vector3(randf_range(-0.4, 0.4), randf_range(-0.2, 0.5), randf_range(-0.4, 0.4)), 3.0 + randf()])
+		else: b.scale = Vector3(1.4, 1.4, 0.8)
+func _puff(dt: float) -> void:
+	for p in puffs.duplicate():
+		if not is_instance_valid(p[0]): puffs.erase(p); continue
+		p[2] -= dt; p[1] *= exp(-dt * 3.0); p[1].y -= dt * 1.4; p[0].position += p[1] * dt; p[0].position = p[0].position.clamp(Vector3(-2.15, 0.02, -1.95), Vector3(2.15, 2.55, 1.93)); p[0].scale = Vector3.ONE * minf(1.6, maxf(0.01, p[2]))
+		if p[2] <= 0.0: foam_bits.erase(p[0]); p[0].queue_free(); puffs.erase(p)
+func someone(tint: Color) -> Node3D:
+	var o: Node3D = load("res://assets/models/guard.glb").instantiate(); Mats.dress(o); add_child(o)
+	for c in o.get_children(): if c is Node3D: c.position = Vector3.ZERO
+	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_surface_override_material(i)
+			if m is StandardMaterial3D and m.albedo_texture: m = m.duplicate(); m.albedo_color = tint; mi.set_surface_override_material(i, m)
+	return o
+func call_visitor(on: bool) -> void:
+	if on:
+		if visitor: visitor.queue_free()
+		visitor = someone(Color(0.55, 0.60, 0.95)); visitor.position = Vector3(-2.95, 0, 0.8); k.vis = 0.0; k.vis_to = 1.0
+	else: k.vis_to = 0.0
+func call_relief() -> void:
+	if relief == null: relief = someone(Color(0.95, 0.85, 0.75)); relief.position = Vector3(-2.75, 0, 0.85); relief.rotation.y = PI / 2
+func _people(dt: float) -> void:
+	if visitor == null: return
+	k.vis = move_toward(k.vis, k.vis_to, dt * 0.45); var e: float = smoothstep(0.0, 1.0, k.vis); visitor.position = Vector3(-2.95, 0, 0.8).lerp(Vector3(-1.05, 0, 0.62), e) + Vector3(0, absf(sin(e * 14.0)) * 0.018 * (1.0 if k.vis != k.vis_to else 0.0), 0); visitor.rotation.y = lerp_angle(visitor.rotation.y, PI / 2 if k.vis_to > 0.5 else -PI / 2, 0.08); lift_force = 1.0 if k.vis != k.vis_to or k.vis_to > 0.5 and k.vis < 0.8 else -1.0
+	if k.vis_to == 0.0 and k.vis == 0.0: visitor.queue_free(); visitor = null; lift_force = -1.0
 
 func _vend_slot(id) -> void:
 	if k.get("slot_id") == id: return
@@ -442,7 +504,7 @@ func _figure(s: Dictionary) -> void:
 
 func _cctv(dt: float, s: Dictionary, cam: Camera3D) -> void:
 	cctv_wait -= dt
-	if cam: body.position = Vector3(cam.global_position.x, 0.0, cam.global_position.z); body.rotation.y = cam.global_rotation.y + PI
+	if cam: body.position = Vector3(cam.global_position.x, 0.0, cam.global_position.z + k.get("mirror_shift", 0.0)); body.rotation.y = cam.global_rotation.y + PI
 	body.visible = not s.hiding
 	if not g.monitor_on(): return
 	var h := int(s.t)
@@ -453,6 +515,8 @@ func _cctv(dt: float, s: Dictionary, cam: Camera3D) -> void:
 		2: cctv_cam.position = Vector3(0.4, 2.35, -0.9); cctv_cam.look_at(Vector3(-2.4, 0.9, 0.9))
 		3: cctv_cam.position = Vector3(-2.9, 1.9, 1.25); cctv_cam.look_at(Vector3(-2.9, 0.6, 0.3))
 		_: cctv_cam.position = Vector3(0.95, 2.36, -1.60); cctv_cam.look_at(Vector3(-0.15, 0.72, 1.3))
+	if k.has("cctv_at"): cctv_cam.global_transform = k.cctv_at
+	if face_for > 0.0: cctv_cam.global_transform = Transform3D(Basis.looking_at(Vector3(0, -0.03, 1)), Vector3(-0.35, 1.93, 1.02)); figure.visible = true; figure.position = Vector3(-0.35, 0, 1.55); figure.rotation.y = PI
 	if s.camera_blind and s.ch == 1: mon_pic.modulate = Color(0.9, 0.9, 0.9); mon_pic.texture = null; mon_big.text = "NO PICTURE"
-	else: mon_pic.texture = cctv.get_texture(); mon_big.text = k.get("mon_text", "")
+	else: mon_pic.texture = cctv.get_texture(); mon_big.text = k.get("mon_text", k.get("mon_note", ""))
 	cctv.render_target_update_mode = SubViewport.UPDATE_ONCE

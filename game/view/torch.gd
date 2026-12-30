@@ -17,6 +17,7 @@ var violet := false
 var room_dim := 1.0
 var bounce_to := Vector3.ZERO
 var bounce_e := 0.0
+var near := 1.0
 
 static func cookie(size := 256) -> ImageTexture:
 	# what a cheap reflector really throws: a hot middle, rings, a dead spot off centre, a ragged edge
@@ -74,7 +75,7 @@ func update(dt: float, t: float) -> void:
 	if flick > 0.0:
 		f = 0.12 if fmod(t * 13.7, 1.0) < 0.45 + 0.3 * sin(t * 31.0) else 0.9
 	var e := pow(heat, 2.4) * f * (1.0 + 0.012 * sin(t * 47.0) + 0.02 * sin(t * 3.1)) * battery
-	hot.light_energy = 9.0 * e
+	hot.light_energy = 9.0 * e * near # your eyes close down when the light comes straight back at you
 	spill.light_energy = 0.55 * e
 	hot.visible = e > 0.004; spill.visible = hot.visible
 	hot.light_color = Color(1.0, 0.93, 0.80).lerp(Color(1.0, 0.52, 0.2), clampf(1.0 - heat, 0, 1) * 0.8)
@@ -89,12 +90,12 @@ func _bounce(dt: float, e: float) -> void:
 	var dir := -hot.global_basis.z
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * REACH, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	var want := 0.0
+	var want := 0.0; var nw := 1.0
 	if hit:
-		var d: float = from.distance_to(hit.position)
+		var d: float = from.distance_to(hit.position); nw = clampf(pow(d / 1.7, 1.5), 0.10, 1.0)
 		bounce_to = hit.position + hit.normal * 0.35
 		want = 0.62 / (1.0 + d * d * 0.18)
 		bounce.light_color = hit.collider.get_meta("tint", Color(0.72, 0.78, 0.92))
-	bounce_e += (want - bounce_e) * (1.0 - exp(-dt * 10.0))
+	near += (nw - near) * (1.0 - exp(-dt * 9.0)); bounce_e += (want - bounce_e) * (1.0 - exp(-dt * 10.0))
 	bounce.global_position = bounce.global_position.lerp(bounce_to, 1.0 - exp(-dt * 14.0))
 	bounce.light_energy = bounce_e * e
