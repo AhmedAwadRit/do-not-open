@@ -20,3 +20,17 @@ Godot Engine 4.7.2, MIT. Its own third-party parts are listed inside the game un
 ## Written by the other specialists
 
 Sound, fonts, characters: each adds its own section here when it lands. Nothing may ship before its line exists.
+
+## People
+
+Raw files lie in `art/source/mh_system/` and `art/source/cmu/` (not in git). Steps from there to the game: `CHARACTER_PRODUCTION.md`, `ANIMATION_LIBRARY.md`.
+
+| What | By | Page | Licence | Used for |
+|---|---|---|---|---|
+| MakeHuman base mesh, body and face targets, skin weights (part of the MPFB2 extension for Blender) | MakeHuman team: Data Collection AB, Joel Palmius, Jonas Hauquier | http://www.makehumancommunity.org and https://static.makehumancommunity.org/mpfb.html | CC0 for the data (the add-on's code is GPL and is not shipped) | body and heads of everybody, face shapes, weights of the shared skeleton |
+| MakeHuman system assets: skins `middleage_*`, `old_*`; `eyes/materials`; `eyelashes02`; `eyebrow001`, `007`, `008`, `009`, `011`; `male_casualsuit01`, `male_casualsuit02`, `male_elegantsuit01`; `shoes04` | the same; every file says "This asset was explicitly released as CC0 in september 2020" | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html | CC0 | mixed and repainted skins, irises, lashes, brows; the folded cloth of shirts, jackets, trousers and jumper; shoes. Collars, ties, straps, pockets, badges, belts, keys, caps, tabards and all hair are made here |
+| CMU Graphics Lab Motion Capture Database, clips 16_15, 16_33, 16_35, 69_34, 69_42, 69_48, 82_08, 136_09, 136_11, in the BVH conversion by Bruce Hahne | Carnegie Mellon University; B. Hahne | http://mocap.cs.cmu.edu ; copy used: https://github.com/una-dinosauria/cmu-mocap | "This data is free for use in research and commercial projects worldwide"; the conversion adds no restrictions | walking, backwards, sideways, hurrying, crouched walking, starting and stopping |
+
+Asked for by CMU, in the credits: *The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.*
+
+Nobody in the game is a real person.
