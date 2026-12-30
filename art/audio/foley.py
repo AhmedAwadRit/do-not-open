@@ -39,9 +39,15 @@ def deskbox(x, amt=-10): return onto(x, ring(plate_modes(1.3, .6, .022, 'chipboa
 def jig(i, a=.03): return 1 + (i % 3 - 1) * a + R.uniform(-.4, .4) * a
 def body(f, dec, d=.3): return thump(f, d, dec)
 def P(x, d): return np.concatenate([silence(d), x])
+def detone(x, N=8192, over=1.7):
+    """take out lines that are there all the time and leave the breath around them"""
+    from scipy.ndimage import median_filter
+    H = N // 4; w = np.hanning(N); p = np.pad(x, N); M = np.stack([np.fft.rfft(p[i:i + N] * w) for i in range(0, len(p) - N, H)]); m = np.median(np.abs(M), 0); s = median_filter(m, 61) + 1e-12; g = np.where(m > over * s, (s / np.maximum(m, 1e-12)) ** 1.3, 1.); g = np.minimum.reduce([np.roll(g, k) for k in range(-3, 4)]); o = np.zeros(len(p))
+    for k, i in enumerate(range(0, len(p) - N, H)): o[i:i + N] += np.fft.irfft(M[k] * g) * w
+    return o[N:N + len(x)] / 1.5
 def clean(f, amount=16.):
     k = ('clean', f, amount)
-    if k not in dsp._rec: dsp._rec[k] = denoise(rec(F(f)), amount)
+    if k not in dsp._rec: dsp._rec[k] = denoise(detone(rec(F(f))) if 'into_the_feed' in f else rec(F(f)), amount) # that one has a steady whistle on it
     USED.setdefault(CUR[0], set()).add(F(f)); return dsp._rec[k]
 def cc(f, a, d, hpf=60, amount=16., fo=None, sp=1.): y = fade(hp(clean(f, amount)[n_(a) if a else 0:n_(a + d)], hpf, 1), .004, fo or min(.12, d * .35)); return speed(y, sp) if sp != 1 else y
 

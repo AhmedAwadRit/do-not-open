@@ -39,7 +39,7 @@ def _(i):
 @fam('cover_pop', 4, -23)
 def _(i):
     # a leaf spring lets go and hums for a moment
-    s = strike(ring(bar_modes(164 * jig(i, .05), 7), .55, (3.2, .0025), amps=[1, .6, .4, .25, .2, .12, .08]), .5); return steel_top(mix((0, 0, at(TOG, i * 3, 12, .1, sp=.8)), (.001, -4, unit(s)), (.0, -5, body(180, .018, .12)), (.05, -11, tickn(2, 1200, 6000))), -9)
+    s = fade(strike(ring(bar_modes(164 * jig(i, .05), 7), 1.3, (5.5, .0032), amps=[1, .6, .4, .25, .2, .12, .08]), .5), .0005, .5); return steel_top(mix((0, 0, at(TOG, i * 3, 12, .1, sp=.8)), (.001, -4, unit(s)), (.0, -5, body(180, .018, .12)), (.05, -11, tickn(2, 1200, 6000))), -9)
 @fam('cover_latch', 4, -25)
 def _(i): return steel_top(mix((0, 0, at('mechanical_Jewerly_Box_Unlatch_Latch', i * 2, 10, .2, sp=.75)), (.03, -2, unit(c('communications_Cassette_Player_Open_Close', (.1, 0, .1, .02)[i], .5, sp=.86))), (.1, -13, unit(bp(pink(.5), 300, 1600) * curve(.5, (0, 0), (.2, 1), (1, 0)))), (.55, -7, stop(i, 140))), -12)
 @fam('cover_dial', 3, -25)

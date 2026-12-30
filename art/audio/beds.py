@@ -23,6 +23,11 @@ def two(f, d, a=0., b=None, hpf=30, lpf=None, amount=0., sp=1., chunk=(3.5, 7.),
     """the same place for two ears"""
     x = clean(f, amount)[n_(a) if a else 0:n_(b) if b else None] if amount else rec(F(f), a, b); x = hp(x, hpf, 1); x = lp(x, lpf, 1) if lpf else x; return np.stack([deal(x, d, chunk, xf, sp) for _ in range(2)], 1)
 def one_(f, d, *a, **k): return two(f, d, *a, **k)[:, 0]
+def still(x, k=5.):
+    """a machine that runs should not tick louder than it runs: single peaks are turned down to k times the level around them"""
+    from scipy.ndimage import median_filter, uniform_filter1d
+    e = np.sqrt(uniform_filter1d(x ** 2 if x.ndim == 1 else (x ** 2).mean(1), n_(.9), mode='wrap')) + 1e-9; v = (np.median(e) / e) ** .8; x = x * (v if x.ndim == 1 else v[:, None]) # and it runs evenly
+    m = np.abs(hp(x, 120, 1)) if x.ndim == 1 else np.abs(hp(x, 120, 1)).max(1); H = 48; b = m[:len(m) // H * H].reshape(-1, H).max(1); g = np.minimum(1, k * median_filter(b, 401, mode='wrap') / (b + 1e-9)); g = np.minimum.reduce([np.roll(g, i) for i in range(-3, 4)]); g = np.convolve(np.pad(g, 3, mode='wrap'), np.hanning(9)[1:-1] / np.hanning(9).sum(), 'valid'); g = np.interp(np.arange(len(m)), np.arange(len(g)) * H + H / 2, g); return x * (g if x.ndim == 1 else g[:, None])
 def U(x): return x / (np.sqrt(np.mean(x ** 2)) + 1e-12)
 def lay(*p):
     n = min(len(x) for _, x in p); st = any(x.ndim == 2 for _, x in p); return sum(db(g) * U(x[:n] if x.ndim == 2 or not st else np.stack([x[:n]] * 2, 1)) for g, x in p)
@@ -46,15 +51,15 @@ def _(): d = 69.1; a = two('machines_Large_Running_Manitowec', d, 2, 27, 40, 420
 @bed('lp_maglock', -30)
 def _(): d = 13.7; x = mains(d, {1: .35, 2: 1., 4: .42, 6: .3, 8: .13, 10: .1, 14: .05}) * (1 + .05 * wander(d, 1.5, -1, 1)); y = lay((0, x), (-15, tube(d)), (-20, bp(white(d), 90, 700))); return onto(y, ring(plate_modes(1.05, 2.05, .055, 'steel', 900, 14), .4, 'greased'), -9)[:n_(d)]
 @bed('lp_crt', -30)
-def _(): d = 11.3; fly = bp(white(d), 15300, 15900, 2) * .5 + .8 * osc(15625, d); cr = scatter(d, 3.5, lambda: tickn(u(.2, .7), 2500, 14000), 1, -18, 0); return lay((0, mains(d, {1: .5, 2: 1, 3: .3, 4: .5, 6: .25, 12: .06})), (-7, tube(d, 200)), (-17, fly), (-13, bp(white(d), 700, 6000)), (-16, cr))
+def _(): d = 11.3; fly = bp(white(d), 15300, 15900, 2) * .5 + .8 * osc(15625, d); cr = scatter(d, 3.5, lambda: tickn(u(.2, .7), 2500, 14000), 1, -18, 0); return still(lay((0, mains(d, {1: .5, 2: 1, 3: .3, 4: .5, 6: .25, 12: .06})), (-7, tube(d, 200)), (-17, fly), (-13, bp(white(d), 700, 6000)), (-16, cr)), 5.)
 @bed('lp_fusebox', -32)
 def _(): d = 9.7; return lay((0, tube(d, 70)), (-3, mains(d, {2: 1, 4: .6, 6: .2})), (-22, scatter(d, 2, lambda: tickn(.4, 900, 6000), 1)))
 @bed('lp_lamp', -33)
 def _(): d = 8.9; return lay((0, tube(d, 180)), (-8, mains(d, {2: 1, 6: .5, 10: .3, 14: .2}) * (1 + .1 * wander(d, 4, -1, 1))))
 @bed('lp_fridge', -30)
-def _(): d = 31.7; return lay((0, one_('machines_Frigidaire_Mini_Fridge_Or_Cooler_Turn_On_Run_Off', d, 3, 27, 45, 4200, sp=50 / 60)), (-4, one_(CO % 'Inside_of_refrigerator', d, 1, None, 40, 2600)), (-7, mains(d, {1: 1, 2: .7, 3: .2, 4: .3})), (-21, one_('oga/sfx_loops/pump_02.ogg', d, chunk=(1.2, 1.9), xf=.4, lpf=1500)))
+def _(): d = 31.7; return still(lay((0, one_('machines_Frigidaire_Mini_Fridge_Or_Cooler_Turn_On_Run_Off', d, 3, 27, 45, 4200, sp=50 / 60)), (-4, one_(CO % 'Inside_of_refrigerator', d, 1, None, 40, 2600)), (-7, mains(d, {1: 1, 2: .7, 3: .2, 4: .3})), (-21, one_('oga/sfx_loops/pump_02.ogg', d, chunk=(1.2, 1.9), xf=.4, lpf=1500))), 5.)
 @bed('lp_fan', -30)
-def _(): d = 23.9; return onto(lay((0, one_(CO % 'Table_ventilator', d, 1, None, 90, 5000)), (-3, one_('machines_Bathroom_Fan_Whirrs_Air_Whistles', d, 1, 27, 90, 2600, sp=.8)), (-14, scatter(d, 1.7, lambda: strike(ring(plate_modes(.3, .3, .0008, 'steel', 3500, 20), .15, 'sheet', k=3), .3), 1, -14, -2))), ring(plate_modes(.32, .32, .0008, 'steel', 3000, 20), .1, 'sheet', k=4), -12)[:n_(d)]
+def _(): d = 23.9; return still(onto(lay((0, one_(CO % 'Table_ventilator', d, 1, None, 90, 5000)), (-3, one_('machines_Bathroom_Fan_Whirrs_Air_Whistles', d, 1, 27, 90, 2600, sp=.8)), (-14, scatter(d, 1.7, lambda: strike(ring(plate_modes(.3, .3, .0008, 'steel', 3500, 20), .15, 'sheet', k=3), .3), 1, -14, -2))), ring(plate_modes(.32, .32, .0008, 'steel', 3000, 20), .1, 'sheet', k=4), -12)[:n_(d)], 5.)
 @bed('lp_terminal', -32)
 def _(): d = 17.3; return lay((0, one_('computers_PC_Turns_On_Running_Turns_Off', d, 6, 24, 70, 5000, sp=.9)), (-9, mains(d, {2: 1, 4: .4, 8: .2})), (-20, osc(15625, d)))
 @bed('lp_aquarium', -30)

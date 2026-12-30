@@ -27,7 +27,7 @@ def _(i): return mix((0, 0, unit(cabinet(mix((0, 0, c('objects_Stapler_On_Paper_
 def _(i): f, a, d, sp = (('metal_Metal_Screech_Loud_Annoying', 1.72, .8, .42), ('objects_Chair_Scrapes', .1, 1.3, .7), ('metal_Metal_Screech_Loud_Annoying', 11.1, .7, .4), ('objects_Chair_Scrapes', 1.4, 1.35, .62), ('metal_Movements_Squeaks_Squeals', 14.0, .65, .36), ('objects_Case_Box_Slide', 5.05, 1.0, .7))[i]; return into(cc(f, a, d, 90, 12, sp=sp), 'hall', -14, 0, tail=1.2)
 @fam('newending', 2, -24)
 def _(i): return mix((0, 0, unit(c('bells_Desk_Ring_03', 0, 1.25))), (.13, -5, unit(c('bells_Desk_Ring_01', 0, 1.6, sp=1.26))), (0, -13, body(300, .02, .08)))
-@fam('snap', 5, -21)
+@fam('snap', 5, -24.5)
 def _(i): return mix((0, 0, c(WM % ('wood_cracking_0%d' % (i % 4 + 1)), 0, .3, sp=1.1 * jig(i))), (.0, -9, tickn(1.5, 1200, 12000)), (.05, -14, at('wood_Branch_Snaps_Crackles', i, 5, .15)))
 @fam('woodcrack', 1, -18)
 def _(i): return mix((0, 0, c(WM % 'wood_breaking_01', 0, .6, sp=.8)), (.0, -4, body(110, .05, .3)), (.12, -5, c(WM % 'wood_cracking_02', 0, .3, sp=.7)), (.33, -7, c(WM % 'wood_falling_02', 0, .5, sp=.85)))
@@ -183,7 +183,7 @@ def _(i): return fade(mix((0, 0, unit(cc(CO % 'Purring_cat_bertie', 2 + i * 5, 2
 @fam('breath', 6, -22)
 def _(i):
     # something large on the other side: a person's breath, much slower and lower, in a wet chest
-    f, a, d, sp = (('human_Breathing_Deep_Inhale_Exhale', 0, 2.9, .55), ('human_Snoring_Breathing_Nose', 1., 3.0, .6), (CO % 'Breathing_into_the_feed', 41.2, 4.2, .72), ('human_Panting_Slow', 2., 2.4, .5), (CO % 'Breathing_into_the_feed', 48.6, 4.6, .75), ('human_Thru_Respirator', 3., 2.6, .55))[i]; x = cc(f, a, d, 40, 14, fo=.4, sp=sp); y = lp(x, 900) + .5 * bp(x, 150, 420); y = onto(y, ring(tube_modes(74, 7), .3, (14, .02)), -5); return into(fade(y, .15, .5), 'chamber', -12, 0, tail=1.8)
+    f, a, d, sp = (('human_Breathing_Deep_Inhale_Exhale', 0, 2.9, .55), ('human_Snoring_Breathing_Nose', 1., 3.0, .6), ('human_Snoring_Breathing_Nose', 6.4, 3.4, .48), ('human_Panting_Slow', 2., 2.4, .5), ('human_Thru_Respirator', 9., 3.2, .46), ('human_Thru_Respirator', 3., 2.6, .55))[i]; x = cc(f, a, d, 40, 14, fo=.4, sp=sp); y = lp(x, 900) + .5 * bp(x, 150, 420); y = onto(y, ring(tube_modes(74, 7), .3, (14, .02)), -5); return into(fade(y, .15, .5), 'chamber', -12, 0, tail=1.8)
 @fam('mybreath', 6, -36)
 def _(i): f, a, d = (('human_Breathing_Deep_Inhale_Exhale', 0, 1.4), ('human_Panting_Slow', 1.2, 1.4), ('human_Panting_Slow', 4.4, 1.4), ('human_Panting_Slow', 7.6, 1.4), ('human_Panting_Slow', 10.9, 1.4), ('human_Breathing_Deep_Inhale_Exhale', 1.4, 1.4))[i]; return fade(lp(cc(f, a, d, 180, 14, fo=.3), 5200), .06, .3)
 @fam('gasp_me', 2, -29)

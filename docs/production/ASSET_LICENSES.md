@@ -10,6 +10,7 @@ All from [ambientCG](https://ambientcg.com), by ambientCG (Lennart Demes), licen
 |---|---|---|
 | Plastic017B, PaintedPlaster017, Concrete034, Plastic018A, Plastic018B, Metal009, Metal038, Rust004, Wood058, Cardboard002, Paper001, Cork003, Fabric030, Carpet016, Leather026, Ground048 (1K) | `https://ambientcg.com/view?id=NAME` | the sixteen close-up surfaces in `detail_a.webp` and `detail_b.webp` (`art/scans.py`), reduced to relief, roughness and slight colour variation |
 | PaintedMetal004, PaintedMetal013, PaintedPlaster015, Concrete036, Rust007 (2K) | same | mixed into the baked sheets by `art/kit.py`: plaster, concrete, chips and rust |
+| Tiles133C, Tiles131, Tiles040, Tiles074, Terrazzo013, Bricks097, Bricks066, Bricks076A, PaintedBricks004, Wallpaper001C, WoodFloor041, WoodFloor043, WoodFloor070, CorrugatedSteel005, DiamondPlate008C, MetalPlates006, AcousticFoam001, Styrofoam004, Rock030, Bark014, Ground037, Grass004 (1K) | same | walls, floors, ceilings and ground of the places behind the door: `w_NAME_a.webp`, `w_NAME_b.webp`, made by `art/sets_tiles.py` |
 
 The torch pattern (`beam.png`), the monitor picture, the ink shader and all other textures are computed by scripts in `art/` and `game/shaders/`.
 
@@ -19,7 +20,23 @@ Godot Engine 4.7.2, MIT. Its own third-party parts are listed inside the game un
 
 ## Written by the other specialists
 
-Sound, fonts, characters: each adds its own section here when it lands. Nothing may ship before its line exists.
+Fonts, characters: each adds its own section here when it lands. Nothing may ship before its line exists.
+
+## Sound
+
+Raw recordings lie in `art/source/audio/` (not in git) and are fetched by `art/audio/fetch*.py`. Which recording is in which sound, one by one: `AUDIO_ASSET_REGISTER.md`. Each page was read before anything on it was used.
+
+| What | By | Page | Licence | Used for |
+|---|---|---|---|---|
+| The Designer's Choice, complete library (174 of its recordings) | Nicholas A. Judy | https://archive.org/details/designers-choice-complete | CC0 1.0 | most of what is touched, opened, dropped or worn |
+| 100 CC0 metal and wood SFX; 100 CC0 SFX #2; 75 CC0 breaking, falling, hit SFX; 80 CC0 creature SFX; 40 CC0 water, splash, slime SFX; 30 CC0 SFX loops (72 of their files) | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx, https://opengameart.org/content/100-cc0-sfx-2, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx, https://opengameart.org/content/80-cc0-creature-sfx, https://opengameart.org/content/40-cc0-water-splash-slime-sfx, https://opengameart.org/content/30-cc0-sfx-loops | CC0 1.0 | impacts, wood, wet things, pumps |
+| 41 single recordings on Wikimedia Commons | many people, each named in the register | https://commons.wikimedia.org, each file's page is in the register | public domain, checked for each file | machines, telephone, radio, knocks, bells, rooms |
+| Ten readings of books | LibriVox volunteers, each named in the register | https://archive.org, each page is in the register | public domain (Public Domain Mark 1.0) | the wordless voices |
+| Barcarolle (Offenbach), 1914 | Victor Military Band; Library of Congress National Jukebox | https://archive.org/details/loc-jukebox-135104-barcarolle | public domain (Public Domain Mark 1.0) | the music on 89.1 |
+| Over the Waves (Rosas), 1912 | Sousa's Band; Library of Congress National Jukebox | https://archive.org/details/loc-jukebox-118300-over-the-waves | public domain (Public Domain Mark 1.0) | the music while you hold |
+| Goldberg Variations, Aria (Bach) | Kimiko Ishizaka, Open Goldberg Variations | https://archive.org/details/J.S.-Bach-Open-Goldberg-Variations-BWV-988-Piano | CC0 1.0 | the last ending |
+
+Not used: BBC Sound Effects (licence), Freesound (needs an account), Kenney and BigSoundBank (their sites ask automatic programs to stay away), Work With Sounds (CC BY).
 
 ## People
 

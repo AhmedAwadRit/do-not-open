@@ -62,5 +62,5 @@ def main(a):
         except Exception as e: bad.append(k); print('FAILED', k, repr(e)); traceback.print_exc(limit=-2)
         note(k, man.get(k))
     if 'new' in a or 'all' in a: [note(k, None) for k in list(man) if k not in F]
-    print(len(want), 'families built,', len(bad), 'failed', bad, sum(os.path.getsize(OUT + f) for f in os.listdir(OUT)) // 1048576, 'MB')
+    print(len(want), 'families built,', len(bad), 'failed', bad, sum(os.path.getsize(OUT + f) for f in os.listdir(OUT) if f.endswith(('.wav', '.ogg'))) // 1048576, 'MB')
 if __name__ == '__main__': main(sys.argv[1:] or ['new'])

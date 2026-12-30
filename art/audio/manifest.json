@@ -539,8 +539,8 @@
    {
     "file": "breath_3.ogg",
     "lufs": -22.3,
-    "peak": -14.7,
-    "s": 7.319
+    "peak": -11.1,
+    "s": 8.403
    },
    {
     "file": "breath_4.ogg",
@@ -551,8 +551,8 @@
    {
     "file": "breath_5.ogg",
     "lufs": -21.5,
-    "peak": -12.9,
-    "s": 7.559
+    "peak": -9.1,
+    "s": 8.347
    },
    {
     "file": "breath_6.ogg",
@@ -563,7 +563,6 @@
   ],
   "kind": "recorded, with worked-out layers",
   "recordings": [
-   "commons/Breathing_into_the_feed.ogg",
    "tdc/human_Breathing_Deep_Inhale_Exhale.wav",
    "tdc/human_Panting_Slow.wav",
    "tdc/human_Snoring_Breathing_Nose.wav",
@@ -1884,26 +1883,26 @@
    {
     "file": "cover_pop_1.wav",
     "lufs": -22.8,
-    "peak": -5.3,
-    "s": 0.901
+    "peak": -4.1,
+    "s": 0.957
    },
    {
     "file": "cover_pop_2.wav",
     "lufs": -23.0,
-    "peak": -11.8,
-    "s": 0.9
+    "peak": -10.3,
+    "s": 1.155
    },
    {
     "file": "cover_pop_3.wav",
     "lufs": -23.3,
-    "peak": -10.5,
-    "s": 0.901
+    "peak": -8.7,
+    "s": 1.057
    },
    {
     "file": "cover_pop_4.wav",
     "lufs": -23.5,
-    "peak": -7.5,
-    "s": 0.901
+    "peak": -6.5,
+    "s": 1.001
    }
   ],
   "kind": "recorded, with worked-out layers",
@@ -3307,7 +3306,6 @@
   ],
   "kind": "recorded",
   "recordings": [
-   "commons/Breathing_into_the_feed.ogg",
    "commons/Slime_wet_saliva.ogg",
    "oga/water-splash-slime-sfx/slime_01.ogg",
    "oga/water-splash-slime-sfx/slime_03.ogg",
@@ -3318,6 +3316,7 @@
    "oga/water-splash-slime-sfx/slime_13.ogg",
    "oga/water-splash-slime-sfx/slime_15.ogg",
    "tdc/geothermal_Lava_Bubbles_Designed.wav",
+   "tdc/human_Snoring_Breathing_Nose.wav",
    "tdc/human_Stomach_Growling_05.wav"
   ]
  },
@@ -3965,6 +3964,46 @@
   "recordings": [
    "tdc/ambiences_Restaurant_Or_Bar_Walla.wav",
    "tdc/voices_Whispering.wav"
+  ]
+ },
+ "fig_step": {
+  "bed": false,
+  "files": [
+   {
+    "file": "fig_step_1.wav",
+    "lufs": -24.8,
+    "peak": -8.0,
+    "s": 0.508
+   },
+   {
+    "file": "fig_step_2.wav",
+    "lufs": -25.0,
+    "peak": -8.4,
+    "s": 0.52
+   },
+   {
+    "file": "fig_step_3.wav",
+    "lufs": -25.3,
+    "peak": -8.4,
+    "s": 0.52
+   },
+   {
+    "file": "fig_step_4.wav",
+    "lufs": -25.5,
+    "peak": -8.7,
+    "s": 0.512
+   },
+   {
+    "file": "fig_step_5.wav",
+    "lufs": -24.5,
+    "peak": -7.8,
+    "s": 0.52
+   }
+  ],
+  "kind": "recorded, with worked-out layers",
+  "recordings": [
+   "tdc/footsteps_Footsteps_On_Concrete.wav",
+   "tdc/objects_Jeans.wav"
   ]
  },
  "flap": {
@@ -5226,13 +5265,12 @@
    {
     "file": "lp_breath.ogg",
     "lufs": -27.0,
-    "peak": -7.4,
+    "peak": -8.1,
     "s": 26.8
    }
   ],
   "kind": "recorded",
   "recordings": [
-   "commons/Breathing_into_the_feed.ogg",
    "tdc/human_Breathing_Deep_Inhale_Exhale.wav",
    "tdc/human_Panting_Slow.wav",
    "tdc/human_Snoring_Breathing_Nose.wav"
@@ -5257,7 +5295,7 @@
    {
     "file": "lp_crt.ogg",
     "lufs": -30.0,
-    "peak": -4.2,
+    "peak": -11.2,
     "s": 8.8
    }
   ],
@@ -5287,7 +5325,7 @@
    {
     "file": "lp_fan.ogg",
     "lufs": -30.0,
-    "peak": -3.2,
+    "peak": -15.0,
     "s": 21.4
    }
   ],
@@ -5302,8 +5340,8 @@
   "files": [
    {
     "file": "lp_fridge.ogg",
-    "lufs": -30.1,
-    "peak": -1.2,
+    "lufs": -30.0,
+    "peak": -12.5,
     "s": 29.2
    }
   ],
@@ -6820,33 +6858,33 @@
   "files": [
    {
     "file": "snap_1.wav",
-    "lufs": -25.7,
+    "lufs": -25.5,
     "peak": -1.2,
     "s": 0.191
    },
    {
     "file": "snap_2.wav",
-    "lufs": -22.7,
+    "lufs": -25.1,
     "peak": -1.2,
-    "s": 0.21
+    "s": 0.209
    },
    {
     "file": "snap_3.wav",
-    "lufs": -23.8,
+    "lufs": -25.2,
     "peak": -1.2,
-    "s": 0.172
+    "s": 0.173
    },
    {
     "file": "snap_4.wav",
-    "lufs": -22.5,
-    "peak": -1.2,
+    "lufs": -25.0,
+    "peak": -2.0,
     "s": 0.207
    },
    {
     "file": "snap_5.wav",
-    "lufs": -25.8,
+    "lufs": -25.6,
     "peak": -1.2,
-    "s": 0.191
+    "s": 0.19
    }
   ],
   "kind": "recorded",
@@ -7687,6 +7725,56 @@
   "kind": "recorded",
   "recordings": [
    "tdc/footsteps_Footsteps_On_Wood_Simulated.wav"
+  ]
+ },
+ "stinger": {
+  "bed": false,
+  "files": [
+   {
+    "file": "stinger_1.ogg",
+    "lufs": -12.4,
+    "peak": -1.2,
+    "s": 4.271
+   },
+   {
+    "file": "stinger_2.ogg",
+    "lufs": -12.1,
+    "peak": -1.2,
+    "s": 3.581
+   },
+   {
+    "file": "stinger_3.ogg",
+    "lufs": -12.5,
+    "peak": -1.2,
+    "s": 4.259
+   },
+   {
+    "file": "stinger_4.ogg",
+    "lufs": -12.5,
+    "peak": -1.2,
+    "s": 3.71
+   },
+   {
+    "file": "stinger_5.ogg",
+    "lufs": -12.0,
+    "peak": -1.2,
+    "s": 4.341
+   },
+   {
+    "file": "stinger_6.ogg",
+    "lufs": -12.1,
+    "peak": -1.2,
+    "s": 3.656
+   }
+  ],
+  "kind": "recorded, with worked-out layers",
+  "recordings": [
+   "oga/100-CC0-wood-metal-SFX/metal_falling_02.ogg",
+   "tdc/doors_Close_Reverberant.wav",
+   "tdc/doors_Hussman_Large_Industrial_Freezer_Door_Open_Close.wav",
+   "tdc/metal_Bang.wav",
+   "tdc/metal_Giant_Tub.wav",
+   "tdc/metal_Metal_Screech_Loud_Annoying.wav"
   ]
  },
  "strain": {
@@ -8603,6 +8691,87 @@
    "voices/ava.mp3"
   ]
  },
+ "v_control": {
+  "bed": false,
+  "files": [
+   {
+    "file": "v_control_1.wav",
+    "lufs": -23.8,
+    "peak": -13.2,
+    "s": 0.71
+   },
+   {
+    "file": "v_control_2.wav",
+    "lufs": -24.0,
+    "peak": -10.7,
+    "s": 1.196
+   },
+   {
+    "file": "v_control_3.ogg",
+    "lufs": -24.3,
+    "peak": -12.5,
+    "s": 1.511
+   },
+   {
+    "file": "v_control_4.ogg",
+    "lufs": -24.5,
+    "peak": -11.3,
+    "s": 2.173
+   },
+   {
+    "file": "v_control_5.ogg",
+    "lufs": -23.5,
+    "peak": -9.9,
+    "s": 2.649
+   },
+   {
+    "file": "v_control_6.ogg",
+    "lufs": -23.6,
+    "peak": -10.9,
+    "s": 3.422
+   },
+   {
+    "file": "v_control_7.ogg",
+    "lufs": -24.0,
+    "peak": -10.2,
+    "s": 4.512
+   },
+   {
+    "file": "v_control_8.wav",
+    "lufs": -23.8,
+    "peak": -10.7,
+    "s": 0.893
+   },
+   {
+    "file": "v_control_9.ogg",
+    "lufs": -24.2,
+    "peak": -10.7,
+    "s": 1.384
+   },
+   {
+    "file": "v_control_10.ogg",
+    "lufs": -23.6,
+    "peak": -11.6,
+    "s": 1.765
+   },
+   {
+    "file": "v_control_11.ogg",
+    "lufs": -23.5,
+    "peak": -9.2,
+    "s": 2.476
+   },
+   {
+    "file": "v_control_12.ogg",
+    "lufs": -24.4,
+    "peak": -11.6,
+    "s": 3.349
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "voices/pn81.mp3"
+  ]
+ },
  "v_door": {
   "bed": false,
   "files": [
@@ -8938,6 +9107,87 @@
    "voices/cm.mp3"
   ]
  },
+ "v_operator": {
+  "bed": false,
+  "files": [
+   {
+    "file": "v_operator_1.wav",
+    "lufs": -23.8,
+    "peak": -10.3,
+    "s": 0.66
+   },
+   {
+    "file": "v_operator_2.wav",
+    "lufs": -24.0,
+    "peak": -13.9,
+    "s": 1.028
+   },
+   {
+    "file": "v_operator_3.ogg",
+    "lufs": -24.3,
+    "peak": -12.6,
+    "s": 1.471
+   },
+   {
+    "file": "v_operator_4.ogg",
+    "lufs": -24.5,
+    "peak": -12.6,
+    "s": 1.936
+   },
+   {
+    "file": "v_operator_5.ogg",
+    "lufs": -23.5,
+    "peak": -11.7,
+    "s": 2.68
+   },
+   {
+    "file": "v_operator_6.ogg",
+    "lufs": -23.6,
+    "peak": -11.4,
+    "s": 3.407
+   },
+   {
+    "file": "v_operator_7.ogg",
+    "lufs": -24.0,
+    "peak": -14.0,
+    "s": 4.402
+   },
+   {
+    "file": "v_operator_8.wav",
+    "lufs": -23.8,
+    "peak": -14.5,
+    "s": 1.008
+   },
+   {
+    "file": "v_operator_9.wav",
+    "lufs": -24.2,
+    "peak": -12.6,
+    "s": 1.125
+   },
+   {
+    "file": "v_operator_10.ogg",
+    "lufs": -23.6,
+    "peak": -13.2,
+    "s": 1.777
+   },
+   {
+    "file": "v_operator_11.ogg",
+    "lufs": -23.5,
+    "peak": -11.4,
+    "s": 2.351
+   },
+   {
+    "file": "v_operator_12.ogg",
+    "lufs": -24.4,
+    "peak": -12.5,
+    "s": 3.079
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "voices/mtf.mp3"
+  ]
+ },
  "v_other": {
   "bed": false,
   "files": [
@@ -9017,6 +9267,87 @@
   "kind": "recorded",
   "recordings": [
    "voices/sa.mp3"
+  ]
+ },
+ "v_phone": {
+  "bed": false,
+  "files": [
+   {
+    "file": "v_phone_1.wav",
+    "lufs": -23.8,
+    "peak": -11.8,
+    "s": 0.736
+   },
+   {
+    "file": "v_phone_2.wav",
+    "lufs": -24.0,
+    "peak": -11.5,
+    "s": 1.244
+   },
+   {
+    "file": "v_phone_3.ogg",
+    "lufs": -24.3,
+    "peak": -10.5,
+    "s": 1.411
+   },
+   {
+    "file": "v_phone_4.ogg",
+    "lufs": -24.5,
+    "peak": -10.2,
+    "s": 1.932
+   },
+   {
+    "file": "v_phone_5.ogg",
+    "lufs": -23.5,
+    "peak": -10.5,
+    "s": 2.703
+   },
+   {
+    "file": "v_phone_6.ogg",
+    "lufs": -23.6,
+    "peak": -9.9,
+    "s": 3.324
+   },
+   {
+    "file": "v_phone_7.ogg",
+    "lufs": -24.0,
+    "peak": -10.1,
+    "s": 4.391
+   },
+   {
+    "file": "v_phone_8.wav",
+    "lufs": -23.8,
+    "peak": -10.2,
+    "s": 0.901
+   },
+   {
+    "file": "v_phone_9.ogg",
+    "lufs": -24.2,
+    "peak": -11.2,
+    "s": 1.291
+   },
+   {
+    "file": "v_phone_10.ogg",
+    "lufs": -23.6,
+    "peak": -10.1,
+    "s": 1.712
+   },
+   {
+    "file": "v_phone_11.ogg",
+    "lufs": -23.5,
+    "peak": -10.7,
+    "s": 2.312
+   },
+   {
+    "file": "v_phone_12.ogg",
+    "lufs": -24.4,
+    "peak": -9.9,
+    "s": 3.039
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "voices/dg.mp3"
   ]
  },
  "v_radio": {
@@ -9411,6 +9742,39 @@
    "voices/ava.mp3"
   ]
  },
+ "vq_control": {
+  "bed": false,
+  "files": [
+   {
+    "file": "vq_control_1.wav",
+    "lufs": -23.8,
+    "peak": -11.7,
+    "s": 1.076
+   },
+   {
+    "file": "vq_control_2.ogg",
+    "lufs": -24.0,
+    "peak": -12.4,
+    "s": 1.584
+   },
+   {
+    "file": "vq_control_3.ogg",
+    "lufs": -24.3,
+    "peak": -10.1,
+    "s": 2.173
+   },
+   {
+    "file": "vq_control_4.ogg",
+    "lufs": -24.5,
+    "peak": -11.3,
+    "s": 1.287
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "voices/pn81.mp3"
+  ]
+ },
  "vq_door": {
   "bed": false,
   "files": [
@@ -9535,6 +9899,39 @@
    "voices/cm.mp3"
   ]
  },
+ "vq_operator": {
+  "bed": false,
+  "files": [
+   {
+    "file": "vq_operator_1.wav",
+    "lufs": -23.8,
+    "peak": -11.7,
+    "s": 0.805
+   },
+   {
+    "file": "vq_operator_2.ogg",
+    "lufs": -24.0,
+    "peak": -14.6,
+    "s": 1.585
+   },
+   {
+    "file": "vq_operator_3.ogg",
+    "lufs": -24.3,
+    "peak": -12.7,
+    "s": 2.296
+   },
+   {
+    "file": "vq_operator_4.wav",
+    "lufs": -24.5,
+    "peak": -14.0,
+    "s": 1.239
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "voices/mtf.mp3"
+  ]
+ },
  "vq_other": {
   "bed": false,
   "files": [
@@ -9566,6 +9963,39 @@
   "kind": "recorded",
   "recordings": [
    "voices/sa.mp3"
+  ]
+ },
+ "vq_phone": {
+  "bed": false,
+  "files": [
+   {
+    "file": "vq_phone_1.wav",
+    "lufs": -23.8,
+    "peak": -10.9,
+    "s": 1.034
+   },
+   {
+    "file": "vq_phone_2.ogg",
+    "lufs": -24.0,
+    "peak": -11.4,
+    "s": 1.466
+   },
+   {
+    "file": "vq_phone_3.ogg",
+    "lufs": -24.3,
+    "peak": -12.0,
+    "s": 2.413
+   },
+   {
+    "file": "vq_phone_4.ogg",
+    "lufs": -24.5,
+    "peak": -10.3,
+    "s": 1.325
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "voices/dg.mp3"
   ]
  },
  "vq_radio": {

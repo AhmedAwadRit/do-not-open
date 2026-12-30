@@ -14,14 +14,14 @@ def folk(d, notes, vow='aoua', scale=1., breath=.05, vib=.012):
     for f in notes:
         v = [(k * d / 6, vow[int(R.integers(len(vow)))]) for k in range(7)]; f0 = f * (1 + u(-.006, .006)) * (1 + vib * np.sin(2 * np.pi * (5.2 + u(-.5, .5)) * T(d) + u(0, 6)) * wander(d, .5, .2, 1)) * (1 + .006 * wander(d, .8, -1, 1)); x = tract(glottis(f0, d, .66, .006, .05, breath), v, scale); o += pan(U(x) * wander(d, .28, .15, 1), u(-.9, .9))
     return o
-FIRE = 'fire_Campfire_Crackling'; RESP = 'human_Thru_Respirator'; FEED = CO % 'Breathing_into_the_feed'
+FIRE = 'fire_Campfire_Crackling'; RESP = 'human_Thru_Respirator'
 def heart(d, bpm, f=40): b = foley2.FAM['heartbeat']['f'](0); b = speed(b, f / 46); o = np.zeros(n_(d) + len(b)); t = .3; \
     [o.__setitem__(slice(int(q * SR), int(q * SR) + len(b)), o[int(q * SR):int(q * SR) + len(b)] + b) for q in np.arange(.3, d, 60 / bpm) + R.uniform(-.03, .03, len(np.arange(.3, d, 60 / bpm)))]; return o[:n_(d)]
 def lungs(d, f, a, b, sp, period, lpf): x = cc(f, a, b - a, 40, 14, sp=sp); y = deal(x, d, (min(5., len(x) / SR * .8), min(8., len(x) / SR * .95)), 1.5); e = np.clip(np.sin(2 * np.pi * T(d) / period + .5 * np.sin(2 * np.pi * T(d) / (period * 3.7))), 0, 1) ** .7 + .75 * np.clip(-np.sin(2 * np.pi * T(d) / period + .5), 0, 1) ** 1.4; return lp(y, lpf, 1) * lp0(e, 2.5, 1)
 
 @bed('mouth', -21, hpf=18)
 def _():
-    d = 31.9; wet = over(d, 2.6, 'squelch', -20, -3, 'flesh', -3, (.6, 1.)); br = st(lambda: lungs(d, FEED, 41.2, 53.5, .55, 6.4, 900)); g = two('geothermal_Lava_Bubbles_Designed' if os.path.exists(SRC + 'tdc/geothermal_Lava_Bubbles_Designed.wav') else 'water_Bubbling_Large', d, .5, None, 40, 900, sp=.6); sal = two(CO % 'Slime_wet_saliva', d, .5, None, 90, 4200, sp=.8); st_ = two('human_Stomach_Growling_05', d, 0, 6, 30, 700, sp=.5, chunk=(3, 6)); return wetst(lay((0, br), (-3, wet), (-6, g), (-7, sal), (-6, st_ * drift(d, .3, 0, 1)), (-2, st(lambda: lp(coloured(d, -5), 80)))), 'flesh', -4, 0)
+    d = 31.9; wet = over(d, 2.6, 'squelch', -20, -3, 'flesh', -3, (.6, 1.)); br = st(lambda: lungs(d, 'human_Snoring_Breathing_Nose', 1., 15.5, .42, 6.4, 900)); g = two('geothermal_Lava_Bubbles_Designed' if os.path.exists(SRC + 'tdc/geothermal_Lava_Bubbles_Designed.wav') else 'water_Bubbling_Large', d, .5, None, 40, 900, sp=.6); sal = two(CO % 'Slime_wet_saliva', d, .5, None, 90, 4200, sp=.8); st_ = two('human_Stomach_Growling_05', d, 0, 6, 30, 700, sp=.5, chunk=(3, 6)); return wetst(lay((0, br), (-3, wet), (-6, g), (-7, sal), (-6, st_ * drift(d, .3, 0, 1)), (-2, st(lambda: lp(coloured(d, -5), 80)))), 'flesh', -4, 0)
 @bed('grin', -25)
 def _(): d = 23.7; t_ = two(CO % 'Tooth_grinding', d, .5, None, 60, 3800, sp=.55); b = st(lambda: lungs(d, 'human_Snoring_Breathing_Nose', 1, 14, .7, 4.7, 2600)); s = two(CO % 'Slime_wet_smacking', d, .5, None, 200, 5000, sp=.9); return lay((0, b), (-4, t_ * drift(d, .5, 0, 1)), (-9, s * drift(d, .6, 0, 1)), (-5, np.stack([heart(d, 46)] * 2, 1)))
 @bed('giant', -22, hpf=16)
