@@ -1,4 +1,4 @@
-# Push a tag such as v2.0.0 and this tests the rules, builds the Windows game and puts it on the Releases page.
+# Push a tag such as v2.0.0 and this tests the rules, builds the game, starts it on Windows and then puts it on the Releases page.
 name: Release
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
 env:
   GODOT: "4.7.2"
 jobs:
-  windows:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +32,40 @@ jobs:
           test $(stat -c %s build/DoNotOpen.exe) -gt 150000000
           cp docs/README.txt "build/READ ME.txt"
           cd build && zip -9 DoNotOpen-Windows.zip DoNotOpen.exe "READ ME.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game
+          path: build/DoNotOpen-Windows.zip
+          compression-level: 0
+          retention-days: 1
+  start:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: game
+      - name: Unzip it, start it, close it
+        shell: pwsh
+        run: |
+          Expand-Archive DoNotOpen-Windows.zip game
+          $log = Join-Path $PWD 'start.txt'
+          $p = Start-Process game/DoNotOpen.exe -ArgumentList '--headless','--quit-after','900','--log-file',"`"$log`"",'--','--fresh' -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw 'The game never closed.' }
+          Get-Content $log | Select-Object -First 60
+          if ($p.ExitCode -ne 0) { throw "The game crashed with code $($p.ExitCode)." }
+          if (-not (Select-String -Path $log -Pattern 'The room is ready' -Quiet)) { throw 'The game never reached its menu.' }
+          if (Select-String -Path $log -Pattern 'SCRIPT ERROR|Failed loading|Cannot open file' -Quiet) { throw 'Something is missing from the build.' }
+  publish:
+    needs: start
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: game
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/DoNotOpen-Windows.zip --title "Do Not Open ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md
+        run: gh release create "$GITHUB_REF_NAME" DoNotOpen-Windows.zip --title "Do Not Open ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md

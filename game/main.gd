@@ -65,6 +65,7 @@ func _ready() -> void:
 	_listen(); _dots(); tuning = int(sett.quality) < 0; apply(); go_home()
 	wait_label.queue_free()
 	ui.load_icons()
+	print("The room is ready.")   # the release job waits for this line
 
 # ------------------------------------------------------------------ the rules talk
 func _listen() -> void:
