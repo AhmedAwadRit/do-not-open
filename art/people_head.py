@@ -9,14 +9,14 @@ GAME = os.path.join(pb.HERE, '..', 'game', 'assets', 'models', 'people'); N = 20
 SK = {'am': 'middleage_caucasian_male/middleage_lightskinned_male_diffuse', 'af': 'middleage_caucasian_female/middleage_lightskinned_female_diffuse', 'sm': 'middleage_asian_male/middleage_lightskinned_male_diffuse2', 'sf': 'middleage_asian_female/middleage_lightskinned_female_diffuse2', 'bm': 'middleage_african_male/middleage_darkskinned_male_diffuse', 'bf': 'middleage_african_female/middleage_darkskinned_female_diffuse',
       'om': 'old_caucasian_male/old_lightskinned_male_diffuse', 'of': 'old_caucasian_female/old_lightskinned_female_diffuse', 'obm': 'old_african_male/old_darkskinned_male_diffuse'}
 # skins mixed, beard shadow, hair at the roots, brow asset and colour, iris, redness, how sallow
-LOOK = {'a': dict(skin=dict(am=.45, af=.30, om=.25), beard=.16, hair='#2e241c', brow=('001', '#33271e', .72), iris='grey', red=.55, tired=.65),
+LOOK = {'a': dict(skin=dict(am=.45, af=.30, om=.25), beard=.16, hair='#2e241c', brow=('008', '#241a13', .85), iris='grey', red=.55, tired=.65),
         'b': dict(skin=dict(sf=.55, af=.35, of=.10), beard=0, hair='#251a14', brow=('009', '#2a1e17', .62), iris='brown', red=.65, tired=.35),
         'c': dict(skin=dict(bm=.55, obm=.45), beard=.30, hair='#0d0b0a', brow=('001', '#120e0c', .7), iris='brown', red=.1, tired=.4),
         'd': dict(skin=dict(of=.8, af=.2), beard=0, hair='#8d8782', brow=('009', '#6d6055', .45), iris='blue', red=.6, tired=.45),
         'e': dict(skin=dict(om=.85, am=.15), beard=.12, hair='#8f8b86', brow=('011', '#7f7a74', .8), iris='grey', red=.7, tired=.3),
-        'f': dict(skin=dict(sm=.85, om=.15), beard=.18, hair='#14110f', brow=('006', '#17120f', .85), iris='brown', red=.3, tired=.25),
+        'f': dict(skin=dict(sm=.85, om=.15), beard=.18, hair='#14110f', brow=('001', '#17120f', .85), iris='brown', red=.3, tired=.25),
         'g': dict(skin=dict(bf=.8, bm=.2), beard=0, hair='#0f0c0b', brow=('009', '#120e0c', .6), iris='brown', red=.1, tired=.2),
-        't': dict(skin=dict(om=.6, of=.4), beard=.1, hair='#0e0d0d', brow=('006', '#1a1614', .35), iris='grey', red=.0, tired=1.0)}
+        't': dict(skin=dict(om=.6, of=.4), beard=.1, hair='#0e0d0d', brow=('007', '#1a1614', .5), iris='grey', red=.0, tired=1.0)}
 
 # ------------------------------------------------------------------ the sheet: where each island of the base mesh goes
 def islands():
@@ -60,7 +60,7 @@ def skin(k, X):
         box = ((x0 / N - U) / s + u0, (1 - y1 / N - W) / s + v0, (x1 / N - U) / s + u0, (1 - y0 / N - W) / s + v0); C[y0:y1, x0:x1] = tx.crop(src, box, (x1 - x0, y1 - y0))
     Fs, UV, K = surfaces(['head', 'neck', 'mouth', 'hand_l', 'hand_r']); nrm = pm.vnormals(X, [f for f, q in zip(pb.base()[2], pb.base()[4]) if q == 'body']); ci = np.concatenate([np.array(f) for f in Fs])
     from people_mesh import triangles
-    allF = [f for f, q in zip(pb.base()[2], pb.base()[4]) if q == 'body']; V_ = np.concatenate([np.array(f) for f in allF]); soup, _, _ = tx.sample_surface(X, V_[triangles(allF)], 1500000); used = np.unique(ci); ao = np.ones(len(X)); ao[used] = tx.occlusion(X[used] + nrm[used] * .0015, nrm[used], soup, 128, .0022, .06, .0035)
+    allF = [f for f, q in zip(pb.base()[2], pb.base()[4]) if q == 'body']; V_ = np.concatenate([np.array(f) for f in allF]); soup, _, _ = tx.sample_surface(X, V_[triangles(allF)], 500000); used = np.unique(ci); ao = np.ones(len(X)); ao[used] = tx.occlusion(X[used] + nrm[used] * .0015, nrm[used], soup, 72, .0030, .06, .0045)
     A, M = tx.raster(N, UV, Fs, dict(p=X[ci], n=nrm[ci], ao=ao[ci][:, None], e=ears_()[ci][:, None], k=np.concatenate([np.full(len(f), 1. if q in ('head', 'neck') else 2. if q.startswith('hand') else 3.) for f, q in zip(Fs, K)])[:, None])); P, Nn, AO, KK = A['p'], A['n'], A['ao'][..., 0], A['k'][..., 0]; face = (KK == 1) & M; hand = (KK == 2) & M
     g = pb.groups(); at = lambda n: X[g['joint-' + n]].mean(0); eye = [at('l-eye'), at('r-eye')]; mouth = X[[v for v in np.unique(np.concatenate([pb.base()[2][int(i)] for i in lips_faces()]))]]; mc = mouth.mean(0); O, em = scalp_field(X)
     lip = np.zeros((N, N), np.float32); lp = lips_mask(); q, m2 = tx.raster(N, UV, Fs, dict(l=lp[ci][:, None])); lip = nd.gaussian_filter(q['l'][..., 0], 3) * face
@@ -79,10 +79,10 @@ def skin(k, X):
         stub = np.clip(jaw + up + side, 0, 1) * face * (1 - np.clip(lip * 1.6, 0, 1)) * (.8 + .2 * n1); dots = np.random.default_rng(9).random((N, N)); dots = nd.gaussian_filter((dots > .955).astype(np.float32), .75); dots = np.clip(dots / .35, 0, 1); a = L['beard'] * stub; Cl = tx.mix(Cl, Cl * np.array([.62, .66, .70]), a * 1.3); Cl = tx.mix(Cl, tx.lin(tx.hexc(L['hair'])) * .7 + .01, np.clip(a * dots * 2.6, 0, .85))
     # brows: the CC0 cards, painted on the skin along their own strokes
     b, bc, ba = L['brow']; f = pb.Fit('eyebrows/eyebrow' + b); Q = f(X); tex = tx.load(os.path.join(f.dir, [q for q in os.listdir(f.dir) if q.endswith('.png')][0]), 'RGBA'); fT = [c for c in f.F]; tri = pm.triangles(fT); vi = np.concatenate([np.array(c) for c in fT]); uv = np.concatenate([f.T[c] for c in f.FT]); S, ti, bw = tx.sample_surface(Q, vi[tri], 260000); su = (uv[tri[ti]] * bw[..., None]).sum(1); al = tex[np.clip(((1 - su[:, 1]) * tex.shape[0]).astype(int), 0, tex.shape[0] - 1), np.clip((su[:, 0] * tex.shape[1]).astype(int), 0, tex.shape[1] - 1), 3]
-    near = np.flatnonzero((face & (np.abs(P[..., 1] - em[1] - .02) < .03) & (P[..., 2] > em[2] - .02)).ravel()); t = cKDTree(S); dd, ii = t.query(P.reshape(-1, 3)[near], k=3, workers=4); brow = np.zeros(N * N, np.float32); brow[near] = (al[ii].mean(1)) * (dd[:, 0] < .0032); brow = brow.reshape(N, N); soft = nd.gaussian_filter(brow, 5); Cl = tx.mix(Cl, Cl * .72, np.clip(soft * .8, 0, 1) * ba); Cl = tx.mix(Cl, tx.lin(tx.hexc(bc)), np.clip(brow * 1.25, 0, 1) * ba)
+    near = np.flatnonzero((face & (np.abs(P[..., 1] - em[1] - .02) < .03) & (P[..., 2] > em[2] - .02)).ravel()); t = cKDTree(S); dd, ii = t.query(P.reshape(-1, 3)[near], k=3, workers=4); brow = np.zeros(N * N, np.float32); brow[near] = (al[ii].mean(1)) * (dd[:, 0] < .0032); brow = brow.reshape(N, N); soft = nd.gaussian_filter(brow, 5); Cl = tx.mix(Cl, Cl * .72, np.clip(soft * .8, 0, 1) * ba); Cl = tx.mix(Cl, tx.lin(tx.hexc(bc)), np.clip(brow * 1.9, 0, 1) * ba)
     # hair at the roots: strongest where the hair is, thin at the edge
     import people_hair as ph
-    root = ph.density(k, X, P) * face * (1 - np.clip(A['e'][..., 0] * 1.5, 0, 1)); q = tx.noise(N, 5, 11, 2); Cl = tx.mix(Cl, tx.lin(tx.hexc(L['hair'])) * .55 + Cl * .03, np.clip(root * (.86 + .22 * q * (1 - root)), 0, 1)) if k in ph.STYLE else Cl; bare = face * (1 - root) * (P[..., 1] > em[1] + .035)
+    root = ph.density(k, X, P) * face * (1 - np.clip(A['e'][..., 0] * 1.5, 0, 1)); q = tx.noise(N, 5, 11, 2); Cl = tx.mix(Cl, tx.lin(tx.hexc(L['hair'])) * .42 + Cl * .015, np.clip(root * (.86 + .22 * q * (1 - root)), 0, 1)) if k in ph.STYLE else Cl; bare = face * (1 - root) * (P[..., 1] > em[1] + .035)
     Cl *= (.42 + .58 * np.clip(AO * 1.25, 0, 1) ** .8)[..., None] * np.where(KK == 3, .55, 1)[..., None]
     # relief: old lines come from the photographs, pores and creases are added
     gray = tx.srgb(np.clip(Cl, 0, 1)).mean(-1); hp = nd.gaussian_filter(gray, 1.2) - nd.gaussian_filter(gray, 9); H = np.clip(hp, -.06, .06) * 26 * (1 - np.clip(brow + stub * .5 + root, 0, 1)); fh = np.exp(-((P[..., 1] - em[1] - .058) / .020) ** 2) * (np.abs(P[..., 0]) < .05) * face; H -= fh * (.9 if k in 'aedct' else .4) * np.clip(np.sin((P[..., 1] + .0035 * np.sin(P[..., 0] * 55 + 1) + .0008 * n2) * 2 * np.pi / .0098) - .45, 0, 1) * 2.2

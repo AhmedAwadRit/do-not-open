@@ -7,9 +7,9 @@ from scipy import ndimage as nd
 from scipy.interpolate import PchipInterpolator
 D = np.radians
 # line: lower edge of the hair by direction (0 = nose, 180 = nape), metres above the eyes
-MAN = [(0, .066), (18, .067), (34, .071), (47, .060), (58, .034), (68, .022), (76, -.012), (87, -.016), (91, .016), (102, .024), (109, .010), (115, -.022), (128, -.046), (145, -.060), (165, -.068), (180, -.070)]
-WOMAN = [(0, .066), (20, .064), (38, .056), (52, .036), (64, .020), (74, -.004), (86, -.008), (91, .016), (102, .024), (109, .010), (115, -.018), (128, -.040), (145, -.054), (165, -.062), (180, -.064)]
-OLD = [(0, .096), (20, .104), (38, .110), (52, .082), (62, .042), (70, .020), (77, -.018), (87, -.022), (91, .016), (102, .024), (109, .010), (115, -.022), (128, -.046), (145, -.060), (165, -.068), (180, -.070)]
+MAN = [(0, .066), (18, .067), (30, .071), (42, .062), (50, .036), (57, .014), (61, -.012), (68, -.018), (72, .011), (90, .013), (98, .002), (106, -.022), (118, -.044), (135, -.058), (160, -.066), (180, -.068)]
+WOMAN = [(0, .066), (20, .064), (32, .058), (42, .046), (50, .030), (57, .010), (61, -.012), (68, -.018), (72, .011), (90, .013), (98, .002), (106, -.022), (118, -.044), (135, -.058), (160, -.066), (180, -.068)]
+OLD = [(0, .096), (20, .104), (32, .108), (43, .080), (51, .044), (57, .014), (61, -.012), (68, -.018), (72, .011), (90, .013), (98, .002), (106, -.022), (118, -.044), (135, -.058), (160, -.066), (180, -.068)]
 STYLE = {'a': dict(line=MAN, kind='part', part=.030, len=(.052, .030, .017), puff=.0105, mess=.30, n=640, w=.0145, grey=.25),
          'b': dict(line=WOMAN, kind='bob', part=-.022, len=(.19, .17, .15), puff=.014, mess=.10, n=400, w=.019, grey=.10),
          'c': dict(line=MAN, kind='crop', h=.0030, shells=3, grey=.35), 'g': dict(line=WOMAN, kind='crop', h=.020, shells=9, grey=.0),
@@ -25,11 +25,11 @@ def above(k, X, P):
     O, s = frame(X); q = P - O; az = np.degrees(np.arctan2(np.abs(q[..., 0]), q[..., 2])); L = np.array(STYLE[k]['line'], float); return q[..., 1] - PchipInterpolator(L[:, 0], L[:, 1] * s)(np.clip(az, 0, 180))
 def ears():
     """1 on the ears of the base mesh"""
-    if 'ears' not in pb.cache: d = sum(np.linalg.norm(pb.target('ears/%s-ear-scale-incr' % s), axis=1) for s in 'lr'); pb.cache['ears'] = np.clip(d / .0012, 0, 1)
+    if 'ears' not in pb.cache: d = sum(np.linalg.norm(pb.target('ears/%s-ear-%s-incr' % (s, k)), axis=1) for s in 'lr' for k in ('wing', 'flap')); pb.cache['ears'] = np.clip(d / .0020, 0, 1)
     return pb.cache['ears']
 def density(k, X, P):
     if k not in STYLE: return np.zeros(P.shape[:-1], np.float32)
-    a = above(k, X, P); r = .0022 * np.sin(P[..., 0] * 900) + .0018 * np.sin(P[..., 2] * 1300 + P[..., 0] * 500) + .0012 * np.sin(P[..., 0] * 2900 + 1); O, s = frame(X); az = np.degrees(np.arctan2(np.abs(P[..., 0] - O[0]), P[..., 2] - O[2])); soft = np.interp(az, [0, 60, 80, 112, 135, 180], [.009, .009, .007, .009, .018, .022]); m = tx.smoothstep(-.10, 1., (a + r + .002) / soft)
+    a = above(k, X, P); r = .0022 * np.sin(P[..., 0] * 900) + .0018 * np.sin(P[..., 2] * 1300 + P[..., 0] * 500) + .0012 * np.sin(P[..., 0] * 2900 + 1); O, s = frame(X); az = np.degrees(np.arctan2(np.abs(P[..., 0] - O[0]), P[..., 2] - O[2])); soft = np.interp(az, [0, 55, 75, 95, 112, 135, 180], [.009, .009, .008, .010, .020, .028, .030]); m = tx.smoothstep(-.10, 1., (a + r + .002) / soft)
     if k == 'e': top = tx.smoothstep(.075, .098, P[..., 1] - O[1]) * tx.smoothstep(-.085, -.03, P[..., 2] - O[2]); m = m * (1 - .82 * top)
     return m.astype(np.float32)
 
@@ -70,8 +70,8 @@ def grow(k, X, seed=5, amount=1.):
         if ok: grid.setdefault(c, []).append(i); keep.append(i)
         if len(keep) >= n * 1.6: break
     keep = np.array(keep); R = cand[keep]; p0 = S.P[R]; ab = above(k, X, p0); q = p0 - O; az = np.degrees(np.arctan2(np.abs(q[:, 0]), q[:, 2])); hi = q[:, 1] / sc; lt, ls, lb = st['len']; top = tx.smoothstep(.045, .085, hi); back = tx.smoothstep(100, 135, az); L = lt * top + (1 - top) * (ls * (1 - back) + (ls * .5 + lb * .5) * back)
-    if st['kind'] in ('part',): edge = tx.smoothstep(.000, .045, ab); L = L * np.where(az > 60, .34 + .66 * edge, .80 + .20 * edge)
-    L = L * r.uniform(.78, 1.16, len(L)); m = {'part': 6, 'bob': 11, 'long': 13, 'bun': 8}[st['kind']]; cur = p0 - S.N[R] * .0012; pts = [cur]; mess = r.normal(0, 1, (len(R), 3)) * st['mess']; wob = r.uniform(0, 6.28, len(R)); g = np.array([0, -1., 0]); v_old = None
+    if st['kind'] in ('part',): edge = tx.smoothstep(.000, .045, ab); L = L * np.where(az > 50, .30 + .70 * edge, .80 + .20 * edge)
+    L = L * r.uniform(.78, 1.16, len(L)); m = {'part': 6, 'bob': 11, 'long': 13, 'bun': 8}[st['kind']]; v0 = flow(st, S, p0, O, sc); v0 -= S.N[R] * (v0 * S.N[R]).sum(1, keepdims=True); back_ = np.where(ab > .02, .013, .002)[:, None]; pp, nn, _ = S.near(p0 - v0 * back_); cur = np.where(ab[:, None] > .02, pp + nn * .0010, p0 - S.N[R] * .0012); L = L + back_[:, 0]; pts = [cur]; mess = r.normal(0, 1, (len(R), 3)) * st['mess']; wob = r.uniform(0, 6.28, len(R)); g = np.array([0, -1., 0]); v_old = None
     for i in range(1, m):
         u = i / (m - 1); pp, nn, _ = S.near(cur); v = flow(st, S, pp, O, sc) + mess * (.5 + .5 * u); d = np.linalg.norm(cur - pp, axis=1); v = v - nn * (v * nn).sum(1, keepdims=True); v /= np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6)
         if st['kind'] in ('bob', 'long'):
@@ -85,7 +85,7 @@ def grow(k, X, seed=5, amount=1.):
         cur = c2; pts.append(cur)
     C = np.stack(pts, 1); _, NN, near = S.near(C.reshape(-1, 3)); NN = NN.reshape(C.shape); order = np.argsort(hi + .12 * top + lay * .02 if st['kind'] != 'bun' else -np.linalg.norm(p0 - O, axis=1)); P_, F, U, Nn, W = [], [], [], [], []; w0 = st['w']; far = tx.smoothstep(.02, .05, ab)
     for i in order:
-        c = C[i]; t = np.gradient(c, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); nr = NN[i]; b = np.cross(nr, t); b /= np.maximum(np.linalg.norm(b, axis=1, keepdims=True), 1e-6); tw = r.normal(0, .16); b = b * np.cos(tw) + nr * np.sin(tw); u = np.linspace(0, 1, m); w = w0 * r.uniform(.75, 1.2) * (.70 + .30 * far[i]) * (1 - .42 * u ** 2.2) * .5; col = r.integers(0, 5) if far[i] > .3 or st['kind'] != 'part' else r.integers(5, 8); fl = r.random() < .5; a0 = len(P_) and sum(len(x) for x in P_); P_.append(np.stack([c - b * w[:, None], c + b * w[:, None]], 1).reshape(-1, 3)); nq = np.repeat(nr * .82 + np.cross(t, b) * np.sign((np.cross(t, b) * nr).sum(1, keepdims=True)) * .18, 2, 0); nq = nq + np.stack([-b, b], 1).reshape(-1, 3) * .30; nq /= np.linalg.norm(nq, axis=1, keepdims=True); x0, x1 = (col + .03) / 8, (col + .97) / 8; x0, x1 = (x1, x0) if fl else (x0, x1); W.append(np.repeat(S.W[R[i]][None], 2 * m, 0) if st['kind'] == 'part' else np.repeat(np.eye(len(pm.NAMES))[pm.IX['head']][None], 2 * m, 0))
+        c = C[i]; t = np.gradient(c, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); nr = NN[i]; b = np.cross(nr, t); b /= np.maximum(np.linalg.norm(b, axis=1, keepdims=True), 1e-6); tw = r.normal(0, .16); b = b * np.cos(tw) + nr * np.sin(tw); u = np.linspace(0, 1, m); w = w0 * r.uniform(.75, 1.2) * (.70 + .30 * far[i]) * (1 - .42 * u ** 2.2) * .5; col = r.integers(0, 5) if (far[i] > .3 or az[i] < 50) or st['kind'] != 'part' else r.integers(4, 8); fl = r.random() < .5; a0 = len(P_) and sum(len(x) for x in P_); P_.append(np.stack([c - b * w[:, None], c + b * w[:, None]], 1).reshape(-1, 3)); nq = np.repeat(nr * .82 + np.cross(t, b) * np.sign((np.cross(t, b) * nr).sum(1, keepdims=True)) * .18, 2, 0); nq = nq + np.stack([-b, b], 1).reshape(-1, 3) * .30; nq /= np.linalg.norm(nq, axis=1, keepdims=True); x0, x1 = (col + .03) / 8, (col + .97) / 8; x0, x1 = (x1, x0) if fl else (x0, x1); W.append(np.repeat(S.W[R[i]][None], 2 * m, 0) if st['kind'] == 'part' else np.repeat(np.eye(len(pm.NAMES))[pm.IX['head']][None], 2 * m, 0))
         for j in range(m - 1):
             f = [a0 + 2 * j, a0 + 2 * j + 1, a0 + 2 * j + 3, a0 + 2 * j + 2]; v0, v1 = 1 - u[j], 1 - u[j + 1]; F.append(f); U.append(np.array([[x0, v0], [x1, v0], [x1, v1], [x0, v1]])); Nn.append(nq[[2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2]])
             a, b_, c_ = (P_[-1][q] for q in (2 * j, 2 * j + 1, 2 * j + 3))
