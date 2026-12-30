@@ -138,7 +138,7 @@ func _coverage() -> String:
 		if pictures != "" and range(3).all(func(i): return FileAccess.file_exists("%s/%s_%d.png" % [pictures, e.id, i])):
 			row["played in picture test"] = "yes, " + Time.get_date_string_from_system()
 			if row["evidence file"] == "":
-				row["evidence file"] = "%s/%s_0.png" % [pictures, e.id]
+				row["evidence file"] = ("%s/%s_0.png" % [pictures, e.id]).trim_prefix(ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir() + "/")
 		out += _line(COLUMNS.map(func(k): return row[k]))
 	for id: String in old: # an ending that was renamed or cut keeps its notes until somebody deletes the line
 		if not Book.BY_ID.has(id):
