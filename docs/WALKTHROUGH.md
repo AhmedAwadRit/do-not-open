@@ -2,7 +2,7 @@
 
 All 156 endings, spoiled. This file is written by `game/tests/walkthrough.gd` from the solutions the tests play. There is usually more than one way; this is one.
 
-One second of standing around is one minute on the wall clock. Words in quotes are answers to pick. Unless it says otherwise, let the shift start properly first: opening the door in the first 20 seconds is an ending of its own.
+A second of standing around is half a minute on the wall clock. A second of sitting down or hiding is 8 minutes. Words in quotes are answers to pick. Unless it says otherwise, let the shift start properly first: opening the door in the first 20 seconds is an ending of its own.
 
 ## The Shift
 

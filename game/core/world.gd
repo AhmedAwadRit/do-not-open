@@ -414,7 +414,7 @@ static func _drown_keypad(g, item) -> void:
 ## dots: the dots in the order they were drawn, 1 to 9.
 static func _pattern(g, dots) -> void:
 	var s: Dictionary = g.state
-	if not dots is Array or dots.is_empty():
+	if not dots is Array or dots.is_empty() or _no_power(g):
 		return
 	var p := _Codes.norm_pattern(dots)
 	if p == _Codes.OFFICIAL_PATTERN:
@@ -1042,7 +1042,7 @@ static func term_greeting(g) -> PackedStringArray:
 
 
 static func _terminal(g, line) -> void:
-	if line != null:
+	if line != null and not _no_power(g):
 		g.term.emit(str(line), PackedStringArray(_typed(g, str(line))))
 
 

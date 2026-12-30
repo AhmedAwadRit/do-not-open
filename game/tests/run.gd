@@ -8,6 +8,7 @@ const Book := preload("res://core/endings.gd")
 const Texts_ := preload("res://core/texts.gd")
 const Codes_ := preload("res://core/codes.gd")
 const Walks := preload("res://core/walkthroughs.gd")
+const Clues := preload("res://tests/clues.gd")
 
 const EXPECTED_ENDINGS := 156
 
@@ -73,6 +74,7 @@ func _initialize() -> void:
 	_check_signal()
 	_check_save()
 	_check_nothing_leaks()
+	_check_papers()
 	_check_random_play()
 
 	OS.remove_logger(complaints)
@@ -428,6 +430,9 @@ func _check_no_power() -> void:
 		g.act(id, tries[id])
 	_same(ear.count("dead"), tries.size(), "dead modules")
 	_same(str([g.state.matrix, g.state.colour, g.state.roman, g.state.year, g.state.flap, g.state.shutter, g.state.resets]), before, "the desk without power")
+	g.act("terminal", Codes_.PASSWORD)
+	g.act("pattern", [3, 2, 1, 4, 5, 6, 9, 8, 7])
+	_ok(not g.state.terminal["in"] and ear.other.is_empty() and not g.state.lock.pattern, "the terminal and the glass need power as well")
 
 
 func _check_desk_is_harmless() -> void:
@@ -573,3 +578,37 @@ func _print_names() -> void:
 		names.sort()
 		for id: String in names:
 			print(part[0], " ", id, "  ", ", ".join(part[1][id].keys().slice(0, 8)))
+
+
+# ---------------------------------------------------------------- what is written about the rules
+
+## The inventories in docs/production are only worth something while they are complete.
+func _check_papers() -> void:
+	var docs := ProjectSettings.globalize_path("res://") + "../docs/production/"
+	var mechanics := FileAccess.get_file_as_string(docs + "EXISTING_MECHANICS.md")
+	var told := func(what: String) -> bool: return mechanics.contains(what)
+	for id: String in Room.spots:
+		var named: bool = told.call("`%s`" % id) or id.begins_with("hb") or id.begins_with("green")
+		_ok(named, "EXISTING_MECHANICS.md does not mention " + id)
+	for list: Array in [Codes_.KEYPAD.keys(), Codes_.PATTERNS.keys(), Codes_.VEND.keys(), Codes_.ITEMS.keys(), Codes_.RADIO.map(func(r): return "%.1f" % r.f)]:
+		for what: String in list:
+			_ok(told.call(what), "EXISTING_MECHANICS.md does not mention " + what)
+
+	for e: Dictionary in Book.LIST:
+		_ok(Clues.ENDINGS.has(e.id) and Clues.ENDINGS[e.id][0] in ["shown", "nudge", "outside", "luck", "none"] and not Clues.ENDINGS[e.id][1].is_empty(), "clues.gd says how anybody would find " + e.id)
+	_same(Clues.ENDINGS.size(), Book.TOTAL, "endings in clues.gd")
+	for id: String in Codes_.ITEMS:
+		_ok(Clues.NODES.get(id, [""])[0] == "item", "clues.gd has the item " + id)
+	for id: String in Clues.NODES:
+		for way: Array in Clues.NODES[id][3]:
+			for need: String in way:
+				_ok(Clues.NODES.has(need), "clues.gd: %s needs %s, which is not there" % [id, need])
+	for id: String in Clues.ENDINGS:
+		for way: Array in Clues.ENDINGS[id][1]:
+			for need: String in way:
+				_ok(Clues.NODES.has(need), "clues.gd: %s needs %s, which is not there" % [id, need])
+
+	var table := FileAccess.get_file_as_string(docs + "ENDING_COVERAGE.csv").strip_edges().split("\n")
+	_same(table.size(), Book.TOTAL + 1, "lines in ENDING_COVERAGE.csv")
+	for e: Dictionary in Book.LIST:
+		_ok(e.n < table.size() and table[e.n].begins_with("%03d,%s," % [e.n, e.id]), "ENDING_COVERAGE.csv is behind at " + e.id)
