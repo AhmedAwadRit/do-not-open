@@ -1,0 +1,276 @@
+"""The rest of the short sounds: paper, glass, food, cats, the vending machine, steps, cloth, the lift, sparks, stings."""
+from foley import *
+from foley import _on
+import foley, dsp
+FAM = {}
+def fam(name, n, lv, **o):
+    def w(f): FAM[name] = dict(f=f, n=n, lv=lv, **o); return f
+    return w
+PG = ['objects_Book_Page_Turn_0%d' % k for k in range(1, 7)] + ['objects_Comic_Book_Page_Turn_01', 'objects_Comic_Book_Page_Turn_02']
+
+# ================================================================ paper and pen
+@fam('paper', 8, -32)
+def _(i): return cc(PG[i], (.05, .1, .1, .1, .15, .1, .1, .05)[i], (.95, .9, 1.0, 1.0, 1.2, 1.1, 1.2, .95)[i], 160, 10, sp=1.04)
+@fam('crumple', 4, -27)
+def _(i): return c('paper_Paper_Crumple', (.05, .8, 1.6, 2.3)[i], .9, hpf=200)
+@fam('write', 6, -34)
+def _(i):
+    # a ball pen on a form over a wooden desk: a few strokes, each one a rub that speeds up and slows down
+    d = .75; e = np.zeros(n_(d)); t = .02
+    while t < d - .12: w = u(.05, .13); k = n_(w); a = int(t * SR); e[a:a + k] = np.sin(np.pi * np.linspace(0, 1, k)) ** .7 * u(.45, 1); t += w + u(.01, .05)
+    x = rub(d, 1500, 8500, 5200, env=e); y = onto(x, ring(plate_modes(1.2, .6, .022, 'chipboard', 3200, 26), .1, 'chipboard'), -7); p = hp(clean('objects_Pencil_Writing', 14)[n_(1.5 + i * 4):][:len(y)], 500); return mix((0, 0, unit(y)), (0, -6, unit(p[:n_(d)] * (.25 + e))), *[(int(np.argmax(e[q:q + 4000]) + q) / SR, -19, tickn(1, 900, 5000)) for q in range(0, n_(d) - 5000, 9000)])
+@fam('stampdown', 4, -20)
+def _(i): k = ons('foley_Ink_Stamp_Stamping', 400, -8, .3); return deskbox(mix((0, 0, c('foley_Ink_Stamp_Stamping', k[i * 2 % len(k)][0], .36, hpf=35, sp=.82)), (0, -3, body(82, .05, .3))), -7)
+@fam('punch', 3, -21)
+def _(i): return mix((0, 0, unit(cabinet(mix((0, 0, c('objects_Stapler_On_Paper_No_Staple', (4.18, 1.75, 8.14)[i], .3, sp=.7)), (0, -2, body(98, .04, .3))), -7))), (.05, -8, unit(at('objects_Three_Hole_Paper_Punch_Punching_Holes_No_Paper', i, 6, .2, sp=.8))), (.16, -5, unit(c('bells_Desk_Ring_0%d' % (1, 3, 1)[i], 0, 1.2, sp=1.12))))
+@fam('scrape', 6, -24)
+def _(i): f, a, d, sp = (('metal_Metal_Screech_Loud_Annoying', 1.72, .8, .42), ('objects_Chair_Scrapes', .1, 1.3, .7), ('metal_Metal_Screech_Loud_Annoying', 11.1, .7, .4), ('objects_Chair_Scrapes', 1.4, 1.35, .62), ('metal_Movements_Squeaks_Squeals', 14.0, .65, .36), ('objects_Case_Box_Slide', 5.05, 1.0, .7))[i]; return into(cc(f, a, d, 90, 12, sp=sp), 'hall', -14, 0, tail=1.2)
+@fam('newending', 2, -24)
+def _(i): return mix((0, 0, unit(c('bells_Desk_Ring_03', 0, 1.25))), (.13, -5, unit(c('bells_Desk_Ring_01', 0, 1.6, sp=1.26))), (0, -13, body(300, .02, .08)))
+@fam('snap', 5, -21)
+def _(i): return mix((0, 0, c(WM % ('wood_cracking_0%d' % (i % 4 + 1)), 0, .3, sp=1.1 * jig(i))), (.0, -9, tickn(1.5, 1200, 12000)), (.05, -14, at('wood_Branch_Snaps_Crackles', i, 5, .15)))
+@fam('woodcrack', 1, -18)
+def _(i): return mix((0, 0, c(WM % 'wood_breaking_01', 0, .6, sp=.8)), (.0, -4, body(110, .05, .3)), (.12, -5, c(WM % 'wood_cracking_02', 0, .3, sp=.7)), (.33, -7, c(WM % 'wood_falling_02', 0, .5, sp=.85)))
+
+# ================================================================ desk, drawers, lockers
+@fam('drawer', 6, -24)
+def _(i): f, a, d = ((FC, 2.42, 1.35), (FC, 7.13, 1.4), (FC, 11.2, 1.3), (FC, 15.55, 1.35), (FC, 20.0, 1.3), (FC, 24.6, 1.3))[i]; x = c(f, a, d, hpf=40, fo=.2, sp=1.45); return cabinet(x, -13)
+@fam('drawer_shut', 6, -22)
+def _(i): f, a, d = ((FC, .05, 1.05), (FC, 4.62, 1.15), (FC, 9.7, 1.0), (FC, 13.8, 1.1), (FC, 18.0, 1.1), (FC, 22.4, 1.1))[i]; x = c(f, a, d, hpf=40, fo=.15, sp=1.4); return cabinet(mix((0, 0, x), (len(x) / SR * .74, -16, body(110, .04, .2))), -12)
+@fam('drawer_stuck', 4, -23)
+def _(i): return cabinet(mix((0, 0, c(DA, (2.66, 6.37, 9.6, 12.55)[i], .3, sp=.8)), (.09, -5, body(130, .025, .2)), (.12, -8, c(DS, (2.7, 6.7, 8.2, 2.7)[i], .3, sp=1.1))), -9)
+@fam('locker', 4, -23)
+def _(i): return cabinet(mix((0, 0, c('doors_Tiny_Open_Close', ons('doors_Tiny_Open_Close')[i * 2][0], .2, sp=.5)), (.05, -4, c(MB1, (1.3, 6.75, 9.9, 12.1)[i], .8, sp=.72)), (.10, -15, cc('metal_Movements_Squeaks_Squeals', (9.5, 4.4, 14.0, 10.6)[i], .55, 200, sp=.9))), -6)
+@fam('locker_shut', 4, -20)
+def _(i): return cabinet(mix((0, 0, c('metal_Air_Conditioner_Hit', 0, .66, sp=(.8, .9, .74, .85)[i])), (0, -5, body(84, .05, .3)), (.02, -5, c(MB2, (4.05, 1.62, 7.05, 5.0)[i], .6, sp=.7)), (.17, -12, c(WM % 'metal_sheet_02', 0, .4, sp=.7))), -6)
+@fam('fusebox', 4, -24)
+def _(i): return cabinet(mix((0, -3, at('mechanical_Jewerly_Box_Unlatch_Latch', i * 2, 10, .3, sp=.8)), (.09, 0, c(MB1, (4.78, 5.5, 8.0, 12.1)[i], .7, sp=1.05))), -9)
+@fam('clunk', 6, -21)
+def _(i): return cabinet(mix((0, 0, c(('metal_Metal_Bong_Konk_Dull_Resonant', WM % 'metal_slam_01', 'metal_Back_Porch_Railing_Hit_01', WM % 'metal_close_01', 'metal_Hit_Ring', 'metal_Big_Metal_Pail_Clanks')[i], 0, .7, sp=(.7, .8, .8, .7, .6, .7)[i])), (0, -4, body(86, .045, .3))), -9)
+@fam('clink', 6, -29)
+def _(i): return mix((0, 0, at('ceramics_Bowl_Ceramic_Pick_Up_Put_Down', i, 6, .32, th=-8, gap=.3, hpf=120, sp=1.22 * jig(i))), (.003, -13, at(CO % 'Wine_glass', i, 6, .3, th=-10)))
+@fam('glass', 5, -28)
+def _(i): return mix((0, 0, unit(at('glass_Taps', i, 5, .3, th=-14, sp=.9))), (.09, -5, unit(onto(at(TOG, i, 5, .1), ring(plate_modes(.22, .16, .005, 'plastic', 4500, 22), .12, 'plastic'), -4))))
+@fam('tapglass', 5, -29)
+def _(i): return mix((0, 0, at('glass_Taps', i, 10, .22, th=-14, hpf=200)), (.15 + .01 * i, -1, at('glass_Taps', i + 5, 10, .24, th=-14, hpf=200)))
+@fam('tap', 5, -28)
+def _(i): return mix((0, 0, at(CO % 'Knocking_on_wood_or_door', i * 2, 10, .16, th=-14, sp=1.15)), (.17, -2, at(CO % 'Knocking_on_wood_or_door', i * 2 + 1, 10, .16, th=-14, sp=1.1)))
+@fam('glassbreak', 4, -17)
+def _(i): return mix((0, 0, unit(c(('glass_Shotglass_Break', BF % 'glass_breaking_06', 'glass_Coca_Cola_Bottle_Smash', 'ceramics_Mug_Ceramic_Small_Break')[i], .0 if i != 2 else .06, .9))), (.0, -10, body(160, .02, .12)), (.22, -11, unit(c(BF % ('glass_falling_0%d' % (i % 2 + 1)), 0, .8, sp=jig(i, .06)))))
+@fam('chair', 6, -27)
+def _(i): return c(*((CO % 'Assorted_creaking_noises_of_office_chair', 1.4, 1.1), (CO % 'Creaky_wooden_swivel_chair', .35, 1.2), ('objects_Chair_Couch_Sit_Down', .04, 1.2), (CO % 'Creaky_wooden_swivel_chair', 2.2, 1.2), ('objects_Chair_Couch_Get_Off', .05, 1.5), (CO % 'Assorted_creaking_noises_of_office_chair', 2.5, .9))[i], hpf=70)
+@fam('spin', 3, -26)
+def _(i): d = 2.4; w = curve(d, (0, 0), (.08, 1), (1, .0)); x = svf(pink(d), 300 + 900 * w, .8) * w * (.65 + .35 * np.sin(2 * np.pi * np.cumsum(5.5 * w) / SR)); r = c('objects_Shopping_Cart_Wheels_Rolling_Looped', 1 + i * 2, d / .8 * .8, hpf=150, sp=1.); r = fit(r, d) * w; k = [(t, -12 + 2 * u(-1, 1), at(CO % 'Creaky_wooden_swivel_chair', j, 8, .2)) for j, t in enumerate((.1, .42, .82, 1.4))]; return mix((0, 0, unit(x)), (0, -7, unit(r)), *k)
+@fam('cloth', 8, -33)
+def _(i): return cc('objects_Jacket_Put_On_Zip_Unzip_Take_Off', (.3, 1.4, 2.6, 12.6, 13.6, 14.8, 16.2, 17.4)[i], .85, 140, 12, sp=jig(i))
+@fam('coat', 3, -29)
+def _(i): return mix((0, 0, cc('objects_Jacket_Put_On_Zip_Unzip_Take_Off', (.3, 12.5, 15.)[i], 2.2, 120, 12)), (.5, -14, c('objects_Keys_Jingling', 2.45 + i, .6, hpf=800)))
+@fam('rug', 3, -29)
+def _(i): return mix((0, 0, unit(lp(cc('objects_Jeans', 3 + 6 * i, 1.0, 70, 12), 2600))), (.06, -2, unit(lp(c('cloth_Swish_Impact_Fight', (2.13, 7.02, 8.45)[i], .5, sp=.6), 1800))), (.8, -7, body(66, .05, .3)))
+@fam('key', 4, -27)
+def _(i): return mix((0, -6, c('objects_Keys_Jingling', (1.25, 2.46, 4.2, 5.43)[i], .4, hpf=700)), (.32, 0, unlock_(i)), (.0, -20, body(140, .02, .1)))
+def unlock_(i): return foley.FAM['unlock_key']['f'](i % 5) * .6
+@fam('keydrop', 4, -26)
+def _(i): return c('objects_Keys_Drop_Pick_Up', (0, 2.65, 7.47, 9.84)[i], .4, hpf=200)
+
+# ================================================================ food, water, plants
+@fam('pour', 4, -29)
+def _(i): f, a = (('water_Water_Pouring_Into_Cup', .5), ('food_Coffee_Into_Mug', .3), (CO % 'Boiling_water_being_poured_into_a_mug_for_tea', 2.), ('water_Water_Pouring_Into_Cup', 2.))[i]; return cc(f, a, 1.5, 150, 10, fo=.3)
+@fam('sip', 4, -31)
+def _(i): return mix((0, 0, unit(cc('food_Sip_Slurp', i * .5, .7, 250, 12))), (.72, -3, unit(cc('human_Swallow_Liquid', 0, .5, 90, 10, sp=jig(i, .06)))))
+@fam('eat', 5, -29)
+def _(i): return cc(*(('food_Apple_Bite_Chewing', .1, 1.4), ('food_Eating_Cereal_Crunching_Gulp', 1., 1.3), (CR % 'eat_01', 0, .55), ('food_Apple_Bite_Chewing', 3., 1.4), ('food_Eating_Cereal_Crunching_Gulp', 4., 1.3))[i], 110, 10)
+@fam('kettleclick', 3, -27)
+def _(i): return mix((0, 0, at(TOG, i * 2, 6, .18, sp=.95)), (.05, -15, onto(at(LAMP, i, 5, .05), ring(tube_modes(620, 6), .2, 'sheet'), -4)))
+@fam('kettle', 1, -30)
+def _(i):
+    d = 6.2; b = fit(np.tile(cc('oga/sfx_loops/water_boiling.ogg', 0, 4.4, 90, 6), 2), d) * curve(d, (0, .0), (.35, .12), (.8, 1), (.9, 1), (1, .1)); s = bp(pink(d), 300, 2600, 1) * curve(d, (0, 0), (.25, .5), (.7, 1), (.88, .6), (1, .05)) * wander(d, 6, .6, 1); s = onto(s, ring(tube_modes(310, 7), .12, 'sheet', k=3), -8)[:n_(d)]; return mix((0, 0, unit(b)), (0, -7, unit(s)), (5.45, 0, at(TOG, 1, 4, .2) * .8))
+@fam('soil', 4, -29)
+def _(i): return mix((0, 0, c(CO % 'Assorted_gravel_rock_and_stones', (.55, 5., 9.5, 14.)[i], .8, hpf=200, sp=.9)), (.1, -5, unit(rub(.7, 300, 3000, 700, env=curve(.7, (0, 0), (.3, 1), (1, 0)))) * .5))
+@fam('splash', 6, -23)
+def _(i): return c(WA % ('splash_%02d' % (2, 5, 7, 11, 12, 13)[i]), 0, 1.2, sp=.95)
+@fam('sprinkle', 4, -34)
+def _(i): return scatter(.8, 55, lambda: tickn(u(.5, 1.2), 2500, 13000) * u(.3, 1), 1, -14, 0) * curve(.8, (0, .2), (.2, 1), (1, .1))
+@fam('squeak', 5, -30)
+def _(i): return at('rubber_Rubber_Squeaking', i, 5, .4, hf=500, th=-14, gap=.25, hpf=300)
+@fam('drip', 8, -33)
+def _(i): return at('water_Bathtub_Dripping', i, 8, .3, hf=600, th=-14, gap=.25, hpf=200, sp=.9 * jig(i, .07))
+@fam('bubble', 6, -27)
+def _(i): return c(WA % ('bubble_0%d' % (i % 3 + 1)), 0, .7, sp=(.6, .7, .8, .9, .5, 1.)[i])
+
+# ================================================================ money, vending machine
+GUM = 'machines_Gumball_Machine_Put_Quarter_Turn_Handle_Gumball_Slides'
+@fam('coin', 5, -26)
+def _(i): return cabinet(mix((0, 0, c(GUM, .02, .9, hpf=300, sp=(1, .94, 1.05, .9, 1.1)[i])), (.42, -4, c('objects_Quarter_Drop_Spin_0%d' % (1, 3, 5, 7, 8)[i], .0, .35, hpf=400)), (.60, -5, at(CO % 'Bag_of_coins', i * 2, 10, .2, hpf=400)), (.74, -9, at(LAMP, i, 5, .06, sp=.7))), -12)
+@fam('coinflip', 4, -27)
+def _(i):
+    n = 11 + i; w = [(k * (.052 + .004 * i), -8 + 3 * np.sin(np.pi * k / n), strike(ring(np.array([3050, 3110, 6900, 11200]) * (1 + .01 * (k % 2)), .06, 'brass', k=14), .12)) for k in range(n)]; return mix((0, 0, strike(ring([3080, 5200, 7600, 11400], .5, 'brass', k=3), .1)), *w, (n * (.052 + .004 * i) + .05, -4, c('objects_Quarter_Drop_Spin_0%d' % (5, 8, 3, 1)[i], 0, .4, hpf=500)))
+@fam('coinspin', 4, -26)
+def _(i): return c('objects_Quarter_Drop_Spin_%02d' % (1, 7, 11, 8)[i], 0, 2.9, hpf=200)
+@fam('coil', 4, -27)
+def _(i):
+    # the motor turns one spiral and the thing slides to the edge
+    d = 1.15; m = c('motors_Servo_Motor_Desk_Raise', 2.0 + i * 2.2, d, hpf=70, sp=1.); m = fit(m, d) * curve(d, (0, 0), (.06, 1), (.92, 1), (1, 0)); s = scatter(d, 9, lambda: strike(ring(tube_modes(u(500, 900), 5), .1, 'sheet', k=3), .3), 1, -18, -8); return cabinet(mix((0, -4, at(LAMP, i, 5, .06, sp=.55)), (.03, 0, unit(m)), (.05, -10, unit(s)), (.2, -12, unit(c('foley_Floor_Slide', .1, .8, hpf=200)))), -9)
+@fam('vend', 5, -21)
+def _(i):
+    can = ('objects_Aluminum_Can_Pick_Up_Put_Down', (1.29, 4.16, 9.77, 12.33, 14.75)[i]); return mix((0, -8, unit(FAM['coil']['f'](i % 4))), (1.16, 0, unit(cabinet(mix((0, 0, c(*can, .33, sp=.8)), (0, 0, body(78, .06, .35)), (.0, -3, c('metal_Bucket_Pick_Up_Put_Down', (1.37, 4.12, 6.64, 9.31, 12.3)[i], .4, sp=.8)), (.15, -8, c(*can, .3, sp=1.02))), -6))), (1.62, -9, unit(c('doors_Pet_Close', .33, .45, sp=.8))))
+@fam('vendkey', 6, -28)
+def _(i): return cabinet(pair(BTN, i * 2 + 2, .12, True, sp=1.12 * jig(i))[0], -11)
+@fam('solenoid', 5, -26)
+def _(i): return cabinet(mix((0, 0, at(TOG, i * 2, 10, .14, sp=.66)), (.002, -5, body(140, .025, .15))), -9)
+@fam('vendslide', 2, -17)
+def _(i):
+    # four hundred kilos of machine walking across lino
+    d = 2.3; e = curve(d, (0, 0), (.1, 1), (.85, .9), (1, 0)); a = fit(c('objects_Case_Box_Slide', (5.05, 1.67)[i], 1.06, hpf=30, sp=.42), d); b = fit(c('drawers_File_Cabinet_Slide_Open_Close', (2.4, 7.1)[i], 1.0, hpf=30, sp=.4), d); return into(mix((0, 0, unit(a) * e), (0, -4, unit(b) * e), (0, -3, unit(lp(coloured(d, -5), 90)) * e), (0, -8, unit(groan(d, 30, 60, ring(plate_modes(.9, 1.8, .0015, 'steel', 1800, 40), .3, 'sheet'))) * e), (d - .12, 2, unit(foley.FAM['slam']['f'](i)[:n_(1.6)]) * .8)), 'shaft', -17, 0, tail=1.2)
+@fam('kick', 4, -17)
+def _(i): return cabinet(mix((0, 0, body(70, .06, .4)), (0, -1, c('metal_Air_Conditioner_Hit', 0, .66, sp=(.66, .75, .6, .7)[i])), (.05, -12, c('chains_Chains_Rattling_Rustling', 3 + i * 3, .7, hpf=500)), (.07, -9, c(BF % 'glass_falling_01', 0, .4, sp=.8))), -6)
+@fam('chute', 3, -26)
+def _(i): return c('doors_Coca_Cola_Vending_Machine_Sliding_Door_Open_Close', (.0, 2.12, 2.05)[i], (1.7, 1.0, 1.05)[i], hpf=60, sp=(1.5, 1.1, 1.0)[i])
+
+# ================================================================ torch, tape, telephone, screws, clock
+@fam('flash', 6, -28)
+def _(i): p = pairs(TORCH, .3); a, b = p[i % len(p)]; return mix((0, 0, c(TORCH, a, b - a + .1, hpf=500)), (0, -7, unit(onto(c(TORCH, a, .08, hpf=500), ring(tube_modes(430, 7), .12, 'sheet', k=2.2), 6)) * .25))
+@fam('shake', 3, -29)
+def _(i): return at('mechanical_Plastic_Clicking_Flashlight', i, 3, .3, th=-10, gap=.2, hpf=300)
+CAS = 'communications_Cassette_Player_Open_Close'; VHS = 'communications_VHS_Tape_Inserted_to_VCR_Start_Run_Stop_Eject_Insert'
+@fam('tape', 3, -25)
+def _(i): return mix((0, 0, c(CO % 'Car_stereo_tapedeck' if i == 1 else CAS, .22 if i == 1 else (.10, 0, 6.95)[i], .5, sp=.95)), (.44, 1, c(CAS, (3.09, 4.58, 3.09)[i], .26, sp=.9)), (.78, 0, at(TOG, i, 4, .16, sp=.8)), (.92, -9, fit(cc(VHS, (.4, 2.5, .4)[i], .8, 200, 8), .8)))
+@fam('tapestop', 3, -26)
+def _(i): return mix((0, 0, at(TOG, i + 2, 8, .16, sp=.72)), (.02, -8, body(130, .02, .1)))
+LUP = 'communications_Landline_Pushbutton_Pick_Up_Hang_Up_Slam_Reciever'; VUP = 'communications_Telephone_Vintage_Pick_Up_Hang_Up'
+def bellring(d, i=0):
+    # two brass gongs a third apart and a clapper that crosses between them twenty five times a second
+    a = strike(ring(1180 * np.array([1, 2.02, 2.94, 4.1, 5.3]), 1.6, (2.2, .0014), amps=[1, .55, .5, .3, .2], jit=.001), .16); b = strike(ring(1475 * np.array([1, 2.03, 2.9, 4.2, 5.2]), 1.6, (2.2, .0014), amps=[1, .5, .55, .3, .2], jit=.001), .16); L = []; t = 0.; k = 0
+    while t < d: L.append((t, u(-1.6, 0), (a, b)[k % 2])); L.append((t, -24, tickn(.8, 2000, 9000))); t += .0200 * (1 + R.normal(0, .025)); k += 1
+    return mix(*L)
+@fam('phonering', 4, -17)
+def _(i): x = mix((0, 0, bellring(.40)), (.60, 0, bellring(.42))); return onto(x, ring(plate_modes(.22, .20, .0035, 'plastic', 3500, 20), .1, 'bakelite'), -8)
+@fam('pickupphone', 4, -25)
+def _(i): return (c(VUP, .02, .75, sp=1.) if i == 0 else c(LUP, (0, 2.74, 5.9, 2.74)[i], .55, sp=(1, 1.05, 1.1, .92)[i])) if i < 9 else None
+@fam('hangup', 4, -22)
+def _(i): return mix((0, 0, c(VUP, 1.60, .62, sp=(1, .92, 1.06, .96)[i])), (.03, -10, strike(ring([1180, 1475, 2390, 3010], .5, (6, .003), amps=[1, .8, .4, .3]), .3)))
+@fam('screw', 5, -30)
+def _(i): return mix((0, 0, cc('foley_Lightbulb_Unscrew_Screw', 1. + i * 2.1, .7, 200, 12)), (.02, -4, c('mechanical_Winch_Wind_Up_Squeaky_Mechanical', (4.08, 1.48, .2, 4.4, 1.8)[i], .5, hpf=1100, sp=.9)), (.62, -9, tickn(2, 1000, 7000)))
+@fam('screwdrop', 3, -30)
+def _(i): return c('metal_Bolt_Drop', (.05, 2.5, 6.6)[i], .7, hpf=300, sp=1.3)
+@fam('wind', 3, -29)
+def _(i): return c(*(('clocks_Windup_Wind', .2, 1.3), ('clocks_Stopwatch_Wind_Start_Tick_Stop', 1.4, 1.3), ('clocks_Windup_Wind', 2.4, 1.3))[i], hpf=200)
+@fam('tockl', 8, -39)
+def _(i): return at('clocks_Wall', i, 8, .12, hf=700, th=-10, gap=.2, hpf=140)
+@fam('clockstop', 2, -25)
+def _(i): return mix((0, 0, at('clocks_Clocks_Ticking_Slowly', i, 4, .3, sp=.6, th=-10, gap=.3)), (.24, -3, fade(unit(speed(stretch(at('clocks_Clocks_Ticking_Slowly', i, 4, .3, th=-10, gap=.3), 5, .09), .5)), .1, .9) * .4), (.0, -8, body(70, .3, 1.2)))
+
+# ================================================================ alarms, sparks, lift, foam
+@fam('spark', 6, -20)
+def _(i): f, a, d = (('electricity_Tesla_Coil_Sparking_Bursts', 3.56, .5), ('electricity_Electrical_Arcs_Sparks_Zaps', 13.75, .3), ('electricity_Electrical_Arcs_Sparks_Zaps', 10.8, .5), ('electricity_Tesla_Coil_Sparking_Bursts', 8.5, .45), ('electricity_Electrical_Arcs_Sparks_Zaps', 11.6, .6), ('electricity_Tesla_Coil_Sparking_Bursts', 7.75, .4))[i]; x = c(f, a, d, hpf=120); return mix((0, 0, unit(x) * R.uniform(.5, 1)), (0, -4, body(98, .03, .2)), (d * .7, -8, unit(c('electricity_Electrical_Arcs_Sparks_Zaps', 14.0, .3))), (0, -10, unit(bp(np.sign(osc(50, d)) + .5 * white(d), 90, 2200) * curve(d, (0, 1), (.6, .5), (1, 0)))))
+@fam('ding', 2, -22)
+def _(i):
+    b = strike(ring(1046.5 * np.array([.5, 1, 1.99, 2.74, 4.05, 5.4]), 2.4, (1.7, .0015), amps=[.12, 1, .4, .3, .15, .1], jit=.0005), .5, .1); door = fit(c(CO % 'Elevator_door_closing', .1, 3.0, hpf=45), 2.4); return mix((0, 0, unit(b)), (0, -16, body(190, .02, .1)), (.62, -5, unit(door)), (2.7, -5, unit(c(CO % 'Elevator_door_closing', 3.83, .8, hpf=40))))
+@fam('liftmove', 1, -22)
+def _(i): d = 5.0; return fade(mix((0, 0, unit(c(CO % 'Elevator_ride', 6, d, hpf=28))), (0, -9, unit(c(CO % 'Hydraulic_elevator_ride', 4, d, hpf=40))), (.0, -6, unit(c('metal_Bang', 0, .6, sp=.6))), (d - .7, -5, unit(c('metal_Bang', 0, .6, sp=.55)))), .25, .7)
+@fam('foam', 5, -22)
+def _(i): f, a, d = ((CO % 'Air_duster', 2., 1.0), ('air_Can_Spray', .3, .9), ('air_Wagner_SteamCleaner_Steam_Hiss', 1., 1.0), (CO % 'Air_duster', 6., 1.0), ('air_Steam_Release_Acme_Windmaster', .2, 1.0))[i]; x = c(f, a, d, hpf=200, fo=.3); return mix((0, 0, unit(x)), (0, -7, unit(bp(pink(d), 250, 1800) * curve(d, (0, 0), (.05, 1), (.7, .8), (1, 0)) * wander(d, 18, .4, 1))), (.0, -9, at(TOG, i, 5, .1)))
+@fam('swing', 5, -26)
+def _(i): return mix((0, 0, unit(c('cloth_Swish_Impact_Fight', (.40, 3.92, 5.48, 8.45, 2.13)[i], .3, hpf=80, sp=.9))), (.0, -3, unit(svf(pink(.34), curve(.34, (0, 300), (.6, 2200), (1, 500)), 1.6, 'band') * curve(.34, (0, 0), (.6, 1), (1, 0)))))
+@fam('alarmbell', 1, -16)
+def _(i): return c('alarms_Large_Ringing', .05, 2.4, fo=.5)
+
+# ================================================================ cats, people, bodies
+@fam('meow', 6, -23)
+def _(i): f, a, d = (('animals_Kitten_Meow', 0, .9), ('animals_Meowing_X3', 0, 1.), ('animals_Sad_Meows', 0, 1.2), ('animals_Meowing_X3', 1.3, 1.), ('animals_Sad_Meows', 2., 1.2), ('animals_Sad_Meows', 4., 1.2))[i]; e = events(rec(F(f)), -22, .12, .01, .15, .12); a, b = e[(0, 0, 0, 1, 1, 2)[i] % len(e)]; return cc(f, a, min(1.5, b - a), 180, 14)
+@fam('purr', 2, -30)
+def _(i): return fade(mix((0, 0, unit(cc(CO % 'Purring_cat_bertie', 2 + i * 5, 2.6, 40, 8))), (0, -5, unit(cc('animals_Cat_Purring_Looped', 1 + 3 * i, 2.6, 40, 8)))), .3, .6)
+@fam('breath', 6, -22)
+def _(i):
+    # something large on the other side: a person's breath, much slower and lower, in a wet chest
+    f, a, d, sp = (('human_Breathing_Deep_Inhale_Exhale', 0, 2.9, .55), ('human_Snoring_Breathing_Nose', 1., 3.0, .6), (CO % 'Breathing_into_the_feed', 41.2, 4.2, .72), ('human_Panting_Slow', 2., 2.4, .5), (CO % 'Breathing_into_the_feed', 48.6, 4.6, .75), ('human_Thru_Respirator', 3., 2.6, .55))[i]; x = cc(f, a, d, 40, 14, fo=.4, sp=sp); y = lp(x, 900) + .5 * bp(x, 150, 420); y = onto(y, ring(tube_modes(74, 7), .3, (14, .02)), -5); return into(fade(y, .15, .5), 'chamber', -12, 0, tail=1.8)
+@fam('mybreath', 6, -36)
+def _(i): f, a, d = (('human_Breathing_Deep_Inhale_Exhale', 0, 1.4), ('human_Panting_Slow', 1.2, 1.4), ('human_Panting_Slow', 4.4, 1.4), ('human_Panting_Slow', 7.6, 1.4), ('human_Panting_Slow', 10.9, 1.4), ('human_Breathing_Deep_Inhale_Exhale', 1.4, 1.4))[i]; return fade(lp(cc(f, a, d, 180, 14, fo=.3), 5200), .06, .3)
+@fam('gasp_me', 2, -29)
+def _(i): return cc('human_Gasp_Long', 0, 1.3, 150, 12, sp=(1, 1.06)[i])
+@fam('heartbeat', 3, -22)
+def _(i): b = lambda f, k: lp(mix((0, 0, thump(f, .34, .055, 1.45, .12)), (.004, -7, c('cloth_Swish_Impact_Fight', (.42, 2.2, 5.5)[i], .2, hpf=30, sp=.5))), 210) * db(k); return mix((0, 0, b(46, 0)), (.27, 0, b(53, -4)))
+@fam('applause', 2, -21)
+def _(i): return cc(CO % ('Applause_i' if i == 0 else 'Slow_starting_applause'), 1.0, 6.0, 120, 6, fo=1.6)
+@fam('clap', 4, -24)
+def _(i): return at('human_Applause_Single_Person_Clapping', i * 3, 12, .22, hpf=120)
+@fam('whisper', 5, -36)
+def _(i): return fade(cc('voices_Whispering', 1 + i * 5, 1.6, 300, 14, fo=.5)[::-1], .2, .4)
+@fam('gulp', 3, -25)
+def _(i): return mix((0, 0, unit(cc('human_Swallow_Liquid', 0, .55, 40, 8, sp=(.42, .5, .36)[i]))), (.1, -4, unit(c(WA % 'slime_09', 0, .6, sp=.5))), (.5, -6, body(44, .1, .5)))
+@fam('growl', 4, -23)
+def _(i): return into(cc('human_Stomach_Growling_0%d' % (4 + i % 2), (.4, 1., 4., 4.4)[i], 1.6, 35, 8, sp=(.5, .55, .45, .5)[i]), 'flesh', -9, 0)
+@fam('squelch', 8, -25)
+def _(i): return c(WA % ('slime_%02d' % (1, 3, 5, 8, 9, 10, 13, 15)[i]), 0, .6, hpf=50, sp=(.7, .8, .75, .7, .6, .75, .8, .65)[i])
+@fam('teeth', 4, -21)
+def _(i): return mix((0, 0, c(CO % 'Tooth_grinding', 1 + 3 * i, 1.2, hpf=80, sp=.6)), (.5, -5, at('gore_Breaking_Bones_Flesh_Crunching', i * 2, 9, .3, th=-14, sp=.6)))
+@fam('bones', 4, -21)
+def _(i): return at('gore_Breaking_Bones_Flesh_Crunching', i * 2 + 1, 9, .5, th=-12, gap=.3, sp=.75)
+
+# ================================================================ steps. Shoes with a hard rubber sole
+CONC = 'footsteps_Footsteps_On_Concrete'; WOOD = 'footsteps_Footsteps_On_Wood_Simulated'
+def stepcut(i, sp=1.): o = ons(CONC, 250, -17, .25); a = o[i % len(o)][0]; return cc(CONC, a - .02, .36, 45, 12, fo=.1, sp=sp)
+@fam('step_lino', 8, -30)
+def _(i): x = stepcut(i, .95 * jig(i)); return mix((0, 0, lp(x, 5200)), (.004, -9, body(92 + 3 * (i % 4), .025, .14)), (.07, -20 if i % 4 else -13, unit(fade(cc('rubber_Rubber_Squeaking', 1 + i, .09, 700), .01, .03))))
+@fam('step_concrete', 8, -29)
+def _(i): x = stepcut(i, .92 * jig(i)); return mix((0, 0, x), (.01, -13, unit(rub(.12, 1200, 9000, 1800, env=curve(.12, (0, 0), (.2, 1), (1, 0))))), (.0, -9, body(80, .02, .12)))
+@fam('step_rug', 8, -34)
+def _(i): x = stepcut(i, .85 * jig(i)); return mix((0, 0, lp(x, 750, 1)), (.0, -4, body(74 + 2 * i, .035, .16)), (.01, -13, unit(lp(cc('objects_Jeans', 2 + i * 3, .22, 200), 2600) * curve(.22, (0, 0), (.2, 1), (1, 0)))))
+@fam('step_hatch', 6, -26)
+def _(i): return onto(stepcut(i, .9 * jig(i)), ring(plate_modes(.82, .82, .006, 'steel', 3500, 34), .7, 'cast'), -1)
+@fam('step_wood', 6, -28)
+def _(i): return at(WOOD, i * 2, 12, .34, hf=300, th=-14, gap=.3, hpf=50, sp=.9 * jig(i))
+@fam('step_wet', 6, -26)
+def _(i): return mix((0, 0, at('footsteps_Cold_Puddle_Splashes', i * 3, 18, .3, hf=400, th=-16, gap=.2, sp=.9)), (0, -8, stepcut(i)))
+@fam('step_flesh', 5, -26)
+def _(i): return mix((0, 0, c(WA % ('slime_%02d' % (4, 6, 9, 15, 10)[i]), 0, .5, hpf=40, sp=.6)), (0, -3, body(58, .05, .25)))
+@fam('step_far', 6, -30)
+def _(i): return into(lp(stepcut(i, .85), 1500), 'hall', -4, -6, tail=1.2)
+@fam('step_heavy', 5, -19)
+def _(i): return into(mix((0, 0, body(36 + 2 * i, .16, .9)), (0, -6, c('doors_Shed_Open_Close', 3.29, .45, sp=.45)), (.02, -12, c(S2 % ('stones_0%d' % (i % 3 + 1)), 0, .5, sp=.6))), 'chamber', -11, 0, tail=1.5)
+
+# ================================================================ stings: made of slowed metal, glass and strings, not of notes from a keyboard
+def bow(f, d, rough=.12, body_=(74, 9)):
+    """a bowed string: stick and slip locked to the pitch, a wooden box round it"""
+    p = f * (1 + .004 * np.sin(2 * np.pi * 5.1 * T(d)) * curve(d, (0, 0), (.4, 1), (1, 1))) * (1 + .003 * wander(d, 3, -1, 1)); x = lfilter([1], [1, -.985], slip(d, p, rough * .03, None, .14)); x = x + .02 * bp(white(d), 900, 6000); y = sum(res(x, a, b) * g for a, b, g in ((118, 22, .5), (205, 30, .8), (290, 40, .7), (455, 60, .8), (760, 90, .5), (1250, 160, .5), (2400, 400, .35))); return unit(y) * curve(d, (0, 0), (.12, .8), (.7, 1), (1, 0))
+@fam('stinger', 6, -12)
+def _(i):
+    rise = 1.5 if i % 2 == 0 else .55; x = unit(hp(coloured(rise, -2), 180)) * (T(rise) / rise) ** 5; metal_ = unit(c('metal_Metal_Screech_Loud_Annoying', (1.72, 11.1, 8.1, 13.6, 16.98, 6.1)[i], .7, hpf=200, sp=.31)); hit_ = unit(foley.FAM['slam']['f'](i % 4)[:n_(2.6)]); st = unit(mix(*[(R.uniform(0, .02), 0, bow(f, 2.3, .5)) for f in ((98, 104, 139, 147, 208), (87, 92.5, 131, 185, 196), (110, 116.5, 155.5, 165), (82.4, 87.3, 123.5, 130.8, 174.6), (92.5, 98, 138.6, 146.8), (103.8, 110, 146.8, 155.6))[i]])); return into(mix((0, -9, x), (rise, 0, hit_), (rise - .02, -8, metal_), (rise, -6, st)), 'hall', -9, 0, tail=1.5)
+@fam('hush', 2, -30)
+def _(i): d = 1.6; return unit(svf(pink(d), curve(d, (0, 5000), (1, 90)), .8)) * curve(d, (0, .0), (.02, 1), (1, 0))
+@fam('goldrise', 1, -20)
+def _(i): return into(mix((0, -4, unit(groan(1.5, 40, 80, ring(plate_modes(.4, .4, .006, 'steel', 2500, 20), .3, 'cast')))), (0, -7, c('motors_Servo_Motor_Desk_Raise', 3, 1.5, hpf=60)), *[(1.45 + k * .12, -1 - k, unit(strike(ring(f * np.array([1, 2.76, 5.4, 8.9]), 2.4, (1.4, .001), amps=[1, .3, .15, .06], jit=.0003), .5))) for k, f in enumerate((523, 659, 784, 1046.5))]), 'soft', -10, 0)
+@fam('shrink', 1, -20)
+def _(i): d = 2.0; g = unit(stretch(c(CO % 'Gong_or_bell_vibrant', .3, 3., hpf=80), 1.5, .08)); n = n_(d); r = np.cumsum(np.interp(T(d), [0, d], [3.2, .22])); x = np.interp(np.minimum(r, len(g) - 2), np.arange(len(g)), g) * curve(d, (0, 0), (.03, 1), (.8, .8), (1, 0)); return into(mix((0, 0, unit(x)), (0, -8, unit(svf(pink(d), curve(d, (0, 6000), (1, 120)), 3, 'band')) * curve(d, (0, 0), (.1, 1), (1, 0))), (1.7, -4, body(50, .15, .6))), 'soft', -9, 0)
+@fam('tune', 1, -24)
+def _(i): L = [392, 659.25, 523.25, 783.99, 783.99, 523.25, 392, 659.25]; return mix(*[(k * .5, 0, foley.FAM['tone%d' % q]['f'](0)) for k, q in enumerate((0, 2, 1, 3, 3, 1, 0, 2))])
+@fam('end_warm', 1, -20)
+def _(i): y = mix(*[(k * .17, -k, unit(strike(ring(f * np.array([1, 2.001, 3.004, 4.01, 5.02]), 4., (.9, .0011), amps=[1, .5, .22, .1, .05], jit=.0002), 2.2, .05)) * .6 + .4 * bow(f, 4., .1)) for k, f in enumerate((130.8, 196, 261.6, 329.6, 392))]); return into(lp(y, 4200, 1), 'soft', -9, 0)
+@fam('end_dark', 1, -18)
+def _(i): g = unit(speed(c(CO % 'Gong_or_bell_vibrant', .27, 3.2, hpf=30), .5)); return into(mix((0, 0, g), (0, -5, unit(mix(*[(0, 0, bow(f, 4.6, .5)) for f in (55, 58.3, 82.4, 103.8)]))), (0, -5, body(36, .5, 2.))), 'hall', -9, 0, tail=1.6)
+@fam('end_flat', 1, -21)
+def _(i): return into(mix((0, 0, unit(bow(98, 3.6, .3))), (.4, -5, unit(bow(146.8, 3.1, .3))), (.0, -9, unit(stretch(c(CO % 'Wine_glass', .5, .8), 4, .12))[:n_(3.6)] * .8)), 'soft', -9, 0)
+@fam('end_odd', 1, -21)
+def _(i): t = unit(c(CO % 'Musical_box_la_boheme', 1.0, 3.6, hpf=200)); return into(mix((0, 0, wow(t, .012, .8, .002)), (.9, -9, unit(bow(110, 2.6, .6))), (.1, -13, unit(stretch(c(CO % 'Binging_glass', 1.35, .4), 6, .1))[:n_(3.2)])), 'soft', -9, 0)
+# ---- far things, for the building round the room
+def far(x, room='shaft', lo=900, g=-3): return into(lp(lp(x, lo, 1), lo * 2.2, 1), room, g, -9, tail=3.2)
+@fam('far_pipe', 7, -33)
+def _(i): f, a, sp = (('metal_Back_Porch_Railing_Hit_01', 0, .7), ('metal_Hit_Ring', 0, .6), ('metal_Pipe_Drop', 3.55, .5), ('metal_Back_Porch_Railing_Hit_02', 0, .6), ('metal_Metal_Clang_Dull_Quiet', .04, .5), ('metal_Pipe_Drop', 11.27, .45), ('metal_Sign_Hit', 0, .7))[i]; return far(c(f, a, 1.2, sp=sp), 'duct' if i % 2 else 'shaft', 1100)
+@fam('far_metal', 7, -32)
+def _(i): f, a, d, sp = (('metal_Giant_Tub', 0, 3., .5), ('metal_Movements_Squeaks_Squeals', 6.3, 1.1, .3), ('metal_Metal_Screech_Loud_Annoying', 8.05, 2., .25), ('doors_Garage_In_Distance_Int_POV', 2, 5., .8), ('metal_Giant_Tub', 4.5, 3.5, .42), ('metal_Metal_Screech_Loud_Annoying', 17., 2.4, .24), ('metal_Movements_Squeaks_Squeals', 12.1, 1.4, .28))[i]; return far(fade(c(f, a, d, sp=sp), .1, .5), 'shaft', 600)
+@fam('far_door', 5, -31)
+def _(i): return far(mix((0, -4, c('doors_Doorknob_Rattling', .05 + i, .3, sp=.7)), (.35, 0, c('doors_Close_Reverberant', .07, 1.3, sp=(.8, .7, .75, .65, .9)[i]))), 'hall' if i % 2 else 'shaft', 700)
+@fam('far_lift', 3, -33)
+def _(i): d = 9.; return fade(far(mix((0, 0, unit(c(CO % 'Elevator_ride', 3 + i * 6, d, hpf=28))), (d - 1., -3, unit(c('metal_Bang', 0, .6, sp=.5)))), 'shaft', 420), 1.5, 2.)
+@fam('far_voice', 4, -40)
+def _(i): return far(fade(cc('voices_Whispering' if i % 2 else 'ambiences_Restaurant_Or_Bar_Walla', 3 + i * 5, 2.8, 200, 10, sp=.8), .5, .9), 'duct', 700, 0)
+@fam('far_steps', 4, -36)
+def _(i): return far(mix(*[(k * (.62 + .02 * i) + u(0, .04), u(-2, 0), stepcut(k + i, .8 * jig(k))) for k in range(6 + i)]), 'hall', 800, -1)
+@fam('pipe_water', 4, -36)
+def _(i): d = 5.; return fade(far(cc('water_Water_Flowing_Motor_Running' if i % 2 else 'water_Drain_Gurgle', 1 + i, d, 90, 8, fo=1.), 'duct', 900, -4), .8, 1.5)
+@fam('wall_scratch', 5, -37)
+def _(i): d = 1.6; n = 3 + i % 3; e = np.zeros(n_(d)); [e.__setitem__(slice(int(k * d / n * SR), int(k * d / n * SR) + 9000), np.sin(np.pi * np.linspace(0, 1, 9000)) ** .6 * u(.5, 1)) for k in range(n)]; return lp(mix((0, 0, unit(rub(d, 900, 5200, 1500, env=e))), (0, -6, unit(fit(cc('foley_Filing_Fingernails', 1 + i * 1.7, 1.5, 500), d) * (e + .1)))), 2300, 1)
+@fam('ceiling', 5, -35)
+def _(i): d = 1.8; return lp(mix((0, 0, unit(c('foley_Floor_Slide', .05, .95, hpf=60, sp=(.5, .6, .45, .55, .65)[i]))), (u(.5, 1.2), -2, body(74, .05, .3)), (u(.2, .5), -6, body(90, .04, .3)), (.2, -9, unit(scatter(1.2, 8, lambda: tickn(1, 900, 4000), 1)))), 1300, 1)
+@fam('fig_step', 5, -25)
+def _(i): return mix((0, 0, stepcut(i, .7)), (0, -2, body(60, .06, .3)), (.12, -14, unit(cc('objects_Jeans', 3 + i * 4, .4, 200))))

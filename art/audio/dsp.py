@@ -204,7 +204,7 @@ _rec = {}; USED = {}
 _src = {}
 def sources():
     if not _src:
-        for f in ('sources.json', 'voices.json', 'packs.json', 'more.json'):
+        for f in ('sources.json', 'voices.json', 'packs.json', 'oga.json', 'more.json'):
             if os.path.exists(SRC + f): _src.update(json.load(open(SRC + f, encoding='utf8')))
     return _src
 def rec(name, a=0., b=None, mono=True):
@@ -218,7 +218,7 @@ def rec(name, a=0., b=None, mono=True):
         if p is None or not os.path.exists(p): raise FileNotFoundError('no recording: ' + name)
         try: x, sr = sf.read(p, always_2d=True)
         except Exception:
-            import librosa; x, sr = librosa.load(p, sr=None, mono=False); x = np.atleast_2d(x).T
+            import subprocess, imageio_ffmpeg; sr = SR; x = np.frombuffer(subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', '-i', p, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, stdin=subprocess.DEVNULL).stdout, np.float32).reshape(-1, 2).astype(float)
         if sr != SR: g = np.gcd(sr, SR); x = resample_poly(x, SR // g, sr // g, axis=0)
         x = x - x.mean(0); _rec[key] = x
         if len(_rec) > 24: _rec.pop(next(iter(_rec)))

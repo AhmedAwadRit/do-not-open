@@ -1,4 +1,4 @@
-"""Pictures of sounds, because nobody here can hear.  bash art/audio/py.sh art/audio/look.py OUT.png [cols] name-or-wav ...
+"""Pictures of sounds, because nobody here can hear.  bash art/audio/py.sh art/audio/look.py OUT.png [cols] name-or-wav[@from-to] ...
 Waveform over a log spectrogram (50 Hz to 20 kHz), with every separate event numbered."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -15,7 +15,8 @@ if __name__ == '__main__':
     if a and a[0].isdigit(): cols = int(a.pop(0))
     rows = -(-len(a) // cols); fig, ax = plt.subplots(rows, cols, figsize=(cols * 4.6, rows * 1.75), squeeze=False)
     for i, n in enumerate(a):
-        try: x = (sf.read(n)[0] if os.path.exists(n) and sf.info(n).samplerate == SR else rec(n, mono=False)); panel(ax[i // cols][i % cols], x, os.path.basename(n))
+        n, _, w = n.partition('@'); w = [float(q) for q in w.split('-')] if w else [0, None]
+        try: x = (sf.read(n)[0] if os.path.exists(n) and sf.info(n).samplerate == SR else rec(n, *w, mono=False)); panel(ax[i // cols][i % cols], x, os.path.basename(n) + (f' @{w[0]:g}' if w[0] else ''))
         except Exception as e: ax[i // cols][i % cols].set_title(f'{n}: {e}'[:80], fontsize=6)
     for j in range(len(a), rows * cols): ax[j // cols][j % cols].axis('off')
     plt.tight_layout(pad=.4); plt.savefig(sys.argv[1], dpi=130); print(sys.argv[1])

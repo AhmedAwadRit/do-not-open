@@ -259,3 +259,4 @@ MUSICAL|Steel Tongue Drum, Notes, Soft
 MUSICAL|Tuning Fork, Muted
 MUSICAL|Bagpipe, Single Blown Note, Looped
 WEATHER|Rain, On Roof
+GEOTHERMAL|Lava Bubbles, Designed

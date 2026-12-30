@@ -3,7 +3,7 @@ Writes art/source/audio/index/<file>.txt once per recording, so it never repeats
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dsp import *
-sys.stdout.reconfigure(encoding='utf8'); os.makedirs(SRC + 'index', exist_ok=True)
+os.makedirs(SRC + 'index', exist_ok=True)
 for d in sys.argv[1:]:
     for p, _, fs in sorted(os.walk(SRC + d)):
         for f in sorted(fs):
