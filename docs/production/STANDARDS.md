@@ -38,7 +38,7 @@ Only edit files you own. If you need a change elsewhere, make the smallest possi
 
 | Area | Files |
 |---|---|
-| Lead (materials, light, torch, camera monitor, presets, integration) | `art/kit.py`, `art/scans.py`, `art/beam.py`, `game/main.gd`, `game/view/room.gd`, `mats.gd`, `torch.gd`, `save.gd`, `chamber.gd`, `stage.gd`, shaders `surface`, `post`, `screen` |
+| Lead (materials, light, torch, camera monitor, presets, integration) | `art/kit.py`, `art/scans.py`, `art/beam.py`, `game/main.gd`, `game/view/room.gd`, `mats.gd`, `torch.gd`, `save.gd`, `stage.gd`, shaders `surface`, `post`, `screen` |
 | Sound | `art/audio/`, `art/sounds.py`, `game/assets/sfx/`, `game/view/audio.gd` |
 | People | `art/people*.py`, `game/view/person.gd`, models `guard`, `figure`, `body`, `people/` |
 | Flesh (eye, mouth, hands) | `art/flesh*.py`, `game/view/player.gd` (hands part), `eye.gd`, `mouth.gd`, `hands.gd`, shaders `eye`, `flesh`, models `hand`, `mouth`, `eye` |
@@ -47,12 +47,14 @@ Only edit files you own. If you need a change elsewhere, make the smallest possi
 | Vending machine, products, held things | `art/vending.py`, `art/packs.py`, `art/items.py`, `game/view/vending.gd`, models `vending`, `items`, `tools`, `fish`, `cat`, `plantleaf` |
 | Door, walls, furniture | `art/room.py`, `art/props.py`, models `shell`, `papers`, `door`, `south`, `bulb`, `north`, `cabinet`, `east`, `west`, `bits` |
 | Console and monitor | `art/console.py`, `game/view/desk.gd`, models `console`, `monitor` |
-| Places behind the door | `art/sets.py`, `game/view/sets/` |
+| Places behind the door | `art/sets.py`, `game/view/chamber.gd`, `game/view/sets/` |
 
 ### Surfaces, since 2026-12-30
 Parts are painted with a *role* (`ROLES` in `art/kit.py`: colour, wear, grime). The baker makes a 2048 sheet per asset from CC0 scans; the game lays real-size detail over it (`DETAIL` in `kit.py`, `surface.gdshader`), so close-ups stay sharp. Missing a surface? Add a role and its detail line; keep existing ones. Colour stays in the palette of `ART_DIRECTION.md`.
 `S_name` as a material uses a sheet you draw yourself: `art/build/tex/S_name_col.png` (+ `_orm`, `_nrm`), copied to `game/assets/tex/`; faces keep your UVs. For packaging, posters, dials.
 `BAKE_SCALE=1` bakes at half size for quick looks. `NOBAKE=1` re-exports with the old sheets (only when shapes did not change). Paths longer than 260 letters fail in Blender: keep names short.
+`pr_*` sheets: denser print, chosen by `decal()` on its own when `art/build/tex/prints.json` has the name. After every export: `python art/check_prints.py`.
+Rule tests have their own queue in `tools/gd.sh` and no longer wait for pictures.
 After big changes to the shapes or colours of the room: `bash tools/gd.sh --windowed res://tests/voxels.tscn` renews the bounced light.
 
 ## Settings keys (`main.sett`, defaults in `save.gd`)

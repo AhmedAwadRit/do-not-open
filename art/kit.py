@@ -214,11 +214,11 @@ def plain(name, color, rough=.5, metal=0, emit=None, alpha=1, strength=1):
     if alpha < 1: pb.inputs['Alpha'].default_value = alpha; m.surface_render_method = 'BLENDED'
     m.diffuse_color = (*lin(color), alpha)
     return m
-def printed():
-    m = bpy.data.materials.get('print')
+def printed(page='print'):
+    m = bpy.data.materials.get(page)
     if m: return m
-    m = bpy.data.materials.new('print'); nt = m.node_tree; pb = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
-    im = _n(nt, 'ShaderNodeTexImage', interpolation='Linear'); im.image = bpy.data.images.load(os.path.join(TEX, 'print.png'), check_existing=True); im.image.alpha_mode = 'CHANNEL_PACKED'
+    m = bpy.data.materials.new(page); nt = m.node_tree; pb = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    im = _n(nt, 'ShaderNodeTexImage', interpolation='Linear'); im.image = bpy.data.images.load(os.path.join(TEX, page + '.png'), check_existing=True); im.image.alpha_mode = 'CHANNEL_PACKED'
     nt.links.new(im.outputs[0], pb.inputs['Base Color']); pb.inputs['Roughness'].default_value = .8
     r = _n(nt, 'ShaderNodeMath', operation='GREATER_THAN'); nt.links.new(im.outputs[1], r.inputs[0]); r.inputs[1].default_value = .5; nt.links.new(r.outputs[0], pb.inputs['Alpha'])
     return m
@@ -234,7 +234,7 @@ def sheet(name):
 def mat(name):
     if name in ROLES: return role(name)
     if name in GLOW: return plain(name, '#111111', .4, 0, GLOW[name], 1, 2)
-    if name == 'print': return printed()
+    if name == 'print' or name.startswith('pr_'): return printed(name)
     if name == 'glass': return plain('glass', '#9fb6b0', .05, 0, None, .16)
     if name == 'water': return plain('water', '#3f7f78', .05, 0, None, .35)
     if name == 'screen': return plain('screen', '#08110b', .2, 0, '#2c6b41', 1, 1)
@@ -246,7 +246,9 @@ def mat(name):
 PRINT = None
 def print_rect(name):
     global PRINT
-    if PRINT is None: PRINT = json.load(open(os.path.join(TEX, 'print.json')))
+    if PRINT is None:   # the denser themed sheets win where they hold the name
+        PRINT = json.load(open(os.path.join(TEX, 'print.json'))); more = os.path.join(TEX, 'prints.json')
+        if os.path.exists(more): PRINT.update({k: v for k, v in json.load(open(more)).items() if os.path.exists(os.path.join(TEX, v['page'] + '.png'))})
     return PRINT[name]
 
 # ---------------------------------------------------------------- geometry
@@ -365,7 +367,7 @@ class Part:
         return s
     def decal(s, name, w, h=None, loc=(0, 0, 0), rot=(0, 0, 0), m='print', curl=0, seg=1):
         """A printed sheet, lying in local xz facing -y (like a poster on the north wall). h defaults to the picture's shape."""
-        r = print_rect(name); h = h or w * r['h'] / r['w']; b = bmesh.new(); uv = b.loops.layers.uv.new('UVMap'); n = max(seg, 1); V = []
+        r = print_rect(name); m = r.get('page', 'print') if m == 'print' else m; h = h or w * r['h'] / r['w']; b = bmesh.new(); uv = b.loops.layers.uv.new('UVMap'); n = max(seg, 1); V = []
         c = [rnd.uniform(0, curl) for _ in range(4)]
         for j in range(n + 1):
             row = []

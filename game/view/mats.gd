@@ -51,6 +51,11 @@ static func _make(n: String) -> Material:
 		if tex(n + "_orm"): m.roughness = 1.0; m.roughness_texture = tex(n + "_orm"); m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN; m.metallic = 1.0; m.metallic_texture = tex(n + "_orm"); m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 		if tex(n + "_nrm"): m.normal_enabled = true; m.normal_texture = tex(n + "_nrm")
 		return m
+	if n.begins_with("pr_"): # the denser printed sheets: like "print", with a little height in the paper
+		var m: StandardMaterial3D = get_mat("print").duplicate(); m.albedo_texture = tex(n)
+		if tex(n + "_nrm"): m.normal_enabled = true; m.normal_texture = tex(n + "_nrm")
+		if n == "pr_ink": m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS; m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_OFF
+		return m
 	match n:
 		"print":
 			var m := StandardMaterial3D.new()
