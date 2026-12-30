@@ -54,7 +54,7 @@ func update(dt: float, t: float) -> void:
 	if flick > 0.0:
 		f = 0.12 if fmod(t * 13.7, 1.0) < 0.45 + 0.3 * sin(t * 31.0) else 0.9
 	var e := pow(heat, 2.4) * f * (1.0 + 0.012 * sin(t * 47.0) + 0.02 * sin(t * 3.1)) * battery
-	hot.light_energy = 15.0 * plain * e * near * lerpf(1.0, 0.22, lean) # your eyes close down when the light comes straight back at you
+	hot.light_energy = 11.0 * plain * e * near * lerpf(1.0, 0.22, lean) # your eyes close down when the light comes straight back at you
 	hot.light_specular = lerpf(0.22, 0.06, lean)
 	hot.visible = e > 0.004
 	hot.light_color = Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.52, 0.2), clampf(1.0 - heat, 0, 1) * 0.8)
@@ -71,7 +71,7 @@ func _bounce(dt: float, e: float) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	var want := 0.0; var nw := 1.0
 	if hit:
-		var d: float = from.distance_to(hit.position); nw = clampf(pow(d / 1.7, 1.5), 0.10, 1.0)
+		var d: float = from.distance_to(hit.position); nw = clampf(pow(d / 2.1, 1.45), 0.05, 1.0)
 		bounce_to = hit.position + hit.normal * 0.35
 		want = 0.62 / (1.0 + d * d * 0.18)
 		bounce.light_color = hit.collider.get_meta("tint", Color(0.72, 0.78, 0.92))

@@ -46,6 +46,11 @@ static func tinted(m: Material, c: Color) -> Material:
 static func _make(n: String) -> Material:
 	if n.begins_with("B_"):
 		return baked(n.substr(2))
+	if n.begins_with("S_"): # a drawn sheet: S_pack_col, with _orm and _nrm if there are any
+		var m := StandardMaterial3D.new(); m.albedo_texture = tex(n + "_col"); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = 0.5; m.roughness = 0.5; m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		if tex(n + "_orm"): m.roughness = 1.0; m.roughness_texture = tex(n + "_orm"); m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN; m.metallic = 1.0; m.metallic_texture = tex(n + "_orm"); m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+		if tex(n + "_nrm"): m.normal_enabled = true; m.normal_texture = tex(n + "_nrm")
+		return m
 	match n:
 		"print":
 			var m := StandardMaterial3D.new()

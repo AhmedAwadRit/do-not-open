@@ -82,7 +82,7 @@ DETAIL = dict(console=(PAINT, .55, 2.6), console2=(PAINT, .6, 2.6), navy=(PAINT,
     rubber=(LEATHER, .6, 8), black=(PLASTIC, .8, 5), cream=(PLASTIC, .9, 4), grey=(PLASTIC, .9, 4), white=(SCUFFED, .35, 4), redgloss=(PLASTIC, .5, 6), green=(PLASTIC, .6, 6), blue=(PLASTIC, .6, 6), yellow=(PLASTIC, .6, 6), wood=(GRAIN, .75, 2), woodlt=(GRAIN, .65, 2), plaster=(WALL, .9, 1.3), pink=(WALL, .8, 1.3), concrete=(CONCRETE, 1, .8), lino=(SCUFFED, .7, 1.1), bone=(CONCRETE, .8, 4), terra=(CONCRETE, .8, 4),
     card=(CARD, .9, 5), paper=(PAPER, 1, 6), cork=(CORK, .75, 4), cloth=(WEAVE, .3, 10), orange=(WEAVE, .3, 10), uniform=(WEAVE, .3, 10), shirt=(WEAVE, .25, 12), trouser=(WEAVE, .3, 10), suit=(WEAVE, .3, 12), rot=(WEAVE, .4, 8), glove=(LEATHER, .8, 8), rug=(PILE, 1, 4), coir=(EARTH, .7, 6), fur=(EARTH, .3, 10), soil=(EARTH, .9, 4), skin=(LEATHER, .22, 10), pale=(LEATHER, .3, 9), flesh=(LEATHER, .3, 8))
 def scan(id, kind, res='1K', data=False):
-    p = os.path.join(HERE, 'source', 'ambientcg', id, '%s_%s-JPG_%s.jpg' % (id, res, kind))
+    p = os.path.join(HERE, 'source', 'ambientcg', id, '%s_%s.jpg' % (res, kind))
     if not os.path.exists(p): raise SystemExit('missing scan %s: run  python art/fetch_scans.py get %s %s' % (p, res, id))
     im = bpy.data.images.load(p, check_existing=True); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; return im
 GLOW = {'g_green': '#4dff8a', 'g_red': '#ff3322', 'g_amber': '#ffae3a', 'g_white': '#fff1d6', 'g_blue': '#5aa8ff'}
@@ -222,6 +222,15 @@ def printed():
     nt.links.new(im.outputs[0], pb.inputs['Base Color']); pb.inputs['Roughness'].default_value = .8
     r = _n(nt, 'ShaderNodeMath', operation='GREATER_THAN'); nt.links.new(im.outputs[1], r.inputs[0]); r.inputs[1].default_value = .5; nt.links.new(r.outputs[0], pb.inputs['Alpha'])
     return m
+def sheet(name):
+    """S_pack: a sheet drawn elsewhere, art/build/tex/S_pack_col.png with optional _orm and _nrm. Faces keep the UVs you give them. The same name works in the game (mats.gd)."""
+    m = bpy.data.materials.get(name)
+    if m: return m
+    m = bpy.data.materials.new(name); nt = m.node_tree; pb = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); f = lambda k: os.path.join(TEX, name + '_' + k + '.png')
+    c = _n(nt, 'ShaderNodeTexImage'); c.image = bpy.data.images.load(f('col'), check_existing=True); nt.links.new(c.outputs[0], pb.inputs['Base Color']); nt.links.new(c.outputs[1], pb.inputs['Alpha'])
+    if os.path.exists(f('orm')): r = _n(nt, 'ShaderNodeTexImage'); r.image = bpy.data.images.load(f('orm'), check_existing=True); r.image.colorspace_settings.name = 'Non-Color'; q = _n(nt, 'ShaderNodeSeparateColor'); nt.links.new(r.outputs[0], q.inputs[0]); nt.links.new(q.outputs[1], pb.inputs['Roughness']); nt.links.new(q.outputs[2], pb.inputs['Metallic'])
+    if os.path.exists(f('nrm')): r = _n(nt, 'ShaderNodeTexImage'); r.image = bpy.data.images.load(f('nrm'), check_existing=True); r.image.colorspace_settings.name = 'Non-Color'; q = _n(nt, 'ShaderNodeNormalMap'); nt.links.new(r.outputs[0], q.inputs[1]); nt.links.new(q.outputs[0], pb.inputs['Normal'])
+    return m
 def mat(name):
     if name in ROLES: return role(name)
     if name in GLOW: return plain(name, '#111111', .4, 0, GLOW[name], 1, 2)
@@ -230,6 +239,7 @@ def mat(name):
     if name == 'water': return plain('water', '#3f7f78', .05, 0, None, .35)
     if name == 'screen': return plain('screen', '#08110b', .2, 0, '#2c6b41', 1, 1)
     if name == 'screen2': return plain('screen2', '#110b04', .2, 0, '#5b3a10', 1, 1)
+    if name.startswith('S_'): return sheet(name)
     if name.startswith('m_'): return plain(name, '#222222', .5)
     raise KeyError(name)
 

@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, 'sou
 # layer: scan, colour strength, roughness strength, tilt strength, keep only details finer than this share of the tile
 LAYERS = [('Plastic017B', 1.0, 1.0, 1.0, .12), ('Metal009', .8, 1.0, 1.0, .2), ('Metal038', 1.0, 1.0, 1.0, .15), ('Rust004', 1.0, 1.0, 1.0, .2), ('Plastic018A', 1.0, 1.0, 1.0, .1), ('PaintedPlaster017', 1.0, 1.0, 1.0, .15), ('Concrete034', 1.0, 1.0, 1.0, .12), ('Plastic018B', 1.0, 1.0, 1.0, .12),
           ('Wood058', 1.0, 1.0, 1.0, .2), ('Cardboard002', 1.0, 1.0, 1.0, .15), ('Paper001', 1.0, 1.0, 1.0, .15), ('Cork003', 1.0, 1.0, 1.0, .2), ('Fabric030', 1.0, 1.0, 1.0, .15), ('Carpet016', 1.0, 1.0, 1.0, .2), ('Leather026', 1.0, 1.0, 1.0, .15), ('Ground048', 1.0, 1.0, 1.0, .2)]
-def rd(i, k, mode): p = os.path.join(SRC, i, '%s_1K-JPG_%s.jpg' % (i, k)); return np.asarray(Image.open(p).convert(mode).resize((N, N), Image.LANCZOS), np.float32) / 255
+def rd(i, k, mode): p = os.path.join(SRC, i, '1K_%s.jpg' % k); return np.asarray(Image.open(p).convert(mode).resize((N, N), Image.LANCZOS), np.float32) / 255
 FX = np.fft.rfftfreq(N)[None]; FY = np.fft.fftfreq(N)[:, None]
 def low(x, s):   # a wide wrapped blur, done in frequency space because the window is bigger than most pictures
     if x.ndim == 3: return np.stack([low(x[..., c], s) for c in range(x.shape[2])], -1)

@@ -19,5 +19,5 @@ else:
         z = zipfile.ZipFile(io.BytesIO(get('https://ambientcg.com/get?file=%s_%s-JPG.zip' % (i, res)))); os.makedirs(out)
         for n in z.namelist():
             b = os.path.basename(n)
-            if b.lower().endswith('.jpg') and any(k in b for k in ('_Color', '_NormalGL', '_Roughness', '_Displacement', '_Metalness')): open(out + '/' + b, 'wb').write(z.read(n))
+            if b.lower().endswith('.jpg') and any(k in b for k in ('_Color', '_NormalGL', '_Roughness', '_Displacement', '_Metalness')): open(out + '/' + res + '_' + b.split('_')[-1], 'wb').write(z.read(n))   # short names: Windows stops at 260 letters
         print(i, sorted(os.listdir(out)))
