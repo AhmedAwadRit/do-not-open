@@ -438,7 +438,7 @@ func wheel(d: int) -> void:
 	if mode in [MENU, PAUSE, CARD] and paper.shown and paper.draw_page.get_method() == "reports": forms.drawer += d; forms.picked = ""; paper.turn(); snd.one("tick"); return
 	if mode != PLAY or intro > 0.0: return
 	g.poke(); var s := g.state
-	if s.reading != null: forms.turn(d, GameRules._Texts.DOCS[s.reading].pages.size()); return
+	if s.reading != null: forms.turn(d, g.doc(s.reading).pages.size()); return
 	if s.menu != null: return
 	var on: String = you.focus_id if you.focus_id else ""
 	if on == "radio": g.act("radio", s.radio.f - d * 0.1); return
@@ -518,7 +518,7 @@ func _key(e: InputEventKey) -> void:
 		elif c == KEY_ESCAPE: pause()
 		return
 	if s.reading != null:
-		var n: int = GameRules._Texts.DOCS[s.reading].pages.size()
+		var n: int = g.doc(s.reading).pages.size()
 		if c in [KEY_ESCAPE, KEY_Q]: g.close_read()
 		elif c in [KEY_D, KEY_RIGHT, KEY_SPACE, KEY_E]:
 			if forms.page < n - 1: forms.turn(1, n)
