@@ -15,8 +15,8 @@ const CAST := {
 	"auditor": {"head": "f", "wear": "suit", "suit": "#4b4f55", "legs": "#43474d", "size": 1.0},
 	"inspector": {"head": "c", "wear": "suit", "suit": "#1f2836", "legs": "#1c2430", "size": 1.05},
 	"relief": {"head": "g", "wear": "uniform", "shirt": "#a9bfd6", "legs": "#1d222d", "size": 0.98},
-	"guard_1961": {"head": "c", "wear": "tunic", "suit": "#26302f", "legs": "#222b2a", "size": 1.04},
-	"guard_1974": {"head": "f", "wear": "uniform", "shirt": "#c9bd9a", "legs": "#3a3226", "size": 1.03},
+	"guard_1961": {"head": "c", "wear": "tunic", "suit": "#26302f", "legs": "#222b2a", "size": 1.04, "cap": true},
+	"guard_1974": {"head": "f", "wear": "uniform", "shirt": "#c9bd9a", "legs": "#3a3226", "size": 1.03, "cap": true},
 	"cleaner": {"head": "d", "wear": "coat", "shirt": "#7d95a8", "legs": "#35383d", "size": 0.95},
 	"guest_1": {"head": "g", "wear": "suit", "suit": "#3b1f2a", "legs": "#1a1718", "size": 0.98},
 	"guest_2": {"head": "c", "wear": "suit", "suit": "#15161a", "legs": "#15161a", "size": 1.05},
@@ -67,10 +67,10 @@ var rng := RandomNumberGenerator.new()
 func build(k: Variant, d := 2) -> Person:
 	var c: Dictionary = CAST[k] if k is String else k; kind = k if k is String else "own"; detail = d; rng.randomize()
 	model = (load(DIR + "head_%s.glb" % c.head) as PackedScene).instantiate(); add_child(model); sk = model.find_children("*", "Skeleton3D", true, false)[0]
-	var w: Node = (load(DIR + "wear_%s.glb" % c.wear) as PackedScene).instantiate()
-	for mi: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false):
-		mi.owner = null; mi.get_parent().remove_child(mi); sk.add_child(mi); mi.skeleton = NodePath("..")
-	w.free()
+	for f: String in [c.wear] + (["cap_" + c.head] if c.get("cap", false) else []):
+		var w: Node = (load(DIR + "wear_%s.glb" % f) as PackedScene).instantiate()
+		for mi: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false): mi.owner = null; mi.get_parent().remove_child(mi); sk.add_child(mi); mi.skeleton = NodePath("..")
+		w.free()
 	model.scale = Vector3.ONE * float(c.get("size", 1.0))
 	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
 		meshes.append(mi); mi.extra_cull_margin = 0.3
@@ -114,7 +114,7 @@ static func mat(n: String, c: Dictionary, d: int) -> Material:
 		_:
 			var s := ShaderMaterial.new(); s.shader = load(DIR + "cloth.gdshader"); var sheet: String = {"p_shirt": "top", "p_trouser": "legs", "p_black": "legs", "p_suit": "suit", "p_linen": "suit", "p_coat": "coat"}.get(n, "legs")
 			for q in ["col", "nrm", "orm"]: s.set_shader_parameter(q + "_tex", tex("%s_%s.jpg" % [sheet, q]))
-			s.set_shader_parameter("tint", Color({"p_shirt": c.get("shirt", "#dcdcd8"), "p_trouser": c.get("legs", "#1d222d"), "p_suit": c.get("suit", "#222222"), "p_coat": c.get("shirt", "#7d95a8")}.get(n, "#ffffff"))); s.set_shader_parameter("wet", wet)
+			s.set_shader_parameter("tint", Color({"p_shirt": c.get("shirt", "#dcdcd8"), "p_trouser": c.get("legs", "#1d222d"), "p_suit": c.get("suit", "#222222"), "p_coat": c.get("shirt", "#7d95a8"), "p_apron": c.get("apron", "#3f6b78")}.get(n, "#ffffff"))); s.set_shader_parameter("wet", wet)
 			if n == "p_black": s.set_shader_parameter("weave", 0.0)
 			m = s
 	mats[key] = m; return m
@@ -254,7 +254,7 @@ class Bones extends SkeletonModifier3D:
 		forget()
 	func forget() -> void:
 		for h: String in ["l", "r"]: foot[h] = {"on": false, "p": Vector3.ZERO, "b": Basis(), "was": Vector3.INF, "off": Vector3.ZERO, "bo": 0.0, "step": -1.0, "from": Vector3.ZERO, "fb": Basis()}
-	func grip(h: String) -> Transform3D: var z: Vector3 = -palm[h][1]; var y: Vector3 = (palm[h][0] as Vector3).cross(palm[h][1]) * (-1.0 if h == "l" else 1.0); return Transform3D(Basis(y.cross(z), y, z).orthonormalized(), Vector3.ZERO)
+	func grip(h: String) -> Transform3D: var z: Vector3 = -palm[h][1]; var y: Vector3 = (palm[h][0] as Vector3).cross(palm[h][1] as Vector3) * (-1.0 if h == "l" else 1.0); return Transform3D(Basis(y.cross(z), y, z).orthonormalized(), Vector3.ZERO)
 	func world_turn(i: int, r: Basis) -> void:
 		var p := s.get_bone_parent(i); var pb := s.get_bone_global_pose(p).basis if p >= 0 else Basis(); s.set_bone_pose_rotation(i, (pb.inverse() * r).orthonormalized().get_rotation_quaternion())
 	func add_turn(i: int, r: Basis) -> void: world_turn(i, r * s.get_bone_global_pose(i).basis)
@@ -280,21 +280,21 @@ class Bones extends SkeletonModifier3D:
 	func _legs(d: float) -> void:
 		var g := s.global_transform; var gi := g.affine_inverse(); var k := g.basis.get_scale().y; var want := {}; var need := 0.0; var still := speed < 0.12
 		for h: String in ["l", "r"]:
-			var f: Dictionary = foot[h]; var l: Limb = leg[h]; var at := s.get_bone_global_pose(l.c); var w := g * at.origin; var b := (g.basis * at.basis).orthonormalized(); var o: Dictionary = foot["r" if h == "l" else "l"]; var v := (w - f.was) / maxf(d, 0.001) if f.was != Vector3.INF else Vector3.ZERO; f.was = w; v.y = 0.0; var high: float = at.origin.y - rest[l.c].y
-			if f.p.distance_to(w) > 0.7 * k: f.on = false; f.off = Vector3.ZERO; f.bo = 0.0; f.step = -1.0
+			var f: Dictionary = foot[h]; var l: Limb = leg[h]; var at := s.get_bone_global_pose(l.c); var w := g * at.origin; var b := (g.basis * at.basis).orthonormalized(); var o: Dictionary = foot["r" if h == "l" else "l"]; var was: Vector3 = f.was; var v: Vector3 = (w - was) / maxf(d, 0.001) if was.is_finite() else Vector3.ZERO; f.was = w; v.y = 0.0; var high: float = at.origin.y - rest[l.c].y
+			if (f.p as Vector3).distance_to(w) > 0.7 * k: f.on = false; f.off = Vector3.ZERO; f.bo = 0.0; f.step = -1.0
 			if f.step >= 0.0:
-				f.step += d / 0.30; var t := smoothstep(0.0, 1.0, minf(f.step, 1.0)); f.p = f.from.lerp(w, t); f.b = Basis(Quaternion(f.fb).slerp(Quaternion(b), t)); var up := sin(PI * minf(f.step, 1.0)) * 0.05 * k
+				f.step += d / 0.30; var t := smoothstep(0.0, 1.0, minf(f.step, 1.0)); f.p = (f.from as Vector3).lerp(w, t); f.b = Basis(Quaternion(f.fb).slerp(Quaternion(b), t)); var up := sin(PI * minf(f.step, 1.0)) * 0.05 * k
 				if f.step >= 1.0: f.step = -1.0; f.on = true; f.p = w; f.b = b
-				want[h] = [gi * (f.p + Vector3.UP * up), g.basis.inverse() * f.b]; continue
-			var down := high < 0.075 if not still else high < 0.03; var slow := v.length() < (0.42 if not still else 9.0) * maxf(k, 0.6)
+				want[h] = [gi * ((f.p as Vector3) + Vector3.UP * up), g.basis.inverse() * (f.b as Basis)]; continue
+			var down: bool = high < (0.03 if still else 0.075); var slow: bool = v.length() < (0.42 if not still else 9.0) * maxf(k, 0.6)
 			if f.on:
-				var e: Vector3 = w - f.p; e.y = 0.0; var a := absf(wrapf((b.get_euler().y - f.b.get_euler().y), -PI, PI))
+				var e: Vector3 = w - f.p; e.y = 0.0; var a := absf(wrapf(b.get_euler().y - (f.b as Basis).get_euler().y, -PI, PI))
 				if still and high < 0.05:
-					if (e.length() > 0.085 * k or a > 0.50) and o.step < 0.0: f.step = 0.0; f.from = f.p; f.fb = f.b
+					if (e.length() > 0.085 * k or a > 0.50) and float(o.step) < 0.0: f.step = 0.0; f.from = f.p; f.fb = f.b
 				elif not down or not slow or e.length() > 0.14 * k: f.on = false; f.off = Vector3(f.p.x - w.x, 0, f.p.z - w.z); f.bo = 1.0; f.fb = f.b
-			elif down and slow and f.off.length() < 0.03: f.on = true; f.p = w + f.off; f.b = b
-			if f.on: f.p.y = w.y; var q := b if not still else f.b; want[h] = [gi * f.p, g.basis.inverse() * (q if still else b)]
-			else: f.off = f.off.lerp(Vector3.ZERO, 1.0 - exp(-d * 11.0)); want[h] = [gi * (w + f.off), g.basis.inverse() * b]; f.p = w + f.off
+			elif down and slow and (f.off as Vector3).length() < 0.03: f.on = true; f.p = w + f.off; f.b = b
+			if f.on: f.p.y = w.y; var q: Basis = f.b if still else b; want[h] = [gi * (f.p as Vector3), g.basis.inverse() * q]
+			else: f.off = (f.off as Vector3).lerp(Vector3.ZERO, 1.0 - exp(-d * 11.0)); var fp: Vector3 = w + (f.off as Vector3); want[h] = [gi * fp, g.basis.inverse() * b]; f.p = fp
 		for h: String in want: var l: Limb = leg[h]; var o := s.get_bone_global_pose(l.a).origin; var q: Vector3 = want[h][0] - o; var r := (l.la + l.lb) * 0.997; need = maxf(need, -q.y - sqrt(maxf(r * r - q.x * q.x - q.z * q.z, 0.0)))
 		drop = soft(drop, clampf(need, 0.0, 0.09), d * 14.0) if need < drop else clampf(need, 0.0, 0.09)
 		if drop > 0.0005: s.set_bone_pose_position(ix.hips, s.get_bone_pose_position(ix.hips) - Vector3(0, drop, 0))
@@ -303,16 +303,16 @@ class Bones extends SkeletonModifier3D:
 		var gi := s.global_transform.affine_inverse(); var goal := {}
 		for h: String in ["l", "r"]:
 			var l: Limb = arm[h]; var w := s.get_bone_global_pose(l.c); var move := Vector3.ZERO
-			if reach.has(h) and who.doing: var r: Dictionary = reach[h]; var t := who.doing_t; var k := smoothstep(0.0, 1.0, (t - r["in"] * 0.25) / (r["in"] * 0.75)) * (1.0 - smoothstep(0.0, 0.32, t - r.out)); move = (gi * (r.goal as Vector3) - r.touch) * k
+			if reach.has(h) and who.doing: var r: Dictionary = reach[h]; var t := who.doing_t; var k := smoothstep(0.0, 1.0, (t - r["in"] * 0.25) / (r["in"] * 0.75)) * (1.0 - smoothstep(0.0, 0.32, t - r.out)); move = (gi * (r.goal as Vector3) - (r.touch as Vector3)) * k
 			pin_w[h] = move_toward(pin_w[h], 1.0 if pin.has(h) else 0.0, d * 4.0)
 			if pin.has(h): pin_p[h] = pin[h]
-			if pin_w[h] > 0.0: var c: Vector3 = w.origin + w.basis * (rest[ix["grip_" + h]] - rest[l.c]); move = move.lerp(gi * (pin_p[h] as Vector3) - c, smoothstep(0.0, 1.0, pin_w[h]))
+			if pin_w[h] > 0.0: var c: Vector3 = w.origin + w.basis * ((rest[ix["grip_" + h]] as Vector3) - (rest[l.c] as Vector3)); move = move.lerp(gi * (pin_p[h] as Vector3) - c, smoothstep(0.0, 1.0, pin_w[h]))
 			if move.length() > 0.001: goal[h] = [w.origin + move, w.basis, s.get_bone_global_pose(l.b).origin]
 		if goal.is_empty(): return
 		var far_ := 0.0; var way := Vector3.ZERO
 		for h: String in goal: var l: Limb = arm[h]; var q: Vector3 = goal[h][0] - s.get_bone_global_pose(l.a).origin; var x := q.length() - (l.la + l.lb) * 0.97; if x > far_: far_ = x; way = q
 		if far_ > 0.002: var ax := Vector3.UP.cross(Vector3(way.x, 0, way.z)).normalized(); var an := clampf(far_ * 1.5, 0.0, 0.5); for b in ["spine_01", "spine_02", "spine_03"]: add_turn(ix[b], Basis(ax, an / 3.0)); add_turn(ix.head, Basis(ax, -an * 0.6))
-		for h: String in goal: var l: Limb = arm[h]; var o := s.get_bone_global_pose(l.a).origin; var side := 1.0 if h == "l" else -1.0; solve(l, goal[h][0], (goal[h][2] - (o + goal[h][0]) * 0.5).normalized() + Vector3(side * 0.15, -0.35, -0.1), goal[h][1])
+		for h: String in goal: var l: Limb = arm[h]; var o := s.get_bone_global_pose(l.a).origin; var side := 1.0 if h == "l" else -1.0; solve(l, goal[h][0], ((goal[h][2] as Vector3) - (o + (goal[h][0] as Vector3)) * 0.5).normalized() + Vector3(side * 0.15, -0.35, -0.1), goal[h][1])
 	func _helpers() -> void:
 		for h: String in ["l", "r"]:
 			var a: Limb = arm[h]; var l: Limb = leg[h]; var ua := a.u0.transposed().x; var fa := a.f0.transposed().x; var ta := l.u0.transposed().x

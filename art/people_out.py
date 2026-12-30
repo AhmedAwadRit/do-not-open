@@ -9,7 +9,8 @@ def bones(k=None):
     if k and k != 't': J2, _ = pm.conform(pc.head(k)); J = J.copy(); J[OWN] = J2[OWN]
     return J, f
 def head(k):
-    d = pickle.load(open(os.path.join(pb.OUT, 'head_%s.pkl' % k), 'rb')); X = d['X']; J, f = bones(k); g = pm.Gltf(); g.skeleton(J); Fs, U, K = hd.surfaces(['hand_l', 'hand_r']); hands = pm.Part('p_skin', X, Fs, U, pm.weights()).pack(); n = 0
+    d = pickle.load(open(os.path.join(pb.OUT, 'head_%s.pkl' % k), 'rb')); X = d['X']; J, f = bones(k); g = pm.Gltf(); g.skeleton(J); Fs, U, K = hd.surfaces(['hand_l', 'hand_r']); hands = pm.Part('p_skin', X, Fs, U, pm.weights()).pack(); n = 0; q = os.path.join(pb.OUT, 'lite', 'hands.pkl')
+    if k != 't' and os.path.exists(q): hands = pickle.load(open(q, 'rb'))
     def go(name, L):
         nonlocal n
         for p in L:
@@ -22,7 +23,7 @@ def head(k):
     if d['hair']: go('Hair', d['hair'])
     s = g.save(os.path.join(OUT, 'head_%s.glb' % k)); print('head', k, n, 'triangles', round(s / 1e6, 2), 'MB', flush=True); return n
 def wear(o):
-    L = pickle.load(open(os.path.join(pb.OUT, 'wear_%s.pkl' % o), 'rb')); J, f = bones('t' if o.startswith('tall') else None); g = pm.Gltf(); g.skeleton(J); M = {}
+    q = os.path.join(pb.OUT, 'lite', 'wear_%s.pkl' % o); q = q if os.path.exists(q) else os.path.join(pb.OUT, 'wear_%s.pkl' % o); L = pickle.load(open(q, 'rb')); J, f = bones('t' if o.startswith('tall') else None); g = pm.Gltf(); g.skeleton(J); M = {}
     for p in L: M.setdefault(p.mat, []).append(p)
     g.mesh('Wear', [merge(v) for v in M.values()]); s = g.save(os.path.join(OUT, 'wear_%s.glb' % o)); print('wear', o, sum(p.tris() for p in L), 'triangles', round(s / 1e6, 2), 'MB', flush=True)
 def merge(L):
@@ -78,5 +79,6 @@ def imports():
         else: continue
         open('\\\\?\\' + os.path.abspath(p), 'w', newline='\n').write(t); print('import settings', f)
 if __name__ == '__main__':
+    if sys.argv[1] == 'hands': Fs, U, K = hd.surfaces(['hand_l', 'hand_r']); pickle.dump(pm.Part('p_skin', pc.body(), Fs, U, pm.weights()).pack(), open(os.path.join(pb.OUT, 'hands.pkl'), 'wb')); sys.exit()
     if sys.argv[1] == 'imports': imports(); sys.exit()
     for a in sys.argv[2:]: head(a) if sys.argv[1] == 'heads' else wear(a)
