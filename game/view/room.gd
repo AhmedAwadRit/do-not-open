@@ -13,6 +13,7 @@ var g: GameRules
 var n := {} ## node name -> Node3D
 var k := {} ## smoothed values
 var items := {} ## item id -> prototype
+var shelf: Array[Node] = [] ## models that are only ever copied; nothing else frees them
 var placed := {} ## hotspot id -> Node3D for things lying about
 var labels := {}
 var spot_areas := {} ## id -> Array of Area3D
@@ -81,7 +82,7 @@ func build(rules: GameRules) -> void:
 		_index(s)
 		Mats.dress(s)
 	for asset in ["items", "tools"]:
-		var s: Node3D = load("res://assets/models/%s.glb" % asset).instantiate()
+		var s: Node3D = load("res://assets/models/%s.glb" % asset).instantiate(); shelf.append(s)
 		Mats.dress(s)
 		for c in s.get_children():
 			if String(c.name).begins_with("i_"):
@@ -301,6 +302,11 @@ func _spots() -> void:
 	n.chair.set_meta("whole", true); spot("chair", "chair", null, -0.02); spot("cat", "cat")
 
 ## Hide what the rules say is not there, so that the crosshair passes through it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for s in shelf: s.free()
+		shelf.clear()
+
 func refresh_spots() -> void:
 	for id: String in spot_areas:
 		var on: bool = id == "monitor" or g.visible(id)

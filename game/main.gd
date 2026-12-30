@@ -216,7 +216,7 @@ func apply(k := "") -> void:
 	if k in ["", "fullscreen"] and not testing: var wm := DisplayServer.WINDOW_MODE_FULLSCREEN if sett.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED; if DisplayServer.window_get_mode() != wm: DisplayServer.window_set_mode(wm)
 	if k in ["", "quality"]: _quality(int(sett.quality) if int(sett.quality) >= 0 else 2)
 func _quality(q: int) -> void:
-	sett.quality = q; sett.lines = [540, 720, 900, 1080][q]; var e := room.env; var vp := get_viewport()
+	sett.quality = q; sett.lines = 400 if q == 0 and sett.get("low", false) else [540, 720, 900, 1080][q]; var e := room.env; var vp := get_viewport()
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; e.volumetric_fog_enabled = q >= 1; e.ssao_enabled = q >= 2; e.glow_enabled = q >= 1; vp.positional_shadow_atlas_size = [2048, 2048, 4096, 4096][q]
 	RenderingServer.environment_set_volumetric_fog_volume_size([32, 48, 64, 96][q], [32, 48, 64, 64][q]); RenderingServer.positional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
 	room.light_monitor.shadow_enabled = q >= 1; room.light_lift.shadow_enabled = q >= 2; room.cctv_every = [0.20, 0.10, 0.07, 0.05][q]; you.torch.set_quality(q); ui.set_fx("lines", float(sett.lines))
@@ -230,6 +230,7 @@ func _tune(dt: float) -> void:
 	if frame_sum < 1.6: return
 	var ms := frame_sum / frames * 1000.0; frames = 0; frame_sum = 0.0
 	if ms > 21.5 and int(sett.quality) > 0: _quality(int(sett.quality) - (2 if ms > 45.0 and int(sett.quality) > 1 else 1)); title.T = 0.8
+	elif ms > 26.0 and not sett.get("low", false): sett.low = true; _quality(0); title.T = 0.8 # an old laptop: fewer, bigger pixels
 	else: tuning = false; Store.write(g.save, sett)
 
 # ------------------------------------------------------------------ every frame
@@ -440,6 +441,9 @@ func cycle(d: int) -> void:
 
 # ------------------------------------------------------------------ mouse and keys
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:   # let go of shared models and materials while there is still a renderer to give them back to
+		if Chamber.props: Chamber.props.free(); Chamber.props = null
+		Chamber.mats.clear(); Mats.cache.clear(); return
 	if testing or mode == LOADING: return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		focused = false; lost_at = Time.get_ticks_msec(); if mode == PLAY: release()

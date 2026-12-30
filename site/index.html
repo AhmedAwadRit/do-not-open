@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do Not Open</title>
+<meta name="description" content="A horror game for Windows about one room, one night shift and one door. 156 endings.">
+<meta property="og:title" content="Do Not Open">
+<meta property="og:description" content="You are a guard. There is a door. Do not open it.">
+<meta property="og:image" content="https://ahmedawadrit.github.io/do-not-open/img/menu-open.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#04070a">
+<link rel="icon" href="icon.png">
+<link rel="preload" as="image" href="img/menu-dark.jpg">
+<style>
+@font-face { font-family: Archivo; src: url(archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap }
+@font-face { font-family: VT323; src: url(vt323.woff2) format("woff2"); font-display: swap }
+* { box-sizing: border-box; margin: 0 }
+html { background: #04070a; color: #c4d2d6; font: 400 1.0625rem/1.6 Archivo, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100% }
+a { color: #fff; text-underline-offset: .2em; text-decoration-color: #b3161b; text-decoration-thickness: 2px }
+a:focus-visible, .button:focus-visible { outline: 3px solid #ffd84a; outline-offset: 4px }
+
+/* a wall in the dark, and the same wall lit. Your pointer is the lamp. */
+.wall { position: relative; height: 100vh; height: 100svh; min-height: 30rem; overflow: hidden; background: #020405; cursor: crosshair; --r: 21% }
+.pic { position: absolute; left: 50%; top: 50%; width: max(100vw, calc(100svh * var(--w))); aspect-ratio: var(--w); min-width: calc(30rem * var(--w)); transform: translate(-50%, -50%) }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none }
+.lamp { -webkit-mask-image: radial-gradient(ellipse var(--r) calc(var(--r) * var(--w)) at var(--x, 40%) var(--y, 44%), #000 0 34%, #0009 58%, #0003 78%, transparent); mask-image: radial-gradient(ellipse var(--r) calc(var(--r) * var(--w)) at var(--x, 40%) var(--y, 44%), #000 0 34%, #0009 58%, #0003 78%, transparent) }
+.open { opacity: 0 }
+.pic:has(.button:hover) .open, .pic:has(.button:focus-visible) .open { opacity: 1 }
+.pic:has(.button:hover) .shut, .pic:has(.button:focus-visible) .shut { opacity: 0 }
+.button { position: absolute; left: 52.3%; top: 58.2%; width: 12.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; cursor: pointer }
+
+/* label-maker tape, as in the game */
+.tape { display: inline-block; background: #0b0d10; color: #fff; padding: .5em .8em .45em; font: 650 .82rem/1.2 Archivo, sans-serif; font-stretch: 118%; letter-spacing: .14em; text-transform: uppercase; text-decoration: none }
+a.tape { background: #a51218 } a.tape:hover { background: #cf1b22 }
+.foot { position: absolute; left: clamp(1rem, 4vw, 3.5rem); right: clamp(1rem, 4vw, 3.5rem); bottom: clamp(1.2rem, 4vh, 2.6rem); display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; pointer-events: none }
+.foot a { pointer-events: auto }
+.said { font: 1.5rem/1.35 VT323, monospace; color: #fff46a; background: #000; padding: .05em .4em; box-decoration-break: clone; -webkit-box-decoration-break: clone }
+
+main { max-width: 74rem; margin: auto; padding: clamp(4rem, 12vh, 8rem) clamp(1rem, 4vw, 3.5rem) }
+.two { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(1.5rem, 5vw, 4.5rem); align-items: start }
+.two img { width: 100%; height: auto; display: block }
+h2 { font: 760 clamp(1.7rem, 4vw, 2.9rem)/1.05 Archivo, sans-serif; font-stretch: 112%; color: #eef6f4; letter-spacing: -.01em; margin-bottom: 1.1rem; text-wrap: balance }
+p + p { margin-top: 1rem } p { max-width: 34rem; text-wrap: pretty }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 3px } .pair img { width: 100%; height: auto; display: block }
+table { border-collapse: collapse; width: 100%; font-size: 1rem } td { padding: .5rem 0; border-bottom: 1px solid #1d2a30; vertical-align: top } td:first-child { color: #fff; font-weight: 600; width: 42%; padding-right: 1rem }
+.end { display: flex; flex-wrap: wrap; gap: .6rem 2rem; margin-top: clamp(3rem, 9vh, 6rem); padding-top: 1.4rem; border-top: 1px solid #1d2a30; font-size: .97rem }
+.end a { color: #c4d2d6 }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr } .wall { --r: 30% } }
+/* upright phone: the sign and the button both in view, the words underneath */
+@media (max-aspect-ratio: 3/4) {
+  .pic { width: auto; min-width: 0; height: 72%; top: 0; left: 50%; transform: translateX(var(--mid)); -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent) }
+}
+</style>
+</head>
+<body>
+<header class="wall" data-rest="40,44 52,58 28,62 66,36">
+  <h1 class="hide">Do Not Open</h1>
+  <div class="pic" style="--w: 1.7112; --mid: -42.3%">
+    <img src="img/menu-dark.jpg" alt="A steel door in the dark. The sign on it says DO NOT OPEN. A yellow control box with a caged red button hangs in front of it.">
+    <img class="lamp shut" src="img/menu-lit.jpg" alt="">
+    <img class="lamp open" src="img/menu-open.jpg" alt="">
+    <a class="button" href="https://github.com/AhmedAwadRit/do-not-open/releases/latest/download/DoNotOpen-Windows.zip" aria-label="The red button: download the game for Windows"></a>
+  </div>
+  <div class="foot">
+    <a class="tape" href="https://github.com/AhmedAwadRit/do-not-open/releases/latest/download/DoNotOpen-Windows.zip">Download for Windows</a>
+    <span class="tape">Free, 112 MB</span>
+  </div>
+</header>
+
+<main>
+  <section class="two">
+    <div>
+      <h2>The door is behind you.</h2>
+      <p>You sit at a console with your back to the thing you are guarding. The monitor shows it to you, in green. The shift runs from midnight to six, and your only instruction is on the sign.</p>
+      <p>Everything in the room can be used. Somebody answers the telephone. There is a safe behind the portrait, a fish who outranks you, and a cat who came in through the door. What you do decides what is on the other side of it, and there are 156 different reports to file about what happened next.</p>
+    </div>
+    <div>
+      <img src="img/room.jpg" width="1600" height="935" loading="lazy" alt="The console and its big green monitor, seen over the back of an orange chair. Blank paper covers the walls.">
+      <div class="pair">
+        <img src="img/lift.jpg" width="1600" height="935" loading="lazy" alt="The lift doors, a punch clock, a mirror and a coat.">
+        <img src="img/corner.jpg" width="1600" height="935" loading="lazy" alt="A vending machine called REFRESH beside a boarded-up window.">
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="wall" data-rest="51,51 57,87 26,86 80,34 40,40" aria-label="The same door under a violet lamp">
+  <div class="pic" style="--w: 1.7112; --mid: -51.5%">
+    <img src="img/wall-dark.jpg" loading="lazy" alt="The door again, with blank paper on the wall around it.">
+    <img class="lamp" src="img/wall-violet.jpg" loading="lazy" alt="Under violet light there is handwriting: Who is this sign for. It is a different room every time.">
+  </div>
+  <div class="foot"><p><span class="said">Four guards had this job before you. They wrote on the walls, so the walls were papered.</span></p></div>
+</section>
+
+<main>
+  <section class="two">
+    <div>
+      <h2>Starting your shift</h2>
+      <p>Unzip the file and double-click <b>DoNotOpen.exe</b>. There is nothing to install. It needs Windows 10 or 11, 64-bit.</p>
+      <p>Windows may say it "protected your PC". It says that about any game without a paid publisher certificate. Click <b>More info</b>, then <b>Run anyway</b>.</p>
+      <p>The first time you open it, the game measures your computer in the main menu and picks a picture quality. You can change it under Settings.</p>
+      <p>Headphones help. There are flashing lights in some endings, and some loud ones.</p>
+    </div>
+    <table>
+      <tr><td>W A S D, Shift</td><td>walk, hurry</td></tr>
+      <tr><td>Mouse</td><td>look, and point the torch</td></tr>
+      <tr><td>Left button or E</td><td>use, press, pick up, answer</td></tr>
+      <tr><td>Right button</td><td>lean in to something, or step back</td></tr>
+      <tr><td>F</td><td>torch on and off</td></tr>
+      <tr><td>1 to 9, wheel, Tab</td><td>choose what you are holding, show your pockets</td></tr>
+      <tr><td>R</td><td>use what you are holding on yourself</td></tr>
+      <tr><td>Esc</td><td>pause</td></tr>
+    </table>
+  </section>
+  <nav class="end" aria-label="More">
+    <a href="https://github.com/AhmedAwadRit/do-not-open">Source code</a>
+    <a href="https://github.com/AhmedAwadRit/do-not-open/blob/main/docs/WALKTHROUGH.md">All 156 endings, spoiled</a>
+    <a href="browser/">The first version, which runs in a browser</a>
+  </nav>
+</main>
+
+<script>
+// The lamp follows the pointer a little late, as a hand does. With no pointer it wanders by itself.
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+for (const wall of document.querySelectorAll('.wall')) {
+  const pic = wall.querySelector('.pic'), rest = wall.dataset.rest.split(' ').map(p => p.split(',').map(Number));
+  let at = [...rest[0]], to = [...rest[0]], touched = -1e9, seen = false;
+  wall.addEventListener('pointermove', e => { const b = pic.getBoundingClientRect(); to = [(e.clientX - b.left) / b.width * 100, (e.clientY - b.top) / b.height * 100]; touched = performance.now(); });
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && !seen) { seen = true; requestAnimationFrame(step); } else seen = e.isIntersecting; }).observe(wall);
+  function step(t) {
+    if (!seen) return;
+    if (!still && t - touched > 5000) { const n = Math.floor(t / 3400) % rest.length; to = [rest[n][0] + Math.sin(t / 700) * .8, rest[n][1] + Math.cos(t / 900) * .8]; }
+    const k = t - touched > 5000 ? .025 : .2; at = at.map((v, i) => v + (to[i] - v) * k);
+    pic.style.setProperty('--x', at[0].toFixed(2) + '%'); pic.style.setProperty('--y', at[1].toFixed(2) + '%'); requestAnimationFrame(step);
+  }
+}
+</script>
+</body>
+</html>

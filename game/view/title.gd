@@ -48,11 +48,12 @@ func build(m: Node) -> void:
 	var sb := StaticBody3D.new(); sb.collision_layer = 0; sb.collision_mask = 0; var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(0.318, 0.45, 0.125); cs.shape = bx; sb.add_child(cs); sb.position = Vector3(0, -1.145, 0.0); sb.set_meta("tint", Color(0.8, 0.6, 0.3)); pend.add_child(sb); solid = sb
 	lamp = OmniLight3D.new(); lamp.light_color = Color(1.0, 0.18, 0.10); lamp.omni_range = 0.9; lamp.light_energy = 0.0; add_child(lamp)
 
+var still := -1.0 ## tests: hold everything in place, with the cage this far open
 func enter() -> void:
 	visible = true; solid.collision_layer = Room.L_WORLD; T = 0.0; idle = 0.0; leaving = 0.0; cover = 0.0; hover = ""; down = {}; away = 0.0; next_knock = 9.0; ang = Vector2(0.05, 0.03); vel = Vector2.ZERO; shade.visible = false; plate.visible = false; you.free = true; you.focus_id = ""; you.focus_t = 0.0; you.cam.fov = FOV; _camera(1.0)
 func leave() -> void: visible = false; solid.collision_layer = 0; plate.visible = false; shade.visible = false; lamp.light_energy = 0.0
 func _camera(_dt: float) -> void:
-	var a: Vector2 = main.aim - Vector2(0.5, 0.5); var t: float = main.t; var at := EYE + Vector3(-a.x * 0.10, -a.y * 0.05 + sin(t * 1.1) * 0.003, 0); you.cam.global_transform = Transform3D(Basis(Vector3.UP, PI + YAW * -1.0 - a.x * 0.16) * Basis(Vector3.RIGHT, PITCH - a.y * 0.09), at)
+	var a: Vector2 = main.aim - Vector2(0.5, 0.5) if still < 0.0 else Vector2.ZERO; var t: float = main.t if still < 0.0 else 0.0; var at := EYE + Vector3(-a.x * 0.10, -a.y * 0.05 + sin(t * 1.1) * 0.003, 0); you.cam.global_transform = Transform3D(Basis(Vector3.UP, PI + YAW * -1.0 - a.x * 0.16) * Basis(Vector3.RIGHT, PITCH - a.y * 0.09), at)
 
 func update(dt: float, t: float) -> void:
 	if not visible: return
@@ -63,7 +64,8 @@ func update(dt: float, t: float) -> void:
 	# a heavy box on two metres of cable
 	var g := -7.2; vel.x += (g * sin(ang.x) - vel.x * 0.24) * dt + sin(t * 0.37) * 0.010 * dt; vel.y += (g * sin(ang.y) - vel.y * 0.24) * dt + sin(t * 0.53 + 1.0) * 0.016 * dt; ang += vel * dt; pend.basis = Basis.from_euler(Vector3(ang.x, PI + sin(t * 0.21) * 0.05, ang.y))
 	_hover()
-	cover = move_toward(cover, 1.0 if hover in ["pd_start", "pd_cover"] or leaving > 0.0 else 0.0, dt * 4.5)
+	if still >= 0.0: hover = ""; cover = still; ang = Vector2.ZERO; vel = Vector2.ZERO; pend.basis = Basis(Vector3.UP, PI)
+	if still < 0.0: cover = move_toward(cover, 1.0 if hover in ["pd_start", "pd_cover"] or leaving > 0.0 else 0.0, dt * 4.5)
 	if parts.has("pd_cover"): parts.pd_cover.transform = homes.pd_cover * Transform3D(Basis(Vector3.RIGHT, -1.95 * smoothstep(0.0, 1.0, cover)), Vector3.ZERO)
 	for b in ["pd_start", "pd_settings", "pd_reports", "pd_exit"]:
 		var want := 1.0 if down.get(b, 0.0) > 0.0 else (0.25 if hover == b else 0.0); down[b] = maxf(0.0, down.get(b, 0.0) - dt * 4.0); room.k["pd" + b] = lerpf(room.k.get("pd" + b, 0.0), want, 1.0 - exp(-dt * 26.0)); if parts.has(b): parts[b].transform = homes[b].translated_local(Vector3(0, 0, -(0.013 if b == "pd_start" else 0.006) * room.k["pd" + b]))
@@ -73,7 +75,7 @@ func update(dt: float, t: float) -> void:
 		var m := parts.pd_lamp as MeshInstance3D
 		if m: m.set_surface_override_material(0, Mats.get_mat("m_red"))
 	if leaving > 0.0: leaving += dt; return
-	_dread(dt, t)
+	if still < 0.0: _dread(dt, t)
 
 func _hover() -> void:
 	var from := you.cam.global_position; var dir := you.aim_dir(); hover = ""; var best := 9.0

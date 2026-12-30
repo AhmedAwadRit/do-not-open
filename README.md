@@ -38,7 +38,8 @@ The game measures your computer in the main menu the first time and picks a pict
 |---|---|
 | `game/` | The Godot 4.7 project. `core/` holds the rules and knows nothing about the screen. `view/` draws the room, the papers and the endings. `tests/` plays the game by itself. |
 | `art/` | Python that models, textures and bakes everything in Blender 5.2. No model was downloaded, apart from the people, who start from the MakeHuman base body. |
-| `docs/` | The design, the walkthrough, and the web page. |
+| `docs/` | The design, the walkthrough and the notes that ship with the game. |
+| `site/` | The download page. |
 | `web/` | Version 1, which ran in a browser. |
 
 Open `game/project.godot` in Godot to run it. From a terminal:

@@ -24,6 +24,22 @@ func _ready() -> void:
 			"skip": m.stage.skip()
 			"paperpng": m.paper.vp.get_texture().get_image().save_png(out + "/paper.png"); for mi: MeshInstance3D in m.paper.find_children("*", "MeshInstance3D", true, false): print(mi.name, " ", mi.get_surface_override_material(0), " ", mi.mesh.surface_get_material(0).resource_name, " mine ", m.paper.mat, " uv ", mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV].slice(0, 6) if mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] else "none")
 			"fx": m.ui.set_fx(v.get_slice(":", 0), v.get_slice(":", 1).to_float())
+			"bench":
+				DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var id := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(id, true)
+				for i in 40: await get_tree().process_frame
+				var t0 := Time.get_ticks_usec(); var gpu := 0.0
+				for i in 120: await get_tree().process_frame; gpu += RenderingServer.viewport_get_measured_render_time_gpu(id)
+				print("BENCH %s  frame %.1f ms  gpu %.1f ms  size %s x %.2f" % [v, (Time.get_ticks_usec() - t0) / 120000.0, gpu / 120.0, get_viewport().size, get_viewport().scaling_3d_scale], "  script %.1f ms  physics %.1f ms  render cpu %.1f + setup %.1f ms  draws %d" % [Performance.get_monitor(Performance.TIME_PROCESS) * 1000, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, RenderingServer.viewport_get_measured_render_time_cpu(id), RenderingServer.get_frame_setup_time_cpu(), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+			"still": m.title.still = v.to_float()
+			"flash": m.g.state.flash = v == "1"
+			"freeze": m.mode = m.PAUSE
+			"read":
+				for e in m.you.ink.list:
+					if e.id == v: var o: Node3D = e.node; m.stage.active = false; m.you.free = true; var n: Vector3 = o.global_basis.z.normalized(); var c: Vector3 = o.global_position; m.you.cam.global_transform = Transform3D(Basis(), c + n * 0.55 + Vector3(0, 0.05, 0)).looking_at(c, Vector3.UP if absf(n.y) < 0.9 else Vector3.FORWARD); m.you.cam.fov = 62; break
+			"where": var o: Node3D = m.room.n[v]; print("AT ", v, " ", o.global_position, " z ", o.global_basis.z, " x ", o.global_basis.x, " box ", m.room._aabb(o))
+			"hud": m.ui.pad.visible = v == "1"
+			"hands": m.you.rig.visible = v == "1"
+			"ink": m.you.ink.all = v.to_float()
 			"lock": m.g.state.locker.open = true
 			"set": var p := v.split(":"); m.g.state[p[0]] = str_to_var(p[1])
 			"press": m.primary(); m.release()
