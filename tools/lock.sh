@@ -22,7 +22,7 @@ while [ -z "$mine" ]; do
 done
 rm -f "$ticket"
 n=0
-while [ $n -lt 40 ]; do
+while [ $n -lt 12 ]; do
   free=$(awk '/MemFree/ {print int($2/1024)}' /proc/meminfo 2>/dev/null)
   [ -z "$free" ] || [ "$free" -ge "$need" ] && break
   n=$((n+1)); sleep 5

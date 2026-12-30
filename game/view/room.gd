@@ -187,7 +187,7 @@ func _screen() -> void:
 	cctv = SubViewport.new(); cctv.size = Vector2i(640, 408); cctv.render_target_update_mode = SubViewport.UPDATE_DISABLED; cctv.positional_shadow_atlas_size = 2048; cctv.msaa_3d = Viewport.MSAA_2X
 	add_child(cctv)
 	cctv_cam = Camera3D.new(); cctv_cam.fov = 74; cctv_cam.near = 0.08; cctv_cam.far = 14; cctv_cam.cull_mask = V_NORMAL | V_BODY | V_FIGURE
-	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.BLACK; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.WHITE; e.ambient_light_energy = 0.55; e.tonemap_mode = Environment.TONE_MAPPER_REINHARDT; e.tonemap_exposure = 1.5; e.ssao_enabled = true; e.ssao_intensity = 3.0
+	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.BLACK; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.WHITE; e.ambient_light_energy = 0.42; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.tonemap_exposure = 1.9; e.tonemap_white = 5.0
 	cctv_cam.environment = e; cctv.add_child(cctv_cam)
 	mon = SubViewport.new(); mon.size = Vector2i(640, 408); mon.disable_3d = true; mon.render_target_update_mode = SubViewport.UPDATE_ALWAYS; mon.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
 	add_child(mon)
