@@ -3,7 +3,9 @@ extends Node
 ## godot --path game res://tests/cost.tscn -- --fresh q=3
 var m: Node
 func _ready() -> void:
-	Store.ephemeral = true; get_window().mode = Window.MODE_WINDOWED; get_window().size = Vector2i(1280, 720); m = load("res://main.tscn").instantiate(); m.testing = true; add_child(m)
+	Store.ephemeral = true; get_window().mode = Window.MODE_WINDOWED; get_window().size = Vector2i(1280, 720); m = load("res://main.tscn").instantiate()
+	if not "mode" in m: printerr("SCRIPT ERROR: main.gd does not compile, see above"); get_tree().quit(1); return
+	m.testing = true; add_child(m)
 	while m.mode == m.LOADING: await get_tree().process_frame
 	var q := 3; var only := PackedStringArray()
 	for a in OS.get_cmdline_user_args():

@@ -7,7 +7,9 @@ func _ready() -> void:
 	var ws := Vector2i(1600, 900) # the project opens maximised; pictures need a fixed, cheap size: size=1920x1080 changes it
 	for a in OS.get_cmdline_user_args(): if a.begins_with("size="): ws = Vector2i(a.substr(5).get_slice("x", 0).to_int(), a.get_slice("x", 1).to_int())
 	get_window().mode = Window.MODE_WINDOWED; get_window().size = ws
-	m = load("res://main.tscn").instantiate(); m.testing = true; add_child(m)
+	m = load("res://main.tscn").instantiate()
+	if not "mode" in m: printerr("SCRIPT ERROR: main.gd does not compile, see above"); get_tree().quit(1); return
+	m.testing = true; add_child(m)
 	while m.mode == m.LOADING: await get_tree().process_frame
 	m.tuning = false; m._quality(2); await get_tree().create_timer(0.5).timeout
 	var out := "user://shots"
