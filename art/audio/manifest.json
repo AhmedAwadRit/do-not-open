@@ -583,13 +583,13 @@
     "file": "bubble_2.wav",
     "lufs": -27.0,
     "peak": -12.4,
-    "s": 0.383
+    "s": 0.354
    },
    {
     "file": "bubble_3.wav",
     "lufs": -27.3,
     "peak": -5.1,
-    "s": 0.668
+    "s": 0.647
    },
    {
     "file": "bubble_4.wav",
@@ -601,13 +601,13 @@
     "file": "bubble_5.wav",
     "lufs": -26.5,
     "peak": -13.1,
-    "s": 0.526
+    "s": 0.481
    },
    {
     "file": "bubble_6.wav",
     "lufs": -26.6,
     "peak": -3.7,
-    "s": 0.538
+    "s": 0.525
    }
   ],
   "kind": "recorded",
@@ -615,6 +615,47 @@
    "oga/water-splash-slime-sfx/bubble_01.ogg",
    "oga/water-splash-slime-sfx/bubble_02.ogg",
    "oga/water-splash-slime-sfx/bubble_03.ogg"
+  ]
+ },
+ "camera": {
+  "bed": false,
+  "files": [
+   {
+    "file": "camera_1.wav",
+    "lufs": -26.8,
+    "peak": -4.5,
+    "s": 0.444
+   },
+   {
+    "file": "camera_2.wav",
+    "lufs": -27.0,
+    "peak": -2.2,
+    "s": 0.401
+   },
+   {
+    "file": "camera_3.wav",
+    "lufs": -27.3,
+    "peak": -4.7,
+    "s": 0.418
+   },
+   {
+    "file": "camera_4.wav",
+    "lufs": -27.5,
+    "peak": -4.9,
+    "s": 0.442
+   },
+   {
+    "file": "camera_5.wav",
+    "lufs": -26.5,
+    "peak": -1.6,
+    "s": 0.398
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/communications_Canon_DL_9000_Click_Auto_Wind_Shutter.wav",
+   "tdc/communications_Kodak_M4_Instamatic_Movie_Camera_Trigger_Unlock_Pop.wav",
+   "tdc/communications_Projector_Slide_Changes.wav"
   ]
  },
  "catflap": {
@@ -690,6 +731,45 @@
    "tdc/foley_Floor_Slide.wav"
   ]
  },
+ "chains": {
+  "bed": false,
+  "files": [
+   {
+    "file": "chains_1.ogg",
+    "lufs": -26.8,
+    "peak": -11.0,
+    "s": 1.738
+   },
+   {
+    "file": "chains_2.ogg",
+    "lufs": -27.0,
+    "peak": -6.7,
+    "s": 1.657
+   },
+   {
+    "file": "chains_3.ogg",
+    "lufs": -27.3,
+    "peak": -10.7,
+    "s": 1.632
+   },
+   {
+    "file": "chains_4.ogg",
+    "lufs": -27.5,
+    "peak": -8.8,
+    "s": 1.731
+   },
+   {
+    "file": "chains_5.ogg",
+    "lufs": -26.5,
+    "peak": -5.4,
+    "s": 1.675
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/chains_Chains_Rattling_Rustling.wav"
+  ]
+ },
  "chair": {
   "bed": false,
   "files": [
@@ -697,13 +777,13 @@
     "file": "chair_1.wav",
     "lufs": -26.8,
     "peak": -1.9,
-    "s": 1.1
+    "s": 1.099
    },
    {
     "file": "chair_2.wav",
     "lufs": -27.0,
-    "peak": -7.2,
-    "s": 1.2
+    "peak": -5.7,
+    "s": 1.197
    },
    {
     "file": "chair_3.wav",
@@ -715,7 +795,7 @@
     "file": "chair_4.wav",
     "lufs": -27.5,
     "peak": -14.0,
-    "s": 1.2
+    "s": 1.078
    },
    {
     "file": "chair_5.ogg",
@@ -727,7 +807,7 @@
     "file": "chair_6.wav",
     "lufs": -27.2,
     "peak": -1.2,
-    "s": 0.885
+    "s": 0.793
    }
   ],
   "kind": "recorded",
@@ -1379,7 +1459,7 @@
     "file": "cord_1.wav",
     "lufs": -26.8,
     "peak": -3.3,
-    "s": 0.743
+    "s": 0.699
    },
    {
     "file": "cord_2.wav",
@@ -1391,19 +1471,19 @@
     "file": "cord_3.wav",
     "lufs": -27.3,
     "peak": -3.2,
-    "s": 0.746
+    "s": 0.689
    },
    {
     "file": "cord_4.wav",
     "lufs": -27.5,
     "peak": -2.8,
-    "s": 0.746
+    "s": 0.713
    },
    {
     "file": "cord_5.wav",
     "lufs": -26.5,
     "peak": -2.5,
-    "s": 0.794
+    "s": 0.724
    }
   ],
   "kind": "recorded",
@@ -2319,6 +2399,176 @@
    "commons/Elevator_door_closing.ogg"
   ]
  },
+ "door_answer": {
+  "bed": false,
+  "files": [
+   {
+    "file": "door_answer_1.wav",
+    "lufs": -22.8,
+    "peak": -10.7,
+    "s": 0.904
+   },
+   {
+    "file": "door_answer_2.ogg",
+    "lufs": -23.0,
+    "peak": -8.2,
+    "s": 1.322
+   },
+   {
+    "file": "door_answer_3.ogg",
+    "lufs": -23.3,
+    "peak": -12.1,
+    "s": 1.939
+   },
+   {
+    "file": "door_answer_4.wav",
+    "lufs": -23.5,
+    "peak": -14.0,
+    "s": 0.946
+   }
+  ],
+  "kind": "recorded, with worked-out layers",
+  "recordings": [
+   "tdc/doors_Master_Bathroom_Door_Knocks_Pounds.wav"
+  ]
+ },
+ "door_drag": {
+  "bed": false,
+  "files": [
+   {
+    "file": "door_drag_1.ogg",
+    "lufs": -25.8,
+    "peak": -9.8,
+    "s": 4.165
+   },
+   {
+    "file": "door_drag_2.ogg",
+    "lufs": -26.0,
+    "peak": -16.9,
+    "s": 6.676
+   },
+   {
+    "file": "door_drag_3.ogg",
+    "lufs": -26.3,
+    "peak": -14.2,
+    "s": 4.513
+   },
+   {
+    "file": "door_drag_4.ogg",
+    "lufs": -26.5,
+    "peak": -14.6,
+    "s": 5.074
+   },
+   {
+    "file": "door_drag_5.ogg",
+    "lufs": -25.5,
+    "peak": -15.2,
+    "s": 7.675
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/chains_Chains_Rattling_Rustling.wav",
+   "tdc/drawers_File_Cabinet_Slide_Open_Close.wav",
+   "tdc/objects_Case_Box_Slide.wav"
+  ]
+ },
+ "door_move": {
+  "bed": false,
+  "files": [
+   {
+    "file": "door_move_1.ogg",
+    "lufs": -26.8,
+    "peak": -14.1,
+    "s": 2.016
+   },
+   {
+    "file": "door_move_2.ogg",
+    "lufs": -27.0,
+    "peak": -16.5,
+    "s": 3.14
+   },
+   {
+    "file": "door_move_3.ogg",
+    "lufs": -27.3,
+    "peak": -16.8,
+    "s": 3.153
+   },
+   {
+    "file": "door_move_4.ogg",
+    "lufs": -27.5,
+    "peak": -16.4,
+    "s": 3.064
+   },
+   {
+    "file": "door_move_5.ogg",
+    "lufs": -26.5,
+    "peak": -12.8,
+    "s": 2.547
+   },
+   {
+    "file": "door_move_6.ogg",
+    "lufs": -26.6,
+    "peak": -14.8,
+    "s": 3.102
+   },
+   {
+    "file": "door_move_7.ogg",
+    "lufs": -27.0,
+    "peak": -16.1,
+    "s": 2.946
+   },
+   {
+    "file": "door_move_8.ogg",
+    "lufs": -26.8,
+    "peak": -15.2,
+    "s": 3.037
+   }
+  ],
+  "kind": "recorded, with worked-out layers",
+  "recordings": [
+   "tdc/metal_Movements_Squeaks_Squeals.wav"
+  ]
+ },
+ "door_nail": {
+  "bed": false,
+  "files": [
+   {
+    "file": "door_nail_1.ogg",
+    "lufs": -28.8,
+    "peak": -16.1,
+    "s": 1.872
+   },
+   {
+    "file": "door_nail_2.ogg",
+    "lufs": -29.0,
+    "peak": -15.8,
+    "s": 1.974
+   },
+   {
+    "file": "door_nail_3.ogg",
+    "lufs": -29.3,
+    "peak": -15.3,
+    "s": 1.994
+   },
+   {
+    "file": "door_nail_4.ogg",
+    "lufs": -29.5,
+    "peak": -15.9,
+    "s": 1.838
+   },
+   {
+    "file": "door_nail_5.ogg",
+    "lufs": -28.5,
+    "peak": -14.6,
+    "s": 1.939
+   }
+  ],
+  "kind": "recorded, with worked-out layers",
+  "recordings": [
+   "tdc/foley_Filing_Fingernails.wav"
+  ]
+ },
  "doorknock": {
   "bed": false,
   "files": [
@@ -2411,28 +2661,28 @@
     "s": 1.394
    },
    {
-    "file": "drawer_3.ogg",
+    "file": "drawer_3.wav",
     "lufs": -24.3,
     "peak": -8.6,
-    "s": 1.366
+    "s": 1.039
    },
    {
-    "file": "drawer_4.ogg",
+    "file": "drawer_4.wav",
     "lufs": -24.5,
-    "peak": -8.5,
-    "s": 1.388
+    "peak": -8.6,
+    "s": 1.061
    },
    {
-    "file": "drawer_5.ogg",
+    "file": "drawer_5.wav",
     "lufs": -23.5,
     "peak": -6.1,
-    "s": 1.38
+    "s": 1.101
    },
    {
-    "file": "drawer_6.ogg",
+    "file": "drawer_6.wav",
     "lufs": -23.6,
     "peak": -5.6,
-    "s": 1.295
+    "s": 1.093
    }
   ],
   "kind": "recorded, with worked-out layers",
@@ -2453,7 +2703,7 @@
     "file": "drawer_shut_2.wav",
     "lufs": -22.0,
     "peak": -6.1,
-    "s": 1.237
+    "s": 1.222
    },
    {
     "file": "drawer_shut_3.wav",
@@ -2471,13 +2721,13 @@
     "file": "drawer_shut_5.wav",
     "lufs": -21.5,
     "peak": -4.5,
-    "s": 1.209
+    "s": 1.074
    },
    {
     "file": "drawer_shut_6.wav",
     "lufs": -21.6,
     "peak": -5.1,
-    "s": 1.214
+    "s": 1.118
    }
   ],
   "kind": "recorded, with worked-out layers",
@@ -2726,6 +2976,44 @@
    "tdc/communications_Landline_Pushbutton_Buttons_Pushed.wav"
   ]
  },
+ "e_booth": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_booth.ogg",
+    "lufs": -31.0,
+    "peak": -12.6,
+    "s": 20.6
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "oga/sfx_100_v2/sfx100v2_loop_highway.ogg",
+   "oga/sfx_loops/rain.ogg",
+   "tdc/electricity_Ballast_Hum.wav"
+  ]
+ },
+ "e_cats": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_cats.ogg",
+    "lufs": -26.0,
+    "peak": -9.6,
+    "s": 21.4
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Purring_cat_bertie.ogg",
+   "tdc/animals_Cat_Purring_Looped.wav",
+   "tdc/animals_Kitten_Meow.wav",
+   "tdc/animals_Meowing_X3.wav",
+   "tdc/animals_Sad_Meows.wav",
+   "tdc/footsteps_Footsteps_On_Concrete.wav",
+   "tdc/objects_Jeans.wav"
+  ]
+ },
  "e_choir": {
   "bed": true,
   "files": [
@@ -2739,6 +3027,81 @@
   "kind": "recorded",
   "recordings": [
    "commons/Windy_breath.ogg"
+  ]
+ },
+ "e_clocks": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_clocks.ogg",
+    "lufs": -26.0,
+    "peak": -4.9,
+    "s": 21.0
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Alarm_clock_ticking.ogg",
+   "commons/Clock_ticking.ogg",
+   "tdc/clocks_Antique_Looped.wav",
+   "tdc/clocks_Clocks_Ticking_Slowly.wav",
+   "tdc/clocks_Wall.wav"
+  ]
+ },
+ "e_cosy": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_cosy.ogg",
+    "lufs": -31.0,
+    "peak": -15.0,
+    "s": 26.8
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/ambiences_Quiet_Nighttime.wav",
+   "tdc/clocks_Clocks_Ticking_Slowly.wav",
+   "tdc/fire_Campfire_Crackling.wav"
+  ]
+ },
+ "e_crowd": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_crowd.ogg",
+    "lufs": -29.0,
+    "peak": -13.2,
+    "s": 23.2
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/footsteps_Footsteps_On_Concrete.wav",
+   "tdc/human_Breathing_Deep_Inhale_Exhale.wav",
+   "tdc/human_Panting_Slow.wav",
+   "tdc/human_Thru_Respirator.wav",
+   "tdc/objects_Jacket_Put_On_Zip_Unzip_Take_Off.wav"
+  ]
+ },
+ "e_frost": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_frost.ogg",
+    "lufs": -29.0,
+    "peak": -5.6,
+    "s": 24.6
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "oga/100-CC0-wood-metal-SFX/wood_cracking_01.ogg",
+   "oga/100-CC0-wood-metal-SFX/wood_cracking_02.ogg",
+   "oga/100-CC0-wood-metal-SFX/wood_cracking_03.ogg",
+   "oga/100-CC0-wood-metal-SFX/wood_cracking_04.ogg",
+   "tdc/wood_Branch_Snaps_Crackles.wav",
+   "tdc/wood_Ship_Creaking_Sound_Design.wav"
   ]
  },
  "e_giant": {
@@ -2759,6 +3122,21 @@
    "tdc/objects_Jeans.wav"
   ]
  },
+ "e_grid": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_grid.ogg",
+    "lufs": -29.0,
+    "peak": -20.5,
+    "s": 17.2
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/computers_PC_Turns_On_Running_Turns_Off.wav"
+  ]
+ },
  "e_grin": {
   "bed": true,
   "files": [
@@ -2775,6 +3153,24 @@
    "commons/Tooth_grinding.ogg",
    "tdc/cloth_Swish_Impact_Fight.wav",
    "tdc/human_Snoring_Breathing_Nose.wav"
+  ]
+ },
+ "e_hall": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_hall.ogg",
+    "lufs": -30.0,
+    "peak": -16.1,
+    "s": 33.4
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/ambiences_Attic_Weird.wav",
+   "tdc/doors_Close_Reverberant.wav",
+   "tdc/doors_Doorknob_Rattling.wav",
+   "tdc/electricity_Ballast_Hum.wav"
   ]
  },
  "e_hell": {
@@ -2796,6 +3192,107 @@
    "tdc/metal_Metal_Screech_Loud_Annoying.wav",
    "tdc/metal_Movements_Squeaks_Squeals.wav",
    "tdc/water_Bubbling_Large.wav"
+  ]
+ },
+ "e_lab": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_lab.ogg",
+    "lufs": -28.0,
+    "peak": -15.5,
+    "s": 20.8
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "oga/sfx_loops/pump_01.ogg",
+   "tdc/electricity_Ballast_Hum.wav",
+   "tdc/machines_Coffee_Percolator_Working_Looped.wav",
+   "tdc/mechanical_Lamp_Switch_Click_On_Off.wav",
+   "tdc/water_Bubbles_Medium_Gurgle.wav"
+  ]
+ },
+ "e_lift": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_lift.ogg",
+    "lufs": -26.0,
+    "peak": -4.3,
+    "s": 19.2
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Elevator_ride.ogg",
+   "commons/Hydraulic_elevator_ride.ogg",
+   "tdc/electricity_Ballast_Hum.wav"
+  ]
+ },
+ "e_light": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_light.ogg",
+    "lufs": -25.0,
+    "peak": -11.4,
+    "s": 27.2
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Wine_glass.ogg"
+  ]
+ },
+ "e_machine": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_machine.ogg",
+    "lufs": -21.0,
+    "peak": -11.1,
+    "s": 18.8
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Hitachi_D10VH_unloaded_noise.wav",
+   "commons/Stomping_machine.ogg",
+   "tdc/machines_Large_Running_Manitowec.wav"
+  ]
+ },
+ "e_mirror": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_mirror.ogg",
+    "lufs": -31.0,
+    "peak": -18.4,
+    "s": 27.4
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/ambiences_Tone_Faint_Fan_Running.wav",
+   "tdc/glass_Taps.wav",
+   "tdc/machines_Bathroom_Fan_Whirrs_Air_Whistles.wav"
+  ]
+ },
+ "e_morning": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_morning.ogg",
+    "lufs": -29.0,
+    "peak": -10.6,
+    "s": 31.2
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Gentle_breeze_and_birds_singing.ogg",
+   "tdc/ambiences_Birds_Faint_Room_Tone_Buzzing_Light_Breeze_Through_Trees.wav"
   ]
  },
  "e_mouth": {
@@ -2824,6 +3321,196 @@
    "tdc/human_Stomach_Growling_05.wav"
   ]
  },
+ "e_nursery": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_nursery.ogg",
+    "lufs": -29.0,
+    "peak": -14.9,
+    "s": 28.8
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Musical_box_la_boheme.ogg",
+   "tdc/ambiences_Quiet_Nighttime.wav",
+   "tdc/human_Breathing_Deep_Inhale_Exhale.wav"
+  ]
+ },
+ "e_office": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_office.ogg",
+    "lufs": -30.0,
+    "peak": -16.7,
+    "s": 24.8
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/ambiences_Tone_Faint_Fan_Running.wav",
+   "tdc/communications_Typewriter.wav",
+   "tdc/electricity_Ballast_Hum.wav",
+   "tdc/objects_Book_Page_Turn_01.wav",
+   "tdc/objects_Book_Page_Turn_06.wav",
+   "tdc/objects_Comic_Book_Page_Turn_01.wav",
+   "tdc/objects_Comic_Book_Page_Turn_02.wav"
+  ]
+ },
+ "e_party": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_party.ogg",
+    "lufs": -24.0,
+    "peak": -6.8,
+    "s": 27.2
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/High_school_cafeteria.ogg",
+   "commons/Wine_glass.ogg",
+   "tdc/ambiences_Restaurant_Or_Bar_Walla.wav",
+   "tdc/ceramics_Bowl_Ceramic_Pick_Up_Put_Down.wav",
+   "tdc/glass_Taps.wav",
+   "tdc/mechanical_Breville_Electric_Juicer_Toggle_Switch.wav"
+  ]
+ },
+ "e_rocket": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_rocket.ogg",
+    "lufs": -17.0,
+    "peak": -4.7,
+    "s": 15.4
+   }
+  ],
+  "kind": "synthesised",
+  "recordings": []
+ },
+ "e_screens": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_screens.ogg",
+    "lufs": -27.0,
+    "peak": -4.4,
+    "s": 16.6
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/electricity_Ballast_Hum.wav"
+  ]
+ },
+ "e_server": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_server.ogg",
+    "lufs": -23.0,
+    "peak": -10.9,
+    "s": 20.6
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/computers_PC_Turns_On_Running_Turns_Off.wav",
+   "tdc/machines_Bathroom_Fan_Whirrs_Air_Whistles.wav",
+   "tdc/mechanical_Lamp_Switch_Click_On_Off.wav"
+  ]
+ },
+ "e_spiral": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_spiral.ogg",
+    "lufs": -26.0,
+    "peak": -7.8,
+    "s": 21.6
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/metal_Valve_Squeaks.wav"
+  ]
+ },
+ "e_stage": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_stage.ogg",
+    "lufs": -31.0,
+    "peak": -14.5,
+    "s": 22.6
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Assorted_creaking_noises_of_office_chair.ogg",
+   "commons/Creaky_wooden_swivel_chair.ogg",
+   "tdc/ambiences_Restaurant_Or_Bar_Walla.wav",
+   "tdc/human_Coughing.wav",
+   "tdc/objects_Chair_Couch_Sit_Down.wav"
+  ]
+ },
+ "e_stars": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_stars.ogg",
+    "lufs": -29.0,
+    "peak": -16.8,
+    "s": 36.4
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Binging_glass.ogg",
+   "commons/Wine_glass.ogg"
+  ]
+ },
+ "e_stone": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_stone.ogg",
+    "lufs": -28.0,
+    "peak": -8.8,
+    "s": 25.4
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "oga/sfx_100_v2/sfx100v2_stones_01.ogg",
+   "oga/sfx_100_v2/sfx100v2_stones_02.ogg",
+   "oga/sfx_100_v2/sfx100v2_stones_03.ogg",
+   "tdc/ambiences_Attic_Weird.wav",
+   "tdc/doors_Shed_Open_Close.wav",
+   "tdc/water_Bathtub_Dripping.wav"
+  ]
+ },
+ "e_tile": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_tile.ogg",
+    "lufs": -31.0,
+    "peak": -9.2,
+    "s": 20.8
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/electricity_Ballast_Hum.wav",
+   "tdc/water_Bathtub_Dripping.wav",
+   "tdc/water_Drain_Gurgle.wav"
+  ]
+ },
  "e_under": {
   "bed": true,
   "files": [
@@ -2849,7 +3536,7 @@
    {
     "file": "e_void.ogg",
     "lufs": -34.0,
-    "peak": -15.2,
+    "peak": -14.2,
     "s": 40.6
    }
   ],
@@ -2879,6 +3566,21 @@
    "oga/water-splash-slime-sfx/splash_13.ogg",
    "tdc/water_Water_Flowing_Motor_Running.wav",
    "tdc/wood_Ship_Creaking_Sound_Design.wav"
+  ]
+ },
+ "e_wind": {
+  "bed": true,
+  "files": [
+   {
+    "file": "e_wind.ogg",
+    "lufs": -26.0,
+    "peak": -10.8,
+    "s": 31.6
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/air_Ventillation_Whistling_Wind_Element.wav"
   ]
  },
  "eat": {
@@ -3649,19 +4351,19 @@
     "file": "gulp_1.wav",
     "lufs": -24.8,
     "peak": -7.0,
-    "s": 1.243
+    "s": 1.052
    },
    {
-    "file": "gulp_2.ogg",
+    "file": "gulp_2.wav",
     "lufs": -25.0,
-    "peak": -7.0,
-    "s": 1.263
+    "peak": -6.9,
+    "s": 1.105
    },
    {
-    "file": "gulp_3.ogg",
+    "file": "gulp_3.wav",
     "lufs": -25.3,
-    "peak": -7.0,
-    "s": 1.433
+    "peak": -6.9,
+    "s": 1.216
    }
   ],
   "kind": "recorded, with worked-out layers",
@@ -5721,19 +6423,19 @@
   "bed": false,
   "files": [
    {
-    "file": "scrape_1.wav",
+    "file": "scrape_1.ogg",
     "lufs": -23.8,
     "peak": -13.0,
     "s": 2.339
    },
    {
-    "file": "scrape_2.wav",
+    "file": "scrape_2.ogg",
     "lufs": -24.0,
     "peak": -13.4,
     "s": 2.772
    },
    {
-    "file": "scrape_3.wav",
+    "file": "scrape_3.ogg",
     "lufs": -24.3,
     "peak": -15.7,
     "s": 2.346
@@ -5745,13 +6447,13 @@
     "s": 3.07
    },
    {
-    "file": "scrape_5.wav",
+    "file": "scrape_5.ogg",
     "lufs": -23.5,
     "peak": -11.3,
     "s": 2.276
    },
    {
-    "file": "scrape_6.wav",
+    "file": "scrape_6.ogg",
     "lufs": -23.6,
     "peak": -7.4,
     "s": 2.411
@@ -5771,14 +6473,14 @@
    {
     "file": "screw_1.wav",
     "lufs": -29.8,
-    "peak": -4.1,
-    "s": 0.7
+    "peak": -3.2,
+    "s": 0.684
    },
    {
     "file": "screw_2.wav",
     "lufs": -30.0,
-    "peak": -4.4,
-    "s": 0.694
+    "peak": -4.5,
+    "s": 0.673
    },
    {
     "file": "screw_3.wav",
@@ -5789,14 +6491,14 @@
    {
     "file": "screw_4.wav",
     "lufs": -30.5,
-    "peak": -4.0,
-    "s": 0.699
+    "peak": -4.1,
+    "s": 0.621
    },
    {
     "file": "screw_5.wav",
     "lufs": -29.5,
-    "peak": -4.0,
-    "s": 0.7
+    "peak": -3.6,
+    "s": 0.683
    }
   ],
   "kind": "recorded",
@@ -5971,14 +6673,14 @@
    {
     "file": "shutter_4.wav",
     "lufs": -24.5,
-    "peak": -9.4,
-    "s": 0.955
+    "peak": -9.5,
+    "s": 0.836
    },
    {
     "file": "shutter_5.wav",
     "lufs": -23.5,
     "peak": -3.6,
-    "s": 0.868
+    "s": 0.856
    }
   ],
   "kind": "recorded, with worked-out layers",
@@ -5995,26 +6697,26 @@
    {
     "file": "sip_1.wav",
     "lufs": -30.8,
-    "peak": -16.3,
-    "s": 1.222
+    "peak": -16.4,
+    "s": 1.173
    },
    {
     "file": "sip_2.wav",
     "lufs": -31.0,
     "peak": -12.8,
-    "s": 1.207
+    "s": 1.215
    },
    {
     "file": "sip_3.wav",
     "lufs": -31.3,
     "peak": -11.9,
-    "s": 1.186
+    "s": 1.172
    },
    {
-    "file": "sip_4.wav",
+    "file": "sip_4.ogg",
     "lufs": -31.5,
     "peak": -8.5,
-    "s": 1.249
+    "s": 1.256
    }
   ],
   "kind": "recorded",
@@ -6028,25 +6730,25 @@
   "files": [
    {
     "file": "slam_1.ogg",
-    "lufs": -12.0,
+    "lufs": -11.9,
     "peak": -1.2,
     "s": 4.419
    },
    {
     "file": "slam_2.ogg",
-    "lufs": -10.4,
+    "lufs": -11.7,
     "peak": -1.2,
     "s": 4.547
    },
    {
     "file": "slam_3.ogg",
-    "lufs": -10.6,
+    "lufs": -12.2,
     "peak": -1.2,
     "s": 4.547
    },
    {
     "file": "slam_4.ogg",
-    "lufs": -10.7,
+    "lufs": -12.3,
     "peak": -1.2,
     "s": 4.428
    }
@@ -6118,33 +6820,33 @@
   "files": [
    {
     "file": "snap_1.wav",
-    "lufs": -25.4,
+    "lufs": -25.7,
     "peak": -1.2,
     "s": 0.191
    },
    {
     "file": "snap_2.wav",
-    "lufs": -22.6,
+    "lufs": -22.7,
     "peak": -1.2,
-    "s": 0.204
+    "s": 0.21
    },
    {
     "file": "snap_3.wav",
-    "lufs": -23.7,
+    "lufs": -23.8,
     "peak": -1.2,
-    "s": 0.173
+    "s": 0.172
    },
    {
     "file": "snap_4.wav",
     "lufs": -22.5,
     "peak": -1.2,
-    "s": 0.206
+    "s": 0.207
    },
    {
     "file": "snap_5.wav",
-    "lufs": -25.9,
+    "lufs": -25.8,
     "peak": -1.2,
-    "s": 0.19
+    "s": 0.191
    }
   ],
   "kind": "recorded",
@@ -6435,13 +7137,13 @@
     "file": "squelch_2.wav",
     "lufs": -25.0,
     "peak": -4.7,
-    "s": 0.671
+    "s": 0.626
    },
    {
     "file": "squelch_3.wav",
     "lufs": -25.3,
     "peak": -2.3,
-    "s": 0.509
+    "s": 0.49
    },
    {
     "file": "squelch_4.wav",
@@ -6453,13 +7155,13 @@
     "file": "squelch_5.wav",
     "lufs": -24.5,
     "peak": -4.0,
-    "s": 0.952
+    "s": 0.885
    },
    {
     "file": "squelch_6.wav",
     "lufs": -24.9,
     "peak": -1.2,
-    "s": 0.62
+    "s": 0.543
    },
    {
     "file": "squelch_7.wav",
@@ -7054,6 +7756,96 @@
    "tdc/mechanical_Breville_Electric_Juicer_Toggle_Switch.wav"
   ]
  },
+ "sweep_1": {
+  "bed": false,
+  "files": [
+   {
+    "file": "sweep_1.wav",
+    "lufs": -25.0,
+    "peak": -15.4,
+    "s": 1.1
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/communications_Tuning_AM_Radio.wav"
+  ]
+ },
+ "sweep_2": {
+  "bed": false,
+  "files": [
+   {
+    "file": "sweep_2.wav",
+    "lufs": -25.0,
+    "peak": -15.6,
+    "s": 1.1
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/communications_Tuning_FM_Radio.wav"
+  ]
+ },
+ "sweep_3": {
+  "bed": false,
+  "files": [
+   {
+    "file": "sweep_3.wav",
+    "lufs": -25.0,
+    "peak": -16.2,
+    "s": 1.1
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Radio_short_wave_frequency.ogg"
+  ]
+ },
+ "sweep_4": {
+  "bed": false,
+  "files": [
+   {
+    "file": "sweep_4.wav",
+    "lufs": -25.0,
+    "peak": -17.6,
+    "s": 1.1
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/communications_Tuning_AM_Radio.wav"
+  ]
+ },
+ "sweep_5": {
+  "bed": false,
+  "files": [
+   {
+    "file": "sweep_5.wav",
+    "lufs": -25.0,
+    "peak": -12.9,
+    "s": 1.099
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "tdc/communications_Tuning_FM_Radio.wav"
+  ]
+ },
+ "sweep_6": {
+  "bed": false,
+  "files": [
+   {
+    "file": "sweep_6.wav",
+    "lufs": -25.0,
+    "peak": -15.4,
+    "s": 1.1
+   }
+  ],
+  "kind": "recorded",
+  "recordings": [
+   "commons/Radio_short_wave_frequency.ogg"
+  ]
+ },
  "swing": {
   "bed": false,
   "files": [
@@ -7290,27 +8082,27 @@
   "files": [
    {
     "file": "teeth_1.ogg",
-    "lufs": -20.8,
-    "peak": -1.4,
-    "s": 2.0
+    "lufs": -21.0,
+    "peak": -1.2,
+    "s": 1.508
    },
    {
     "file": "teeth_2.ogg",
     "lufs": -21.0,
     "peak": -1.8,
-    "s": 1.99
+    "s": 1.86
    },
    {
     "file": "teeth_3.ogg",
     "lufs": -21.7,
     "peak": -1.2,
-    "s": 1.991
+    "s": 1.884
    },
    {
     "file": "teeth_4.ogg",
     "lufs": -21.5,
     "peak": -5.4,
-    "s": 1.993
+    "s": 1.991
    }
   ],
   "kind": "recorded",
@@ -7710,19 +8502,19 @@
     "file": "unlock_safe_1.wav",
     "lufs": -22.8,
     "peak": -6.9,
-    "s": 0.763
+    "s": 0.736
    },
    {
     "file": "unlock_safe_2.wav",
     "lufs": -23.0,
     "peak": -7.2,
-    "s": 0.767
+    "s": 0.751
    },
    {
     "file": "unlock_safe_3.wav",
     "lufs": -23.3,
     "peak": -8.1,
-    "s": 0.766
+    "s": 0.681
    }
   ],
   "kind": "recorded, with worked-out layers",
@@ -8476,32 +9268,32 @@
    {
     "file": "vend_1.ogg",
     "lufs": -20.8,
-    "peak": -4.6,
-    "s": 2.137
+    "peak": -4.5,
+    "s": 2.104
    },
    {
     "file": "vend_2.ogg",
     "lufs": -21.0,
-    "peak": -5.1,
-    "s": 2.137
+    "peak": -5.0,
+    "s": 2.105
    },
    {
     "file": "vend_3.ogg",
     "lufs": -21.3,
     "peak": -5.8,
-    "s": 2.137
+    "s": 2.114
    },
    {
     "file": "vend_4.ogg",
     "lufs": -21.5,
     "peak": -4.6,
-    "s": 2.137
+    "s": 2.104
    },
    {
     "file": "vend_5.ogg",
     "lufs": -20.5,
     "peak": -3.1,
-    "s": 2.139
+    "s": 2.106
    }
   ],
   "kind": "recorded, with worked-out layers",

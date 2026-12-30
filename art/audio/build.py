@@ -8,9 +8,15 @@ OUT = ROOT + '/game/assets/sfx/'; MAN = HERE + '/manifest.json'
 MODS = [m for m in ('foley', 'foley2', 'foley3', 'voices', 'beds', 'music', 'ends') if os.path.exists(f'{HERE}/{m}.py')]
 WORKED = ('body(', 'ring(', 'heavy(', 'steelbox(', 'cabinet(', 'deskbox(', 'osc(', 'white(', 'pink(', 'coloured(', 'groan(', 'slip(', 'rub(', 'pz(', 'thump(', 'glottis(', 'strike(')
 
-def finish(x, lv, bed=False, ceil=-1.2, hpf=22, head=.0012, tail=.012):
-    x = np.asarray(x, float); x = hp(x, hpf, 1 if bed else 2) if hpf else x
-    if not bed: x = trim(x, -62, .0015, .02); x = fade(x, head, min(tail + len(x) / SR * .02, .2))
+SLOW = ('groan', 'rumble', 'breath', 'mybreath', 'far_', 'kettle', 'tune', 'whisper', 'shrink', 'liftmove', 'hush', 'purr', 'pipe_water', 'goldrise', 'door_', 'end_', 'v_', 'vq_', 'stinger', 'gasp', 'dial', 'spin', 'drip', 'steam', 'vendslide', 'growl', 'sweep', 'ceiling', 'holdmusic', 'mugdoor', 'letter')
+def finish(x, lv, bed=False, ceil=-1.2, hpf=22, head=.0012, tail=.012, prompt=False):
+    x = np.asarray(x, float)
+    if hpf and bed: k = min(len(x), 4 * SR); x = hp(np.concatenate([x[-k:], x]), hpf, 1)[k:] # the filter is already running when the loop begins
+    elif hpf: x = hp(x, hpf, 2)
+    if not bed: x = trim(x, -62, .0015, .02)
+    if not bed and prompt: # you pressed something: no waiting for the recording to begin
+        m = np.abs(x) if x.ndim == 1 else np.abs(x).max(1); on = int(np.flatnonzero(m > m.max() * .03)[0]); x = x[max(0, on - n_(.014)):]; head = .009 if on > n_(.014) else head
+    if not bed: x = fade(x, head, min(tail + len(x) / SR * .02, .2))
     if not bed: x = x - x.mean(0) * (1 if len(x) > SR else 0)
     g = lv - loudness(x, not bed); y = x * db(g); p = true_peak(y)
     if p > ceil: # hold single peaks back a little before turning the whole thing down
@@ -51,7 +57,7 @@ def main(a):
         v = F[k]; t = time.time(); CUR[0] = k; USED.pop(k, None); L = []
         try:
             for i in range(v['n']):
-                r = seed(f'{k}{i}'); sys.modules[v['mod']].R = dsp.R; x = v['f'](i); bed = v.get('bed', False); y = finish(x, v['lv'] + (v.get('vary', .6) * float(np.random.default_rng(i).uniform(-1, 1)) if v['n'] > 1 and not bed else 0), bed, v.get('ceil', -1.2), v.get('hpf', 22)); p = save(OUT + fn(k, i, v), y, bed, v.get('q', .55)); L.append(dict(file=os.path.basename(p), s=round(len(y) / SR, 3), lufs=round(loudness(y, not bed), 1), peak=round(true_peak(y), 1)))
+                r = seed(f'{k}{i}'); sys.modules[v['mod']].R = dsp.R; x = v['f'](i); bed = v.get('bed', False); y = finish(x, v['lv'] + (v.get('vary', .6) * float(np.random.default_rng(i).uniform(-1, 1)) if v['n'] > 1 and not bed else 0), bed, v.get('ceil', -1.2), v.get('hpf', 22), prompt=v.get('prompt', not k.startswith(SLOW))); p = save(OUT + fn(k, i, v), y, bed, v.get('q', .55)); L.append(dict(file=os.path.basename(p), s=round(len(y) / SR, 3), lufs=round(loudness(y, not bed), 1), peak=round(true_peak(y), 1)))
             src = inspect.getsource(v['f']); u_ = sorted(USED.get(k, ())); man[k] = dict(kind='synthesised' if not u_ else 'recorded, with worked-out layers' if any(w in src for w in WORKED) else 'recorded', bed=v.get('bed', False), files=L, recordings=u_); print(f"{k:14s} {v['n']}x  {L[0]['s']:.2f}s {L[0]['lufs']} pk{L[0]['peak']}  {time.time() - t:.1f}s")
         except Exception as e: bad.append(k); print('FAILED', k, repr(e)); traceback.print_exc(limit=-2)
         note(k, man.get(k))

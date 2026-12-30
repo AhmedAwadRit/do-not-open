@@ -165,7 +165,7 @@ def _(i):
     k = [t for t, l in ons(KNK, 200, -12, .12)]; x = c(KNK, k[int(i * len(k) / 8)], .17, hpf=30, sp=.55); t = body(47 + 2 * (i % 3), .16, .8); return into(mix((0, 0, t), (0, -3, heavy(lp(x, 900), -3)), (.001, -9, heavy(strike(ring(plate_modes(1.05, 2.05, .055, 'steel', 1300, 18), 1.1, (5, .009)), 6, .2), -20))), 'chamber', -13, 0, tail=1.4)
 @fam('knock', 8, -23)
 def _(i): k = [t for t, l in ons(KNK, 600, -10, .12)]; x = c(KNK, k[int((i + .5) * len(k) / 8)], .15, hpf=90, sp=.9 * jig(i)); return heavy(mix((0, 0, x), (0, -8, body(110, .03, .2))), -7)
-@fam('slam', 4, -9)
+@fam('slam', 4, -11.5)
 def _(i):
     x = mix((0, 0, body(41, .24, 1.4)), (0, -2, c('doors_Hussman_Large_Industrial_Freezer_Door_Open_Close', 3.40, .5, hpf=25, sp=.6)), (.004, -3, c('metal_Bang', .0, .66, sp=(.5, .55, .47, .6)[i])), (.10, -8, c('doors_Close_Reverberant', .07, 1.2, sp=.6)), (.16, -10, c(WM % 'metal_falling_02', .0, .9, sp=.5)), (.0, -6, c('metal_Giant_Tub', .0, 2.2, hpf=35, sp=.7))); return into(heavy(x, -7), 'chamber', -10, 0, tail=2.6)
 @fam('wheel', 3, -20)

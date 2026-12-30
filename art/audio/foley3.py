@@ -78,3 +78,7 @@ def _(i):
     return mix((0, -3, at('ceramics_Bowl_Ceramic_Pick_Up_Put_Down', i, 6, .3, th=-8, gap=.3)), (.0, -7, body(96, .05, .3)), (.25, 0, unit(x)))
 @fam('pickup', 6, -31)
 def _(i): return mix((0, 0, unit(cc('objects_Jacket_Put_On_Zip_Unzip_Take_Off', (1.4, 2.6, 13.6, 14.8, 16.2, 17.4)[i], .34, 160, 12))), (.02, -5, unit(at('ceramics_Bowl_Ceramic_Pick_Up_Put_Down' if i % 2 else 'objects_Aluminum_Can_Pick_Up_Put_Down', i, 5, .12, th=-14, sp=.8))), (.01, -9, body(180, .02, .1)))
+@fam('camera', 5, -27)
+def _(i): f = ('communications_Canon_DL_9000_Click_Auto_Wind_Shutter', 'communications_Kodak_M4_Instamatic_Movie_Camera_Trigger_Unlock_Pop', 'communications_Projector_Slide_Changes')[(0, 1, 0, 2, 1)[i]]; return at(f, i, 6, .45, th=-14, gap=.3, hpf=140, sp=1.05 * jig(i))
+@fam('chains', 5, -27)
+def _(i): return cc('chains_Chains_Rattling_Rustling', .5 + 1.7 * i, 1.5, 120, 10, sp=.9 * jig(i))

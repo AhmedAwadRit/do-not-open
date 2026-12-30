@@ -3,6 +3,9 @@ Recorded material is never simply looped: it is dealt out again in overlapping p
 from foley2 import *
 import foley, foley2, dsp
 FAM = {}
+def fam(name, n, lv, **o):
+    def w(f): FAM[name] = dict(f=f, n=n, lv=lv, **o); return f
+    return w
 def bed(name, lv=-28, **o):
     def w(f): FAM[name] = dict(f=lambda i: loopable(f(), o.get('xf', 2.5)), n=1, lv=lv, bed=True, body=f, **o); return f
     return w
@@ -77,7 +80,7 @@ def whistle(d, n=2):
 def _(): d = 37.3; cr = scatter(d, 14, lambda: tickn(u(.3, 3.5), 400, 9000), 1, -26, 0, .6); return transistor(lay((0, white(d) * wander(d, 1.6, .45, 1)), (-6, one_(AM, d, 1, 27, 120)), (-8, one_(SW, d, 1, None, 120)), (-10, whistle(d)), (-7, cr), (-14, mains(d, {2: 1, 4: .7, 6: .4}))))
 @bed('lp_carrier', -33)
 def _(): d = 21.1; return transistor(lay((0, bp(white(d), 200, 5000)), (-5, mains(d, {1: .6, 2: 1, 3: .4, 4: .5})), (-12, whistle(d, 1)), (-12, scatter(d, 4, lambda: tickn(u(.3, 1.4), 500, 8000), 1, -20))))
-for i, (f, a) in enumerate(((AM, 3.), (FMR, 2.), (SW, 5.), (AM, 14.), (FMR, 16.), (SW, 14.))):
+for i, (f, a) in enumerate(((AM, 3.), (FMR, 2.), (SW, 5.), (AM, 14.), (FMR, 16.), (SW, 10.))):
     @fam('sweep_%d' % (i + 1), 1, -25)
     def _(k, f=f, a=a): return transistor(fade(c(f, a, 1.1, hpf=120), .03, .25))
 # ================================================================ the door
