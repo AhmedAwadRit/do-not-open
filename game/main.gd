@@ -348,7 +348,6 @@ func _on_paper() -> void: if not paper.press() and mode == MENU and (paper.at.x 
 func use(h: Dictionary) -> void:
 	var s := g.state; var id: String = h.id; var a = h.arg; var p := g.prompt(id)
 	if p.is_empty(): return
-	you.touch(h)
 	if p.use and not (you.focus_id == id and a != null and str(a) not in ["cover", "knob", "dial"]):
 		if id == "redbutton" and s.held == "cat": you.swing = 0.6
 		you.swing = 1.0; g.act(id); return

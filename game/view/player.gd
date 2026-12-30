@@ -15,8 +15,7 @@ var left_hold := 0.0 ## the torch in the other hand, out of the picture
 var cross := 2.0 ## how far away the torch meets the line of sight
 var left: Node3D
 var left_id := ""
-var both: Hands
-var seen := {} ## what is under the pointer
+var hand: Node3D
 var ink := Ink.new()
 
 var yaw := 0.0
@@ -53,7 +52,10 @@ func build(room_: Room, rules: GameRules) -> void:
 	glow = OmniLight3D.new(); glow.light_color = Color(1.0, 0.93, 0.82); glow.omni_range = 1.4; glow.light_cull_mask = IN_HAND; glow.light_specular = 0.3; glow.light_volumetric_fog_energy = 0.0; glow.position = Vector3(0.05, 0.12, -0.05); cam.add_child(glow)
 	rig = Node3D.new(); cam.add_child(rig)
 	torch = Torch.new(); rig.add_child(torch); torch.build(room.item("flashlight"))
-	both = Hands.new(); rig.add_child(both); both.build(room, self); both.torch_grip(torch.body); left = both.left
+	hand = load("res://assets/models/hand.glb").instantiate(); Mats.dress(hand); torch.add_child(hand); hand.rotation.y = PI
+	for c in hand.get_children(): if c is Node3D: c.position = Vector3.ZERO
+	left = Node3D.new(); rig.add_child(left)
+	for mi: MeshInstance3D in hand.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ink.build(room, cam)
 
 func place(at: Vector3, yaw_: float, pitch_ := 0.0) -> void:
@@ -122,14 +124,10 @@ func update(dt: float, t: float) -> void:
 	kick.x = maxf(0.0, kick.x - dt * 1.2)
 	cam.global_transform = xf; cam.fov = lerpf(lerpf(base_fov, 36.0, zoom), 54.0, focus_t); hands(dt, t, speed)
 
-func shake(a: float) -> void:
-	kick.x = maxf(kick.x, a); if a >= 0.6 and not calm: both.use("flinch", Vector3.ZERO)
-
-## The left hand goes to what you just used: h is what pick() found.
-func touch(h: Dictionary) -> void: if not h.is_empty() and not free: both.touch(h); swing = 0.0
+func shake(a: float) -> void: kick.x = maxf(kick.x, a)
 
 func hands(dt: float, t: float, speed: float) -> void:
-	turn = turn.lerp(Vector2.ZERO, 1.0 - exp(-dt * 9.0)); sway = sway.lerp(turn * 6.0, 1.0 - exp(-dt * 12.0))
+	turn = turn.lerp(Vector2.ZERO, 1.0 - exp(-dt * 9.0)); sway = sway.lerp(turn * 6.0, 1.0 - exp(-dt * 12.0)); swing = maxf(0.0, swing - dt * 2.4)
 	var s := g.state; var hide: float = room.glide("hands", 1.0 if s.hiding or s.peeping or s.small else 0.0, 10, dt)
 	var side := 0.205 + 0.03 * focus_t; var low := -0.185 - 0.02 * zoom - 0.5 * hide - 0.05 * focus_t
 	torch.position = Vector3(side + sin(bob * 0.5) * 0.008 * minf(speed, 1.0) - sway.x * 0.25, low - absf(cos(bob * 0.5)) * 0.010 * minf(speed, 1.0) + sin(t * 1.3) * 0.0022 + sway.y * 0.2, -0.36)
@@ -141,20 +139,24 @@ func hands(dt: float, t: float, speed: float) -> void:
 	torch.basis = torch.basis.orthonormalized().slerp(Basis.looking_at(target - torch.position, Vector3.UP), 1.0 - exp(-dt * 16.0))
 	torch.on = s.flash and not s.hiding; torch.lean = smoothstep(0.0, 1.0, focus_t); torch.update(dt, t)
 	glow.light_energy = lerpf(glow.light_energy, 0.05 + 0.30 * torch.heat, 1.0 - exp(-dt * 6.0))
-	left.position = Hands.HOME + Vector3(-sway.x * 0.25, -0.5 * hide - 0.10 * focus_t + sin(t * 1.2 + 1.0) * 0.002 + absf(sin(bob * 0.5)) * 0.008 * minf(speed, 1.0), 0.0)
+	left.position = Vector3(-0.20 - sway.x * 0.25 + 0.03 * swing, -0.20 - 0.5 * hide - 0.10 * focus_t + sin(t * 1.2 + 1.0) * 0.002 + absf(sin(bob * 0.5)) * 0.008 * minf(speed, 1.0), -0.40 - 0.24 * sin(swing * PI)); left.rotation = Vector3(-0.6 * sin(swing * PI), 0, 0)
 	var id: String = s.held if s.held != null else ""
 	if id != left_id: _take(id)
 	var violet: bool = id == "torch" and enabled and not s.hiding
-	if swing > 0.0: # something was used without saying where
-		if both.kind == "": both.use("press", from + ad * cross, -ad)
-		swing = 0.0
-	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and both.kind in ["press", "flat", "thumb"] and seen.get("near", false): both.stay = true; both.target = seen.point; both.normal = seen.normal
-	both.update(dt, t, speed)
 	ink.update(g, dt, cam, violet, (cam.global_position + ad * cross - ink.light.global_position).normalized())
 	var vm: StandardMaterial3D = Mats.get_mat("m_violet"); vm.emission_enabled = true; vm.emission = Color(0.45, 0.15, 1.0); vm.emission_energy_multiplier = 5.0 * ink.strength
 
+const MUG := [Vector3(0, -0.03, -0.02), Vector3(0.35, 0.5, 0), 1.25]
 const IN_HAND := 1 << 12 ## what you hold is lit by the light that comes back off the walls
-func _take(id: String) -> void: left_id = id; both.hold(id, room.item(id) if id != "" else null)
+const GRIP := {mug = MUG, mug_tea = MUG, mug_water = MUG, mug_fish = MUG, cola = MUG, smallcan = MUG, duck = MUG, coin = [Vector3(0.03, 0.06, 0.04), Vector3(1.1, 0.4, 0), 1.5], axe = [Vector3(-0.02, -0.20, -0.12), Vector3(-0.30, 1.95, 0.0), 1.0], extinguisher = [Vector3(0.02, -0.38, -0.12), Vector3(0, 0.5, 0), 0.9], torch = [Vector3(0, 0, 0.05), Vector3(0, PI + 0.0, 0), 1.0], torch_dead = [Vector3(0, 0, 0.05), Vector3(0.1, PI + 0.3, 0.1), 1.0], pizza = [Vector3(0.0, -0.10, -0.18), Vector3(0.15, 0.3, 0), 0.8], cat = [Vector3(0.0, -0.24, -0.1), Vector3(0, 0.9, 0), 1.0], resign = [Vector3(0, -0.02, -0.02), Vector3(1.1, 0.15, 0), 1.0], resign_signed = [Vector3(0, -0.02, -0.02), Vector3(1.1, 0.15, 0), 1.0], signhalf = [Vector3(0.02, -0.06, -0.1), Vector3(0.1, 0.3, 0.05), 0.6], keycard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], redcard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], handbookc = [Vector3(0, -0.04, -0.03), Vector3(1.0, 0.15, 0), 0.9]}
+
+func _take(id: String) -> void:
+	left_id = id
+	for c in left.get_children(): c.queue_free()
+	if id == "": return
+	var o := room.item(id); var gr: Array = GRIP.get(id, [Vector3(0.02, 0.015, 0.0), Vector3(0.75, 0.6, 0), 1.35]); left.add_child(o); o.position = gr[0]; o.rotation = gr[1]; o.scale = Vector3.ONE * gr[2]
+	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.layers = 1 | IN_HAND
+	swing = 0.0; left.position.y -= 0.25
 
 func _push_chair() -> void:
 	var c: Vector2 = room.k.chair; var d := c - Vector2(position.x, position.z); var l := d.length()
@@ -177,8 +179,7 @@ func pick() -> Dictionary:
 		var a: Area3D = h.collider; skip.append(a.get_rid())
 		var bx: Vector3 = a.get_child(0).shape.size; var vol := bx.x * bx.y * bx.z
 		if first < 0.0: first = d
-		if vol < size: size = vol; best = {id = a.get_meta("spot"), arg = a.get_meta("arg") if a.has_meta("arg") else null, node = a.get_meta("node"), point = h.position, normal = h.normal, dist = d}
-	seen = best
+		if vol < size: size = vol; best = {id = a.get_meta("spot"), arg = a.get_meta("arg") if a.has_meta("arg") else null, node = a.get_meta("node"), point = h.position, dist = d}
 	if best.is_empty(): return best
 	best.near = best.dist < reach or focus_id != ""
 	return best

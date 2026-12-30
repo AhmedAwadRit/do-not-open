@@ -83,7 +83,7 @@ static func _make(n: String) -> Material:
 			return m
 		"m_eye":
 			var m := ShaderMaterial.new()
-			m.shader = load("res://shaders/eye.gdshader"); m.set_shader_parameter("white_map", tex("eye_white")); m.set_shader_parameter("iris_map", tex("eye_iris"))
+			m.shader = load("res://shaders/eye.gdshader")
 			return m
 		"m_founder":
 			var m := StandardMaterial3D.new()
