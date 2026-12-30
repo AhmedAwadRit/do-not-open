@@ -1,8 +1,8 @@
 shader_type canvas_item;
 // The last pass: everything the eye or the lens does to the picture.
 uniform sampler2D view : hint_screen_texture, filter_linear;
-uniform float grain = 0.05;
-uniform float vignette = 0.55;
+uniform float grain = 0.022;
+uniform float vignette = 0.34;
 uniform float warp = 0.0;
 uniform float mono = 0.0;
 uniform float off = 0.0; // a television being switched off
@@ -12,11 +12,12 @@ uniform float slats = 0.0;
 uniform float grille = 0.0;
 uniform float frost = 0.0;
 uniform float bright = 1.0;
-uniform float fringe = 0.0014;
+uniform float fringe = 0.0005;
 uniform vec4 wash : source_color = vec4(0.0);
 uniform vec3 tint = vec3(1.0);
 uniform vec2 peep_at = vec2(0.5);
-uniform float lines = 900.0;
+uniform float lines = 1080.0;
+uniform float sharp = 0.0;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 void fragment() {
@@ -26,6 +27,7 @@ void fragment() {
 	if (off > 0.0) { float hh = mix(1.0, 0.004, smoothstep(0.0, 0.55, off)), ww = mix(1.0, 0.0, smoothstep(0.5, 1.0, off)); vec2 q = (uv - 0.5) / vec2(max(ww, 0.0001), hh); sq = step(abs(q.x), 0.5) * step(abs(q.y), 0.5); uv = 0.5 + q; }
 	vec2 fr = (uv - 0.5) * fringe * (1.0 + warp * 6.0);
 	vec3 col = vec3(textureLod(view, uv + fr, 0.0).r, textureLod(view, uv, 0.0).g, textureLod(view, uv - fr, 0.0).b);
+	if (sharp > 0.0) { vec2 q = SCREEN_PIXEL_SIZE; vec3 a = textureLod(view, uv + vec2(q.x, 0.0), 0.0).rgb, b = textureLod(view, uv - vec2(q.x, 0.0), 0.0).rgb, d = textureLod(view, uv + vec2(0.0, q.y), 0.0).rgb, e2 = textureLod(view, uv - vec2(0.0, q.y), 0.0).rgb; vec3 lo = min(col, min(min(a, b), min(d, e2))), hi = max(col, max(max(a, b), max(d, e2))); col = clamp(col + (col * 4.0 - a - b - d - e2) * 0.25 * sharp, lo * 0.96, hi * 1.04); }
 	if (frost > 0.0) { float e = smoothstep(0.75 - frost * 0.6, 1.1, sqrt(r2) * 1.7 + n(uv * vec2(asp, 1.0) * 26.0) * 0.35 + n(uv * vec2(asp, 1.0) * 70.0) * 0.2); col = mix(col, vec3(0.75, 0.86, 0.95) * (0.45 + 0.5 * n(uv * 160.0)), e * frost); }
 	col *= tint * bright;
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.92, 0.98, 1.05), mono);

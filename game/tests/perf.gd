@@ -6,7 +6,7 @@ var torch: Torch
 var rows := []
 var off := [
 	["all on", func(): pass], ["no cctv", func(): room.cctv_every = 9999.0; room.cctv_wait = 9999.0], ["no fog", func(): room.env.volumetric_fog_enabled = false], ["no ssao", func(): room.env.ssao_enabled = false], ["no glow", func(): room.env.glow_enabled = false],
-	["msaa off", func(): get_viewport().msaa_3d = Viewport.MSAA_DISABLED], ["no monitor shadow", func(): room.light_monitor.shadow_enabled = false], ["torch hard shadow", func(): torch.hot.light_size = 0.0], ["no torch shadow", func(): torch.hot.shadow_enabled = false], ["no monitor light", func(): room.light_monitor.visible = false; room.k.nomon = true], ["no fills", func(): room.light_term.visible = false; room.light_vend.visible = false; torch.bounce.visible = false; torch.spill.light_energy = 0.0]]
+	["msaa off", func(): get_viewport().msaa_3d = Viewport.MSAA_DISABLED], ["no monitor shadow", func(): room.light_monitor.shadow_enabled = false], ["torch hard shadow", func(): torch.hot.light_size = 0.0], ["no torch shadow", func(): torch.hot.shadow_enabled = false], ["no monitor light", func(): room.light_monitor.visible = false; room.k.nomon = true], ["no fills", func(): room.light_term.visible = false; room.light_vend.visible = false; torch.bounce.visible = false]]
 func _ready() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var rules := GameRules.new(); rules.start()

@@ -153,18 +153,43 @@ func _lights() -> void:
 	light_chamber = SpotLight3D.new(); light_chamber.light_energy = 0.0; light_chamber.spot_range = 9.0; light_chamber.spot_angle = 48.0; light_chamber.shadow_enabled = true; light_chamber.light_size = 0.12; light_chamber.light_volumetric_fog_energy = 2.5
 	add_child(light_chamber); light_chamber.position = Vector3(0, 1.7, 3.9)
 
+# ------------------------------------------------------------------ light that comes off things
+var gi: VoxelGI
+var motes: GPUParticles3D
+func passes_light() -> bool: return gi != null and gi.visible
+func quality(q: int, refl: int) -> void:
+	if q >= 2 and gi == null: _voxels()
+	if gi: gi.visible = q >= 2
+	if motes == null: _motes()
+	motes.visible = q >= 1; motes.amount_ratio = [0.0, 0.4, 0.8, 1.0][q]
+	env.ambient_light_energy = 0.10 if not passes_light() else 0.055
+func _voxels() -> void:
+	if RenderingServer.get_current_rendering_method() != "forward_plus": return
+	gi = VoxelGI.new(); gi.size = Vector3(4.8, 2.9, 4.4); gi.position = Vector3(0, 1.3, 0); gi.subdiv = VoxelGI.SUBDIV_128; add_child(gi)
+	var kept := "res://assets/light/room_voxels.res"
+	if not ResourceLoader.exists(kept): gi.queue_free(); gi = null; return # made by res://tests/voxels.tscn after the room changes
+	gi.data = load(kept)
+## Dust in the air. It only shows where light goes through it.
+func _motes() -> void:
+	motes = GPUParticles3D.new(); motes.amount = 260; motes.lifetime = 22.0; motes.preprocess = 22.0; motes.visibility_aabb = AABB(Vector3(-2.3, 0, -2.1), Vector3(4.6, 2.7, 4.2)); motes.fixed_fps = 30
+	var p := ParticleProcessMaterial.new(); p.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; p.emission_box_extents = Vector3(2.0, 1.2, 1.8); p.gravity = Vector3(0, -0.002, 0); p.direction = Vector3(1, 0.2, 0); p.spread = 180.0; p.initial_velocity_min = 0.004; p.initial_velocity_max = 0.02
+	p.turbulence_enabled = true; p.turbulence_noise_strength = 0.03; p.turbulence_noise_scale = 2.0; p.turbulence_noise_speed = Vector3(0.02, 0.01, 0.02); p.scale_min = 0.5; p.scale_max = 1.6; motes.process_material = p
+	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.albedo_color = Color(0.95, 0.95, 0.92, 0.55); m.roughness = 1.0; m.metallic_specular = 0.0; m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA; m.distance_fade_min_distance = 0.12; m.distance_fade_max_distance = 0.45; m.backlight_enabled = true; m.backlight = Color(0.8, 0.8, 0.8)
+	var gt := GradientTexture2D.new(); gt.width = 32; gt.height = 32; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5); var gr := Gradient.new(); gr.set_color(0, Color.WHITE); gr.set_color(1, Color(1, 1, 1, 0)); gt.gradient = gr; m.albedo_texture = gt
+	var q := QuadMesh.new(); q.size = Vector2.ONE * 0.0026; q.material = m; motes.draw_pass_1 = q; motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(motes); motes.position = Vector3(0, 1.3, 0)
+
 # ------------------------------------------------------------------ the monitor
 func _screen() -> void:
-	cctv = SubViewport.new(); cctv.size = Vector2i(320, 204); cctv.render_target_update_mode = SubViewport.UPDATE_DISABLED; cctv.positional_shadow_atlas_size = 1024; cctv.msaa_3d = Viewport.MSAA_DISABLED
+	cctv = SubViewport.new(); cctv.size = Vector2i(640, 408); cctv.render_target_update_mode = SubViewport.UPDATE_DISABLED; cctv.positional_shadow_atlas_size = 2048; cctv.msaa_3d = Viewport.MSAA_2X
 	add_child(cctv)
 	cctv_cam = Camera3D.new(); cctv_cam.fov = 74; cctv_cam.near = 0.08; cctv_cam.far = 14; cctv_cam.cull_mask = V_NORMAL | V_BODY | V_FIGURE
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.BLACK; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.WHITE; e.ambient_light_energy = 0.55; e.tonemap_mode = Environment.TONE_MAPPER_REINHARDT; e.tonemap_exposure = 1.5; e.ssao_enabled = true; e.ssao_intensity = 3.0
 	cctv_cam.environment = e; cctv.add_child(cctv_cam)
-	mon = SubViewport.new(); mon.size = Vector2i(320, 204); mon.disable_3d = true; mon.render_target_update_mode = SubViewport.UPDATE_ALWAYS; mon.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	mon = SubViewport.new(); mon.size = Vector2i(640, 408); mon.disable_3d = true; mon.render_target_update_mode = SubViewport.UPDATE_ALWAYS; mon.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
 	add_child(mon)
-	mon_pic = TextureRect.new(); mon_pic.texture = cctv.get_texture(); mon_pic.size = Vector2(320, 204); mon.add_child(mon_pic)
+	mon_pic = TextureRect.new(); mon_pic.texture = cctv.get_texture(); mon_pic.size = Vector2(640, 408); mon.add_child(mon_pic)
 	var f: Font = load("res://assets/fonts/vt323.ttf")
-	mon_label = _mon_text(f, 16, Vector2(8, 4)); mon_label2 = _mon_text(f, 16, Vector2(8, 182)); mon_big = _mon_text(f, 32, Vector2(0, 80)); mon_big.size = Vector2(320, 40); mon_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mon_label = _mon_text(f, 32, Vector2(26, 14)); mon_label2 = _mon_text(f, 32, Vector2(26, 356)); mon_big = _mon_text(f, 64, Vector2(0, 160)); mon_big.size = Vector2(640, 80); mon_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	screen_mat = ShaderMaterial.new(); screen_mat.shader = load("res://shaders/screen.gdshader"); screen_mat.set_shader_parameter("feed", mon.get_texture())
 	Mats.swap(n.screen, "screen", screen_mat)
 	body = load("res://assets/models/guard.glb").instantiate(); Mats.dress(body); _layer(body, V_BODY); add_child(body)
@@ -467,8 +492,7 @@ func someone(tint: Color) -> Node3D:
 	for c in o.get_children(): if c is Node3D: c.position = Vector3.ZERO
 	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
-			var m := mi.get_surface_override_material(i)
-			if m is StandardMaterial3D and m.albedo_texture: m = m.duplicate(); m.albedo_color = tint; mi.set_surface_override_material(i, m)
+			mi.set_surface_override_material(i, Mats.tinted(mi.get_surface_override_material(i), tint))
 	return o
 func call_visitor(on: bool) -> void:
 	if on:

@@ -213,17 +213,32 @@ func set_opt(k: String, v) -> void:
 	sett[k] = v; apply(k); Store.write(g.save, sett); paper.turn()
 	if k not in ["bright", "volume", "sens", "fov"]: snd.one("scrape", -14, 1.3)
 func apply(k := "") -> void:
-	you.sens = sett.sens; you.invert = sett.invert; you.calm = sett.calm; you.base_fov = float(sett.fov); ui.captions = sett.captions; snd.volume(sett.volume); ui.set_fx("bright", 1.0)
+	you.sens = sett.sens; you.invert = sett.invert; you.calm = sett.calm; you.base_fov = float(sett.fov); ui.captions = sett.captions; ui.set_fx("bright", 1.0)
+	if snd.has_method("volumes"): snd.volumes(sett)
+	else: snd.volume(sett.volume)
+	if ui.has_method("options"): ui.options(sett)
+	ui.set_fx("grain", 0.055 * float(sett.grain)); ui.set_fx("fringe", 0.0016 * float(sett.fringe)); ui.set_fx("sharp", float(sett.sharp))
 	if k in ["", "fullscreen"] and not testing: var wm := DisplayServer.WINDOW_MODE_FULLSCREEN if sett.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED; if DisplayServer.window_get_mode() != wm: DisplayServer.window_set_mode(wm)
-	if k in ["", "quality"]: _quality(int(sett.quality) if int(sett.quality) >= 0 else 2)
+	if k in ["", "vsync"] and not testing: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if sett.vsync else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = int(sett.fps)
+	if k in ["", "quality", "shadows", "reflections", "fog", "textures"]: _quality(int(sett.quality) if int(sett.quality) >= 0 else 2)
+
+## Low, Medium, High, Ultra. Each single choice can overrule its level.
 func _quality(q: int) -> void:
-	sett.quality = q; sett.lines = 400 if q == 0 and sett.get("low", false) else [540, 720, 900, 1080][q]; var e := room.env; var vp := get_viewport()
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; e.volumetric_fog_enabled = q >= 1; e.ssao_enabled = q >= 2; e.glow_enabled = q >= 1; vp.positional_shadow_atlas_size = [2048, 2048, 4096, 4096][q]
-	RenderingServer.environment_set_volumetric_fog_volume_size([32, 48, 64, 96][q], [32, 48, 64, 64][q]); RenderingServer.positional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
-	room.light_monitor.shadow_enabled = q >= 1; room.light_lift.shadow_enabled = q >= 2; room.cctv_every = [0.20, 0.10, 0.07, 0.05][q]; you.torch.set_quality(q); ui.set_fx("lines", float(sett.lines))
+	sett.quality = q; var e := room.env; var vp := get_viewport(); var RS := RenderingServer
+	var sh: int = q if int(sett.shadows) < 0 else int(sett.shadows); var rf: int = q if int(sett.reflections) < 0 else int(sett.reflections); var fg: int = q if int(sett.fog) < 0 else int(sett.fog); var tx: int = q if int(sett.textures) < 0 else int(sett.textures)
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.texture_mipmap_bias = [1.0, 0.4, 0.0, -0.25][tx]; vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tx]; RS.global_shader_parameter_set("detail_amount", 0.0 if tx == 0 else 1.0)
+	e.volumetric_fog_enabled = fg >= 1; RS.environment_set_volumetric_fog_volume_size([32, 64, 96, 160][fg], [32, 48, 64, 96][fg])
+	e.ssao_enabled = q >= 1; RS.environment_set_ssao_quality([RS.ENV_SSAO_QUALITY_VERY_LOW, RS.ENV_SSAO_QUALITY_LOW, RS.ENV_SSAO_QUALITY_MEDIUM, RS.ENV_SSAO_QUALITY_HIGH][q], q < 3, 0.5, 2, 50, 300)
+	e.ssil_enabled = q >= 3; e.glow_enabled = q >= 1; e.ssr_enabled = rf >= 2
+	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 8192][sh]; RS.positional_soft_shadow_filter_set_quality([RS.SHADOW_QUALITY_HARD, RS.SHADOW_QUALITY_SOFT_LOW, RS.SHADOW_QUALITY_SOFT_MEDIUM, RS.SHADOW_QUALITY_SOFT_HIGH][sh])
+	room.light_monitor.shadow_enabled = sh >= 1; room.light_lift.shadow_enabled = sh >= 1; room.cctv_every = [0.10, 0.066, 0.04, 0.04][q]; room.quality(q, rf); you.torch.set_quality(q); you.torch.lit_room = room.passes_light()
 func _scale() -> void:
-	var vp := get_viewport(); vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST; var s := minf(1.0, float(sett.lines) / maxf(1.0, get_window().size.y))
-	if absf(vp.scaling_3d_scale - s) > 0.001: vp.scaling_3d_scale = s
+	var vp := get_viewport(); var cap: float = [720.0, 1080.0, 1440.0, 2160.0][clampi(int(sett.quality), 0, 3)]; if sett.get("low", false): cap = 540.0
+	var s := clampf(minf(1.0, cap / maxf(1.0, get_window().size.y)) * float(sett.scale), 0.3, 1.0); var m := Viewport.SCALING_3D_MODE_BILINEAR if s > 0.99 or RenderingServer.get_current_rendering_method() == "gl_compatibility" else Viewport.SCALING_3D_MODE_FSR
+	if vp.scaling_3d_mode != m: vp.scaling_3d_mode = m
+	if absf(vp.scaling_3d_scale - s) > 0.001: vp.scaling_3d_scale = s; ui.set_fx("lines", float(get_window().size.y))
 ## The first time, look at how the menu runs and step down until it runs well.
 func _tune(dt: float) -> void:
 	if not tuning or mode != MENU or title.T < 2.0: return
@@ -231,7 +246,7 @@ func _tune(dt: float) -> void:
 	if frame_sum < 1.6: return
 	var ms := frame_sum / frames * 1000.0; frames = 0; frame_sum = 0.0
 	if ms > 21.5 and int(sett.quality) > 0: _quality(int(sett.quality) - (2 if ms > 45.0 and int(sett.quality) > 1 else 1)); title.T = 0.8
-	elif ms > 26.0 and not sett.get("low", false): sett.low = true; _quality(0); title.T = 0.8 # an old laptop: fewer, bigger pixels
+	elif ms > 26.0 and not sett.get("low", false): sett.low = true; _quality(0); title.T = 0.8
 	else: tuning = false; Store.write(g.save, sett)
 
 # ------------------------------------------------------------------ every frame

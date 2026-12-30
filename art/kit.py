@@ -1,4 +1,5 @@
 """Modelling and baking kit for Do Not Open. Blender 5.2, run headless or inside a live session.
+BAKE_SCALE=1 bakes at half size for quick looks. NOBAKE=1 keeps the baked sheets and only exports again: right after a change to printed things, wrong after a change to shapes.
 
 Everything is authored in room space: x east, y north, z up, metres. The door is at y = -2, the console at y = +2.
 An Asset collects parts. A part is one object with its own pivot and axes, so the game can move it.
@@ -75,6 +76,15 @@ ROLES = {
     'yellow2':  ('#b5861c', '#97701a', '#8a8f98', .5, .0, .75, .9, .3, 'paint'),
     'orangefish': ('#d0671c', '#b4501a', '#f0a04a', .3, .0, .0, .2, .1, 'plain'),
 }
+# close-up detail in the game: layer in game/assets/tex/detail_*.webp (see art/scans.py), how much, repeats per metre
+PAINT, BRUSHED, CAST, RUST, PLASTIC, WALL, CONCRETE, SCUFFED, GRAIN, CARD, PAPER, CORK, WEAVE, PILE, LEATHER, EARTH = range(16)
+DETAIL = dict(console=(PAINT, .55, 2.6), console2=(PAINT, .6, 2.6), navy=(PAINT, .7, 2.2), dark=(PAINT, .55, 3), door=(PAINT, .8, 1.4), door2=(PAINT, .8, 1.4), red=(PAINT, .6, 3), yellow2=(PAINT, .8, 2), steel=(BRUSHED, .8, 4), chrome=(BRUSHED, .35, 5), brass=(CAST, .8, 5), gold=(CAST, .5, 5), iron=(CAST, 1, 3), rust=(RUST, .8, 2.5),
+    rubber=(LEATHER, .6, 8), black=(PLASTIC, .8, 5), cream=(PLASTIC, .9, 4), grey=(PLASTIC, .9, 4), white=(SCUFFED, .35, 4), redgloss=(PLASTIC, .5, 6), green=(PLASTIC, .6, 6), blue=(PLASTIC, .6, 6), yellow=(PLASTIC, .6, 6), wood=(GRAIN, .75, 2), woodlt=(GRAIN, .65, 2), plaster=(WALL, .9, 1.3), pink=(WALL, .8, 1.3), concrete=(CONCRETE, 1, .8), lino=(SCUFFED, .7, 1.1), bone=(CONCRETE, .8, 4), terra=(CONCRETE, .8, 4),
+    card=(CARD, .9, 5), paper=(PAPER, 1, 6), cork=(CORK, .75, 4), cloth=(WEAVE, .3, 10), orange=(WEAVE, .3, 10), uniform=(WEAVE, .3, 10), shirt=(WEAVE, .25, 12), trouser=(WEAVE, .3, 10), suit=(WEAVE, .3, 12), rot=(WEAVE, .4, 8), glove=(LEATHER, .8, 8), rug=(PILE, 1, 4), coir=(EARTH, .7, 6), fur=(EARTH, .3, 10), soil=(EARTH, .9, 4), skin=(LEATHER, .22, 10), pale=(LEATHER, .3, 9), flesh=(LEATHER, .3, 8))
+def scan(id, kind, res='1K', data=False):
+    p = os.path.join(HERE, 'source', 'ambientcg', id, '%s_%s-JPG_%s.jpg' % (id, res, kind))
+    if not os.path.exists(p): raise SystemExit('missing scan %s: run  python art/fetch_scans.py get %s %s' % (p, res, id))
+    im = bpy.data.images.load(p, check_existing=True); im.colorspace_settings.name = 'Non-Color' if data else 'sRGB'; return im
 GLOW = {'g_green': '#4dff8a', 'g_red': '#ff3322', 'g_amber': '#ffae3a', 'g_white': '#fff1d6', 'g_blue': '#5aa8ff'}
 
 # ---------------------------------------------------------------- materials
@@ -114,66 +124,81 @@ def _noise(nt, pos, scale, detail=4, rough=.6, stretch=None):
     n = _n(nt, 'ShaderNodeTexNoise'); nt.links.new(pos, n.inputs['Vector']); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = rough
     return n.outputs[0]
 
+def _scale(nt, v, k): m = _n(nt, 'ShaderNodeVectorMath', operation='MULTIPLY'); nt.links.new(v, m.inputs[0]); m.inputs[1].default_value = (k, k, k) if isinstance(k, (int, float)) else k; return m.outputs[0]
+def _boxed(nt, img, pos, per_m, turn=0):
+    """a scan laid on from the six sides at real size"""
+    v = _scale(nt, pos, per_m)
+    if turn: m = _n(nt, 'ShaderNodeVectorRotate', rotation_type='AXIS_ANGLE'); nt.links.new(v, m.inputs[0]); m.inputs['Axis'].default_value = (0, 0, 1); m.inputs['Angle'].default_value = turn; v = m.outputs[0]
+    t = _n(nt, 'ShaderNodeTexImage', projection='BOX', projection_blend=.25, interpolation='Cubic'); t.image = img; nt.links.new(v, t.inputs[0]); return t.outputs[0]
+def _grey(nt, c): n = _n(nt, 'ShaderNodeRGBToBW'); nt.links.new(c, n.inputs[0]); return n.outputs[0]
+def _tone(nt, col, f, lo, hi):
+    """multiply a colour by something between lo and hi"""
+    k = _n(nt, 'ShaderNodeMapRange'); nt.links.new(f, k.inputs[0]); k.inputs[3].default_value = lo; k.inputs[4].default_value = hi; g = _n(nt, 'ShaderNodeCombineColor'); [nt.links.new(k.outputs[0], g.inputs[i]) for i in range(3)]; return _mix(nt, 1.0, col, g.outputs[0], 'MULTIPLY')
+MEANS = {}
+def _mean(img):
+    if img.name not in MEANS: a = np.empty(img.size[0] * img.size[1] * 4, np.float32); img.pixels.foreach_get(a); MEANS[img.name] = float((a.reshape(-1, 4)[::97, :3] ** 2.2).mean())
+    return MEANS[img.name]
+
 def role(name):
+    """What a surface is made of and what happened to it. Causes, in order: how it was made, where hands and boots go, where water ran, where dust settles."""
     m = bpy.data.materials.get('R_' + name)
     if m: return m
     m = bpy.data.materials.new('R_' + name); nt = m.node_tree; nt.nodes.clear()
     base, alt, edge, rough, metal, wear, grime, bump, pat = ROLES[name]
     base, alt, edge = lin(base), lin(alt), lin(edge)
-    geo = _n(nt, 'ShaderNodeNewGeometry'); pos = geo.outputs['Position']
-    big = _noise(nt, pos, 2.6, 5, .62); mid = _noise(nt, pos, 14, 4, .65); fine = _noise(nt, pos, 90, 2, .6)
-    col = _mix(nt, _ramp(nt, big, .38, .62), base, alt)
-    col = _mix(nt, _math(nt, 'MULTIPLY', _ramp(nt, fine, .3, .75), .16), col, tuple(min(1, c * 1.5) for c in base))
-    h = fine
-    if pat == 'wood':
-        g = _noise(nt, pos, 7, 5, .6, (9, 9, .8)); col = _mix(nt, _ramp(nt, g, .35, .65), tuple(c * .55 for c in base), col); h = g
+    geo = _n(nt, 'ShaderNodeNewGeometry'); pos = geo.outputs['Position']; sep = _n(nt, 'ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['True Normal'], sep.inputs[0]); up = sep.outputs[2]; psep = _n(nt, 'ShaderNodeSeparateXYZ'); nt.links.new(pos, psep.inputs[0]); height = psep.outputs[2]
+    big = _noise(nt, pos, 2.6, 5, .62); mid = _noise(nt, pos, 14, 5, .65); fine = _noise(nt, pos, 90, 3, .6)
+    col = _mix(nt, _ramp(nt, big, .34, .66), base, alt); h = _math(nt, 'MULTIPLY', fine, .15); extra_rough = 0
+    if pat == 'wood':   # grain runs along x on flat things, up and down on standing ones
+        cx = _n(nt, 'ShaderNodeCombineXYZ'); nt.links.new(psep.outputs[1], cx.inputs[0]); nt.links.new(psep.outputs[0], cx.inputs[1]); cy = _n(nt, 'ShaderNodeCombineXYZ'); nt.links.new(_math(nt, 'ADD', psep.outputs[0], psep.outputs[1]), cy.inputs[0]); nt.links.new(psep.outputs[2], cy.inputs[1])
+        v = _n(nt, 'ShaderNodeMix', data_type='VECTOR'); nt.links.new(_math(nt, 'GREATER_THAN', _math(nt, 'ABSOLUTE', up), .6), v.inputs[0]); nt.links.new(cy.outputs[0], v.inputs[4]); nt.links.new(cx.outputs[0], v.inputs[5])
+        t = _n(nt, 'ShaderNodeTexImage', interpolation='Cubic'); t.image = scan('Wood058', 'Color'); nt.links.new(_scale(nt, v.outputs[1], 1.7), t.inputs[0]); g = _grey(nt, t.outputs[0]); q = _mean(t.image)
+        col = _tone(nt, col, _ramp(nt, g, q * .35, q * 1.7), .34, 1.35); col = _mix(nt, _math(nt, 'MULTIPLY', _ramp(nt, _noise(nt, v.outputs[1], 5, 4, .6, (4, .5, 1)), .52, .75), .35), col, tuple(c * .45 for c in base)); h = _math(nt, 'MULTIPLY', g, .6)
     elif pat == 'metal':
-        g = _noise(nt, pos, 30, 3, .6, (1, 1, 7)); col = _mix(nt, _math(nt, 'MULTIPLY', _ramp(nt, g, .4, .7), .3), col, edge); h = g
+        g = _noise(nt, pos, 30, 3, .6, (1, 1, 7)); col = _mix(nt, _math(nt, 'MULTIPLY', _ramp(nt, g, .4, .7), .22), col, edge); spots = _ramp(nt, _noise(nt, pos, 34, 6, .7), .58, .68); col = _mix(nt, _math(nt, 'MULTIPLY', spots, .45 * grime), col, tuple(c * .45 for c in base)); extra_rough = _math(nt, 'MULTIPLY', spots, .22 * grime); h = _math(nt, 'MULTIPLY', g, .3)
     elif pat in ('plaster', 'concrete'):
-        v = _n(nt, 'ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE'); w = _n(nt, 'ShaderNodeVectorMath', operation='ADD'); nt.links.new(pos, w.inputs[0])
-        d = _n(nt, 'ShaderNodeTexNoise'); nt.links.new(pos, d.inputs['Vector']); d.inputs['Scale'].default_value = 3; ds = _n(nt, 'ShaderNodeVectorMath', operation='SCALE'); nt.links.new(d.outputs[1], ds.inputs[0]); ds.inputs[3].default_value = .5; nt.links.new(ds.outputs[0], w.inputs[1])
-        nt.links.new(w.outputs[0], v.inputs['Vector']); v.inputs['Scale'].default_value = 1.6
-        crack = _math(nt, 'MULTIPLY', _math(nt, 'SUBTRACT', 1, _ramp(nt, v.outputs[0], .0, .012)), _ramp(nt, mid, .48, .6))
-        col = _mix(nt, _math(nt, 'MULTIPLY', crack, .75), col, tuple(c * .25 for c in base))
-        pit = _ramp(nt, fine, .62, .72); col = _mix(nt, _math(nt, 'MULTIPLY', pit, .35), col, tuple(c * .4 for c in base))
-        h = _math(nt, 'SUBTRACT', mid, _math(nt, 'ADD', crack, _math(nt, 'MULTIPLY', pit, .4)))
-    elif pat == 'cloth':
-        ck = _n(nt, 'ShaderNodeTexChecker'); nt.links.new(pos, ck.inputs[0]); ck.inputs['Scale'].default_value = 150
-        col = _mix(nt, _math(nt, 'MULTIPLY', ck.outputs[1], .3), col, tuple(c * .45 for c in base)); h = ck.outputs[1]
+        A, B = (scan('PaintedPlaster015', 'Color', '2K'), scan('PaintedPlaster015', 'Displacement', '2K', True)) if pat == 'plaster' else (scan('Concrete036', 'Color', '2K'), scan('Concrete036', 'Displacement', '2K', True)); C = scan('Concrete036', 'Color', '2K')
+        k = {'plaster': .52, 'concrete': .5}[pat] * (8 if name in ('bone', 'terra', 'cork', 'soil', 'flesh') else 1); s1 = _grey(nt, _boxed(nt, A, pos, k)); s2 = _grey(nt, _boxed(nt, C, pos, k * .73, .6)); q, q2 = _mean(A), _mean(C)
+        col = _tone(nt, col, _ramp(nt, s1, q * .25, q * 1.75), .46, 1.42); col = _tone(nt, col, _ramp(nt, s2, q2 * .4, q2 * 1.6), .80, 1.16); h = _grey(nt, _boxed(nt, B, pos, k)); h = _math(nt, 'MULTIPLY', h, 1.6)
+        if pat == 'plaster' and name != 'flesh':   # a roller leaves faint bands, and paint has been put over older paint
+            fl = _ramp(nt, _math(nt, 'ADD', _noise(nt, pos, 4.2, 9, .74), _math(nt, 'MULTIPLY', big, .25)), .735, .745); rim = _ramp(nt, _math(nt, 'ADD', _noise(nt, pos, 4.2, 9, .74), _math(nt, 'MULTIPLY', big, .25)), .715, .74)
+            col = _mix(nt, _math(nt, 'MULTIPLY', fl, .8), col, lin('#6f7a72') if name != 'pink' else lin('#c9c0b4')); h = _math(nt, 'SUBTRACT', h, _math(nt, 'MULTIPLY', rim, .5))
+    elif pat == 'cloth': h = _math(nt, 'MULTIPLY', mid, .5); col = _tone(nt, col, _ramp(nt, mid, .3, .7), .84, 1.1)
     elif pat == 'lino':
-        br = _n(nt, 'ShaderNodeTexBrick', offset=0.0, squash=1.0); nt.links.new(pos, br.inputs[0]); br.inputs['Scale'].default_value = 1; br.inputs['Mortar Size'].default_value = .004; br.inputs['Brick Width'].default_value = .4; br.inputs['Row Height'].default_value = .4
-        br.inputs['Color1'].default_value = (1, 1, 1, 1); br.inputs['Color2'].default_value = (.45, .45, .45, 1); br.inputs['Mortar'].default_value = (0, 0, 0, 1)
-        col = _mix(nt, .85, col, br.outputs[0], 'MULTIPLY'); st = _noise(nt, pos, 5, 4, .6, (1, 6, 1)); col = _mix(nt, _math(nt, 'MULTIPLY', _ramp(nt, st, .5, .7), .35), col, edge); h = br.outputs[1]
-    ao = _n(nt, 'ShaderNodeAmbientOcclusion', samples=8); ao.inputs['Distance'].default_value = .16; aov = ao.outputs[1]
-    # wear: bare edges, chips
-    bev = _n(nt, 'ShaderNodeBevel', samples=6); bev.inputs[0].default_value = .007
+        br = _n(nt, 'ShaderNodeTexBrick', offset=0.0, squash=1.0); nt.links.new(pos, br.inputs[0]); br.inputs['Scale'].default_value = 1; br.inputs['Mortar Size'].default_value = .0016; br.inputs['Mortar Smooth'].default_value = .4; br.inputs['Brick Width'].default_value = .3048; br.inputs['Row Height'].default_value = .3048
+        br.inputs['Color1'].default_value = (1, 1, 1, 1); br.inputs['Color2'].default_value = (.60, .60, .60, 1); br.inputs['Mortar'].default_value = (.06, .05, .05, 1)
+        swirl = _noise(nt, pos, 9, 6, .7, (1, 2.4, 1)); col = _tone(nt, col, _ramp(nt, swirl, .35, .65), .72, 1.28); col = _mix(nt, .92, col, br.outputs[0], 'MULTIPLY'); C = scan('Concrete036', 'Color', '2K'); col = _tone(nt, col, _ramp(nt, _grey(nt, _boxed(nt, C, pos, .43)), _mean(C) * .4, _mean(C) * 1.6), .72, 1.2)
+        path = _math(nt, 'SUBTRACT', 1, _ramp(nt, _math(nt, 'ABSOLUTE', _math(nt, 'ADD', psep.outputs[0], _math(nt, 'MULTIPLY', big, .5))), .35, 1.15)); wornp = _math(nt, 'MULTIPLY', path, _ramp(nt, mid, .35, .6)); col = _mix(nt, _math(nt, 'MULTIPLY', wornp, .30), col, edge); extra_rough = _math(nt, 'MULTIPLY', wornp, -.16); h = _math(nt, 'MULTIPLY', br.outputs[1], -.8)
+    elif pat == 'plain': col = _tone(nt, col, _ramp(nt, mid, .3, .7), .93, 1.05)
+    ao = _n(nt, 'ShaderNodeAmbientOcclusion', samples=8); ao.inputs['Distance'].default_value = .14; aov = ao.outputs[1]
+    bev = _n(nt, 'ShaderNodeBevel', samples=4); bev.inputs[0].default_value = .006
     dot = _n(nt, 'ShaderNodeVectorMath', operation='DOT_PRODUCT'); nt.links.new(bev.outputs[0], dot.inputs[0]); nt.links.new(geo.outputs['True Normal'], dot.inputs[1])
-    e = _ramp(nt, dot.outputs[1], .995, .90)
-    e = _math(nt, 'MULTIPLY', e, _ramp(nt, mid, .62 - .3 * wear, .72 - .22 * wear))
-    e = _math(nt, 'MULTIPLY', e, _ramp(nt, aov, .35, .75))
-    chips = 0
-    if pat == 'paint':
-        chips = _math(nt, 'MULTIPLY', _ramp(nt, _noise(nt, pos, 22, 6, .72), .69 - .03 * wear, .705 - .03 * wear), _ramp(nt, big, .45, .6))
-        e = _math(nt, 'MAXIMUM', e, _math(nt, 'MULTIPLY', chips, .85))
-        streak = _math(nt, 'MULTIPLY', _ramp(nt, _noise(nt, pos, 11, 4, .6, (3, 3, .22)), .56, .75), .4 * grime)
-        col = _mix(nt, streak, col, lin('#3b2a20'))
-    col = _mix(nt, e, col, edge)
-    # dirt in the corners, everything a little darker where light would not reach
-    dirt = _math(nt, 'MULTIPLY', _math(nt, 'SUBTRACT', 1, _ramp(nt, aov, .25, .95)), _ramp(nt, mid, .25, .65))
-    col = _mix(nt, _math(nt, 'MULTIPLY', dirt, grime), col, lin('#17140f'))
-    shade = _n(nt, 'ShaderNodeMapRange'); nt.links.new(aov, shade.inputs[0]); shade.inputs[3].default_value = .42; shade.inputs[4].default_value = 1.06
-    g3 = _n(nt, 'ShaderNodeCombineColor'); [nt.links.new(shade.outputs[0], g3.inputs[i]) for i in range(3)]
-    col = _mix(nt, 1.0, col, g3.outputs[0], 'MULTIPLY')
-    bare = .85 if pat == 'paint' else metal
-    met = _mixf(nt, e, metal, bare)
-    rgh = _mixf(nt, _ramp(nt, mid, .3, .7), max(.05, rough - .1), min(1, rough + .12)); rgh = _mixf(nt, _math(nt, 'MULTIPLY', dirt, grime), rgh, .95); rgh = _mixf(nt, e, rgh, min(rgh_edge(rough), .5))
-    orm = _n(nt, 'ShaderNodeCombineColor'); orm.inputs[0].default_value = 1; nt.links.new(rgh, orm.inputs[1]); nt.links.new(met, orm.inputs[2])
-    bm = _n(nt, 'ShaderNodeBump'); bm.inputs['Strength'].default_value = min(1, bump * 1.3); bm.inputs['Distance'].default_value = .004
-    hh = _math(nt, 'SUBTRACT', h, _math(nt, 'MULTIPLY', chips, 1.2)) if chips else h; nt.links.new(hh, bm.inputs['Height'])
+    edgy = _math(nt, 'MULTIPLY', _ramp(nt, dot.outputs[1], .998, .90), _ramp(nt, aov, .35, .75)); steps = 0
+    if pat == 'paint':   # chips start at edges, then on open faces; each has a primer rim and a bare or rusty heart, and stands a paint's thickness lower
+        f = _math(nt, 'ADD', _noise(nt, pos, 19, 10, .74), _math(nt, 'MULTIPLY', edgy, .20 + .18 * wear)); f = _math(nt, 'ADD', f, _math(nt, 'MULTIPLY', _math(nt, 'SUBTRACT', big, .5), .22)); t = .765 - .055 * wear
+        ring, heart = _ramp(nt, f, t - .022, t - .014), _ramp(nt, f, t, t + .006); R7 = _boxed(nt, scan('Rust007', 'Color', '2K'), pos, 3.0)
+        streak = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _ramp(nt, _noise(nt, pos, 11, 5, .62, (3.4, 3.4, .16)), .54, .78), _math(nt, 'SUBTRACT', 1, _ramp(nt, _math(nt, 'ABSOLUTE', up), .3, .7))), .34 * grime); col = _mix(nt, streak, col, lin('#33251b'))
+        col = _mix(nt, _math(nt, 'MULTIPLY', ring, .75), col, tuple(.55 * a + .45 * b for a, b in zip(edge, lin('#8f8a80')))); rusty = _math(nt, 'MULTIPLY', _ramp(nt, big, .44, .60), min(1, grime * 1.05)); col = _mix(nt, heart, col, _mix(nt, rusty, tuple(c * .8 for c in edge), R7)); e = _math(nt, 'MULTIPLY', heart, _math(nt, 'SUBTRACT', 1, _math(nt, 'MULTIPLY', rusty, .85))); steps = _math(nt, 'ADD', _math(nt, 'MULTIPLY', ring, .5), _math(nt, 'MULTIPLY', heart, .5)); rough_edge = _mixf(nt, rusty, .42, .9)
+    else:
+        e = _math(nt, 'MULTIPLY', edgy, _ramp(nt, mid, .62 - .3 * wear, .72 - .22 * wear)); e = _math(nt, 'MULTIPLY', e, .8); col = _mix(nt, e, col, edge); rough_edge = min(rgh_edge(rough), .5)
+    # grease and dirt where a cloth does not reach; boots at the bottom; dust on what faces up
+    dirt = _math(nt, 'MULTIPLY', _math(nt, 'SUBTRACT', 1, _ramp(nt, aov, .22, .92)), _ramp(nt, mid, .22, .62)); col = _mix(nt, _math(nt, 'MULTIPLY', dirt, grime * .9), col, lin('#15120d'))
+    if name not in ('lino', 'skin', 'lip', 'hair', 'hairgrey', 'fur', 'flesh', 'orangefish', 'leaf'):
+        kickd = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _math(nt, 'SUBTRACT', 1, _ramp(nt, height, .02, .30)), _ramp(nt, _noise(nt, pos, 7, 6, .7, (1, 1, 3)), .40, .62)), .55 * grime); col = _mix(nt, kickd, col, lin('#16130f'))
+        dust = _math(nt, 'MULTIPLY', _math(nt, 'MULTIPLY', _ramp(nt, up, .55, .95), _ramp(nt, _noise(nt, pos, 6, 7, .68), .36, .68)), .30 * grime); dust = _math(nt, 'MULTIPLY', dust, _math(nt, 'SUBTRACT', 1, _math(nt, 'MULTIPLY', edgy, .8))); col = _mix(nt, dust, col, lin('#7c776c'))
+    else: dust = 0
+    col = _tone(nt, col, aov, .70, 1.02)
+    bare = .85 if pat == 'paint' else metal; met = _mixf(nt, e, metal, bare)
+    rgh = _mixf(nt, _ramp(nt, mid, .3, .7), max(.05, rough - .08), min(1, rough + .10))
+    if extra_rough: rgh = _math(nt, 'ADD', rgh, extra_rough, True)
+    rgh = _mixf(nt, _math(nt, 'MULTIPLY', dirt, grime), rgh, .92); rgh = _mixf(nt, e, rgh, rough_edge)
+    if dust: rgh = _mixf(nt, _math(nt, 'MULTIPLY', dust, 2.0), rgh, .95)
+    orm = _n(nt, 'ShaderNodeCombineColor'); nt.links.new(aov, orm.inputs[0]); nt.links.new(rgh, orm.inputs[1]); nt.links.new(met, orm.inputs[2])
+    bm = _n(nt, 'ShaderNodeBump'); bm.inputs['Strength'].default_value = min(1, .25 + bump * 1.1); bm.inputs['Distance'].default_value = .0035
+    nt.links.new(_math(nt, 'SUBTRACT', h, _math(nt, 'MULTIPLY', steps, .35)) if steps else h, bm.inputs['Height'])
     pb = _n(nt, 'ShaderNodeBsdfPrincipled'); nt.links.new(col, pb.inputs['Base Color']); nt.links.new(rgh, pb.inputs['Roughness']); nt.links.new(met, pb.inputs['Metallic']); nt.links.new(bm.outputs[0], pb.inputs['Normal'])
     out = _n(nt, 'ShaderNodeOutputMaterial'); nt.links.new(pb.outputs[0], out.inputs[0])
-    em = _n(nt, 'ShaderNodeEmission', name='EMIT')
-    m['sockets'] = 1; em.label = 'emit'; nt.nodes.active = em
+    em = _n(nt, 'ShaderNodeEmission', name='EMIT'); m['sockets'] = 1; em.label = 'emit'; nt.nodes.active = em
     # remembered by name so the baker can rewire them
     col.node.name = 'OUT_COL'; orm.name = 'OUT_ORM'; pb.name = 'PB'; out.name = 'OUT'
     m.diffuse_color = (*base, 1); m.metallic = metal; m.roughness = rough
@@ -193,7 +218,7 @@ def printed():
     m = bpy.data.materials.get('print')
     if m: return m
     m = bpy.data.materials.new('print'); nt = m.node_tree; pb = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
-    im = _n(nt, 'ShaderNodeTexImage', interpolation='Closest'); im.image = bpy.data.images.load(os.path.join(TEX, 'print.png'), check_existing=True); im.image.alpha_mode = 'CHANNEL_PACKED'
+    im = _n(nt, 'ShaderNodeTexImage', interpolation='Linear'); im.image = bpy.data.images.load(os.path.join(TEX, 'print.png'), check_existing=True); im.image.alpha_mode = 'CHANNEL_PACKED'
     nt.links.new(im.outputs[0], pb.inputs['Base Color']); pb.inputs['Roughness'].default_value = .8
     r = _n(nt, 'ShaderNodeMath', operation='GREATER_THAN'); nt.links.new(im.outputs[1], r.inputs[0]); r.inputs[1].default_value = .5; nt.links.new(r.outputs[0], pb.inputs['Alpha'])
     return m
@@ -434,34 +459,10 @@ class Asset:
     def world_of(s, n): return s.parts[n].world if n in s.parts else next(l[2] for l in s.links if l[0] == n)
 
 # ---------------------------------------------------------------- baking
-BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - .47
-def pixelate(img, levels):
-    w, h = img.size; a = np.empty(w * h * 4, np.float32); img.pixels.foreach_get(a); a = a.reshape(h, w, 4)
-    d = np.tile(BAYER, (h // 4 + 1, w // 4 + 1))[:h, :w, None]; a[..., :3] = np.clip(np.round(a[..., :3] * levels + d * .4) / levels, 0, 1); a[..., 3] = 1
-    img.pixels.foreach_set(a.ravel()); img.update()
-
-def bake(asset, samples=20, only_uv=False, near=()):
-    """near: other built assets that should cast corner shade onto this one"""
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = False
-    obs = []; seen = set(); t0 = time.time()
-    for d in asset.dec.values(): d.hide_render = True; d.hide_set(True)
-    for o in asset.obs.values():
-        if o.type == 'MESH' and o.data.name not in seen: seen.add(o.data.name); obs.append(o)
-    dummy = bpy.data.images.get('dummy') or bpy.data.images.new('dummy', 8, 8)
-    baked = [o for o in obs if any(m.name.startswith('R_') for m in o.data.materials)]
-    if not baked: return
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in baked: o.select_set(True)
-    bpy.context.view_layer.objects.active = baked[0]
-    # unwrap only faces that will be baked; printed faces keep their own coordinates
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.context.tool_settings.mesh_select_mode = (False, False, True); bpy.ops.mesh.reveal(); bpy.ops.mesh.select_all(action='DESELECT')
-    bpy.ops.mesh.select_all(action='SELECT')
-    mg = 1.6 / asset.res
-    bpy.ops.uv.smart_project(angle_limit=math.radians(60), margin_method='FRACTION', rotate_method='AXIS_ALIGNED', island_margin=mg, area_weight=0, correct_aspect=False, scale_to_bounds=False)
-    bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=mg, shape_method='AABB')
-    bpy.ops.object.mode_set(mode='OBJECT')
-    t1 = time.time(); print('  unwrapped', round(t1 - t0, 1), 's', flush=True)
-    if only_uv: return
+SCALE = float(os.environ.get('BAKE_SCALE', 2))   # sheets are this many times the size an asset asks for
+BIG = 4096
+def _paint(asset, baked, near, res, dummy, t1):
+    sc = bpy.context.scene
     # one merged copy is baked instead of hundreds of parts: Cycles then sets the scene up once per map
     jb = bmesh.new(); jm = []
     for o in baked:
@@ -476,7 +477,7 @@ def bake(asset, samples=20, only_uv=False, near=()):
     keep = {o for a in near for o in a.obs.values()}
     for o in hid: o.hide_render = o not in keep
     bpy.ops.object.select_all(action='DESELECT'); J.select_set(True); bpy.context.view_layer.objects.active = J
-    maps = {k: bpy.data.images.get(asset.name + '_' + k) or bpy.data.images.new(asset.name + '_' + k, asset.res, asset.res) for k in ('col', 'orm', 'nrm')}
+    maps = {k: bpy.data.images.get(asset.name + '_' + k) or bpy.data.images.new(asset.name + '_' + k, res, res) for k in ('col', 'orm', 'nrm')}
     maps['orm'].colorspace_settings.name = maps['nrm'].colorspace_settings.name = 'Non-Color'
     mats = {m for o in baked for m in o.data.materials}
     for key, img in maps.items():
@@ -488,21 +489,46 @@ def bake(asset, samples=20, only_uv=False, near=()):
                 N = nt.nodes
                 if key == 'nrm': nt.links.new(N['PB'].outputs[0], N['OUT'].inputs[0])
                 else: src = N['OUT_COL'].outputs[2] if key == 'col' else N['OUT_ORM'].outputs[0]; nt.links.new(src, N['EMIT'].inputs[0]); nt.links.new(N['EMIT'].outputs[0], N['OUT'].inputs[0])
-        sc.cycles.samples = {'col': 12, 'orm': 6, 'nrm': 3}[key]
-        if key == 'nrm': bpy.ops.object.bake(type='NORMAL', margin=3, use_clear=True, normal_space='TANGENT')
-        else: bpy.ops.object.bake(type='EMIT', margin=3, use_clear=True)
-        if key == 'col': pixelate(img, 40)
+        sc.cycles.samples = {'col': 6, 'orm': 5, 'nrm': 2}[key]
+        if key == 'nrm': bpy.ops.object.bake(type='NORMAL', margin=10, use_clear=True, normal_space='TANGENT')
+        else: bpy.ops.object.bake(type='EMIT', margin=10, use_clear=True)
         img.filepath_raw = os.path.join(TEX, img.name + '.png'); img.file_format = 'PNG'; img.save(); print('  baked', key, round(time.time() - t1, 1), 's', flush=True)
     bpy.data.objects.remove(J); bpy.data.meshes.remove(jme)
     for o in hid: o.hide_render = False
     for m in mats:
         if m.name.startswith('R_'): nt = m.node_tree; nt.links.new(nt.nodes['PB'].outputs[0], nt.nodes['OUT'].inputs[0])
+    return maps
+def bake(asset, samples=20, only_uv=False, near=()):
+    """near: other built assets that should cast corner shade onto this one"""
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = False
+    obs = []; seen = set(); t0 = time.time()
+    for d in asset.dec.values(): d.hide_render = True; d.hide_set(True)
+    for o in asset.obs.values():
+        if o.type == 'MESH' and o.data.name not in seen: seen.add(o.data.name); obs.append(o)
+    res = int(min(BIG, asset.res * SCALE)); dummy = bpy.data.images.get('dummy') or bpy.data.images.new('dummy', 8, 8)
+    baked = [o for o in obs if any(m.name.startswith('R_') for m in o.data.materials)]
+    if not baked: return
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in baked: o.select_set(True)
+    bpy.context.view_layer.objects.active = baked[0]
+    # unwrap only faces that will be baked; printed faces keep their own coordinates
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.context.tool_settings.mesh_select_mode = (False, False, True); bpy.ops.mesh.reveal(); bpy.ops.mesh.select_all(action='DESELECT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    mg = 5 / res
+    bpy.ops.uv.smart_project(angle_limit=math.radians(60), margin_method='FRACTION', rotate_method='AXIS_ALIGNED', island_margin=mg, area_weight=0, correct_aspect=False, scale_to_bounds=False)
+    bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=mg, shape_method='AABB')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    t1 = time.time(); print('  unwrapped', round(t1 - t0, 1), 's', flush=True)
+    if only_uv: return
+    files = {k: os.path.join(TEX, asset.name + '_' + k + '.png') for k in ('col', 'orm', 'nrm')}
+    if os.environ.get('NOBAKE') and all(os.path.exists(f) for f in files.values()): maps = {k: bpy.data.images.load(f, check_existing=True) for k, f in files.items()}; print('  kept the sheets', flush=True)
+    else: maps = _paint(asset, baked, near, res, dummy, t1)
     # one plain material for the game
     g = bpy.data.materials.get('B_' + asset.name) or bpy.data.materials.new('B_' + asset.name); nt = g.node_tree; nt.nodes.clear()
     pb = _n(nt, 'ShaderNodeBsdfPrincipled'); out = _n(nt, 'ShaderNodeOutputMaterial'); nt.links.new(pb.outputs[0], out.inputs[0])
-    c = _n(nt, 'ShaderNodeTexImage', interpolation='Closest'); c.image = maps['col']; nt.links.new(c.outputs[0], pb.inputs['Base Color'])
-    r = _n(nt, 'ShaderNodeTexImage', interpolation='Closest'); r.image = maps['orm']; sp = _n(nt, 'ShaderNodeSeparateColor'); nt.links.new(r.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[1], pb.inputs['Roughness']); nt.links.new(sp.outputs[2], pb.inputs['Metallic'])
-    nn = _n(nt, 'ShaderNodeTexImage', interpolation='Closest'); nn.image = maps['nrm']; nm = _n(nt, 'ShaderNodeNormalMap'); nt.links.new(nn.outputs[0], nm.inputs[1]); nt.links.new(nm.outputs[0], pb.inputs['Normal'])
+    c = _n(nt, 'ShaderNodeTexImage', interpolation='Linear'); c.image = maps['col']; nt.links.new(c.outputs[0], pb.inputs['Base Color'])
+    r = _n(nt, 'ShaderNodeTexImage', interpolation='Linear'); r.image = maps['orm']; sp = _n(nt, 'ShaderNodeSeparateColor'); nt.links.new(r.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[1], pb.inputs['Roughness']); nt.links.new(sp.outputs[2], pb.inputs['Metallic'])
+    nn = _n(nt, 'ShaderNodeTexImage', interpolation='Linear'); nn.image = maps['nrm']; nm = _n(nt, 'ShaderNodeNormalMap'); nt.links.new(nn.outputs[0], nm.inputs[1]); nt.links.new(nm.outputs[0], pb.inputs['Normal'])
     asset.swap = g
 def swap(asset):
     """after every bake: put the baked material in place of the roles and fold the printed parts back in"""
@@ -510,6 +536,8 @@ def swap(asset):
         if o.type != 'MESH' or o.data.get('done'): continue
         me = o.data; me['done'] = 1; roles = [m.name.startswith('R_') for m in me.materials]
         if any(roles):
+            names = [m.name[2:] if m.name.startswith('R_') else '' for m in me.materials]; ix = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('material_index', ix); n = np.empty(len(me.polygons), np.int32); me.polygons.foreach_get('loop_total', n)
+            look = np.array([[(DETAIL[r][0] + .5) / 16, DETAIL[r][1], DETAIL[r][2] / 16, 1] if r in DETAIL else [0, 0, 0, 1] for r in names], np.float32); at = me.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER'); at.data.foreach_set('color', np.repeat(look[ix], n, axis=0).ravel()); me.color_attributes.active_color = at
             me.materials.clear(); me.materials.append(asset.swap); me.polygons.foreach_set('material_index', np.zeros(len(me.polygons), np.int32))
         d = asset.dec.get(name)
         if d:
@@ -525,5 +553,5 @@ def export(path, assets):
     bpy.ops.object.select_all(action='DESELECT')
     for a in assets:
         for o in a.obs.values(): o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_tangents=False, export_animations=False, export_cameras=False, export_lights=False, export_image_format='NONE', export_extras=False)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_yup=True, export_tangents=False, export_animations=False, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_cameras=False, export_lights=False, export_image_format='NONE', export_extras=False)
 def tris(a): return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in a.obs.values() if o.type == 'MESH')

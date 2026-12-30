@@ -83,7 +83,7 @@ run={
 
 [rendering]
 
-textures/canvas_textures/default_texture_filter=0
+textures/canvas_textures/default_texture_filter=1
 rendering_device/driver.windows="vulkan"
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
@@ -99,6 +99,10 @@ environment/defaults/default_clear_color=Color(0.012, 0.014, 0.02, 1)
 
 [shader_globals]
 
+detail_amount={
+"type": "float",
+"value": 1.0
+}
 violet_at={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

@@ -1,6 +1,6 @@
 class_name Mats
 extends RefCounted
-## Materials by the names they were given in Blender. Textures stay unfiltered so the texels show.
+## Materials by the names they were given in Blender.
 
 const TEX := "res://assets/tex/"
 static var cache := {}
@@ -26,18 +26,21 @@ static func get_mat(n: String) -> Material:
 		cache[n] = _make(n)
 	return cache[n]
 
-static func baked(asset: String) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex(asset + "_col")
-	m.roughness_texture = tex(asset + "_orm")
-	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-	m.metallic = 1.0
-	m.metallic_texture = tex(asset + "_orm")
-	m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
-	m.normal_enabled = true
-	m.normal_texture = tex(asset + "_nrm")
-	m.metallic_specular = 0.45
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
+## A baked sheet with real-size surface detail over it: see surface.gdshader.
+static func baked(asset: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/surface.gdshader")
+	m.set_shader_parameter("col_map", tex(asset + "_col"))
+	m.set_shader_parameter("orm_map", tex(asset + "_orm"))
+	m.set_shader_parameter("nrm_map", tex(asset + "_nrm"))
+	m.set_shader_parameter("detail_a", load(TEX + "detail_a.webp"))
+	m.set_shader_parameter("detail_b", load(TEX + "detail_b.webp"))
+	return m
+
+## The same surface in another colour.
+static func tinted(m: Material, c: Color) -> Material:
+	if m is ShaderMaterial and m.get_shader_parameter("col_map"): m = m.duplicate(); m.set_shader_parameter("tint", c)
+	elif m is StandardMaterial3D and m.albedo_texture: m = m.duplicate(); m.albedo_color = c
 	return m
 
 static func _make(n: String) -> Material:
@@ -49,14 +52,15 @@ static func _make(n: String) -> Material:
 			m.albedo_texture = tex("print")
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			m.alpha_scissor_threshold = 0.5
+			m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE; m.alpha_antialiasing_edge = 0.3
 			m.roughness = 0.85
-			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			return m
 		"glass":
-			var m := flat(Color(0.62, 0.72, 0.70, 0.10), 0.04)
+			var m := flat(Color(0.62, 0.72, 0.70, 0.07), 0.09)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.metallic_specular = 0.8
+			m.metallic_specular = 0.45
 			return m
 		"water":
 			var m := flat(Color(0.14, 0.34, 0.30, 0.42), 0.03)
@@ -75,7 +79,7 @@ static func _make(n: String) -> Material:
 			var m := StandardMaterial3D.new()
 			m.albedo_texture = tex("founder")
 			m.roughness = 0.45
-			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			return m
 		"m_vendlogo":
 			var m: StandardMaterial3D = get_mat("print").duplicate()

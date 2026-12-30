@@ -19,7 +19,7 @@ static func tile(n: String, tint := Color.WHITE, rough := 0.9, scale := 0.78) ->
 	var key := "%s%s%.2f%.2f" % [n, tint.to_html(), rough, scale]
 	if not mats.has(key):
 		var m := StandardMaterial3D.new(); m.albedo_texture = Mats.tex("t_" + n); m.albedo_color = tint; m.normal_enabled = true; m.normal_texture = Mats.tex("t_" + n + "_nrm"); m.roughness = rough; m.uv1_triplanar = true; m.uv1_scale = Vector3.ONE * scale; m.uv1_triplanar_sharpness = 6.0
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC; m.cull_mode = BaseMaterial3D.CULL_DISABLED; mats[key] = m
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; m.cull_mode = BaseMaterial3D.CULL_DISABLED; mats[key] = m
 	return mats[key]
 static func glows(c: Color, e := 3.0) -> StandardMaterial3D: return Mats.flat(Color(c.r * 0.4, c.g * 0.4, c.b * 0.4), 0.6, 0, e, c)
 
@@ -39,7 +39,7 @@ func guard(at: Vector3, yaw := 0.0, tint := Color.WHITE, sc := 1.0) -> Node3D:
 	for c in o.get_children(): if c is Node3D: c.position = Vector3.ZERO
 	if tint != Color.WHITE:
 		for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false):
-			for i in mi.mesh.get_surface_count(): var m := mi.get_surface_override_material(i); if m is StandardMaterial3D and m.albedo_texture: m = m.duplicate(); m.albedo_color = tint; mi.set_surface_override_material(i, m)
+			for i in mi.mesh.get_surface_count(): mi.set_surface_override_material(i, Mats.tinted(mi.get_surface_override_material(i), tint))
 	return o
 func thing(at: Vector3, yaw := 0.0, lean := false, sc := 1.0) -> Node3D:
 	var o: Node3D = load("res://assets/models/figure.glb").instantiate(); Mats.dress(o); add_child(o); o.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), at)
@@ -179,7 +179,7 @@ func _signs() -> void:
 	lamp(Color(0.92, 0.97, 1.0), 1.7, Vector3(0, 2.4, -1.5), 5, true); lamp(Color(0.92, 0.97, 1.0), 1.0, Vector3(0, 2.4, -3.6), 4); out(Color(0.92, 0.97, 1.0), 7)
 func _mouth() -> void:
 	var m: Node3D = load("res://assets/models/mouth.glb").instantiate(); Mats.dress(m); add_child(m); for c in m.get_children(): if c is Node3D: c.position = Vector3.ZERO
-	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false): var mm: StandardMaterial3D = mi.get_surface_override_material(0).duplicate(); mm.roughness_texture = null; mm.roughness = 0.12; mm.metallic_texture = null; mm.metallic = 0.0; mm.cull_mode = BaseMaterial3D.CULL_DISABLED; mi.set_surface_override_material(0, mm)
+	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false): var mm: ShaderMaterial = mi.get_surface_override_material(0).duplicate(); mm.set_shader_parameter("rough_add", -0.6); mi.set_surface_override_material(0, mm)
 	var l := lamp(Color(1.0, 0.36, 0.28), 1.8, Vector3(0, 1.5, -1.5), 4.5, true); lamp(Color(1.0, 0.25, 0.2), 0.9, Vector3(0, 1.1, -3.6), 3); out(Color(1.0, 0.40, 0.30), 5, Vector3(0, 1.5, -1.2)); ticks.append(func(t_, _d): var b := sin(t_ * 1.5); m.scale = Vector3(1 + b * 0.05, 1 + b * 0.04, 1 + b * 0.03); l.light_energy = 1.8 + b * 0.5)
 func _pinkroom() -> void:
 	shell(4.4, 2.6, 4.6, tile("plaster", PINK), tile("planks", Color(0.66, 0.46, 0.32)), tile("plaster", Color(0.95, 0.90, 0.84))); prop("armchair", Vector3(-1.5, 0, -3.6), 0.6); prop("bookcase", Vector3(1.55, 0, -4.35)); prop("table", Vector3(-1.5, 0, -1.6), PI / 2); prop("lamp", Vector3(-1.5, 0.76, -1.35)); item("mug_tea", Vector3(-1.35, 0.76, -1.75)); item("torch", Vector3(-1.6, 0.80, -1.9), 0.7); part("tank", Vector3(1.5, 0.8, -2.0), -PI / 2); prop("vaultlet", Vector3(1.5, -0.25, -2.0)); box(tile("carpet", Color(0.95, 0.75, 0.6)), Vector3(1.9, 0.02, 1.5), Vector3(0.1, 0.01, -2.2)); var pl: Node3D = room.n.plantleaf.duplicate(); add_child(pl); pl.transform = Transform3D(Basis(), Vector3(-0.4, 0.3, -4.1)); cyl(Mats.flat(Color(0.7, 0.32, 0.18), 0.8), 0.12, 0.3, Vector3(-0.4, 0.15, -4.1), Vector3.ZERO, 0.16)
