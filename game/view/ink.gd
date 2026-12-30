@@ -4,6 +4,7 @@ extends RefCounted
 ## The lamp is a real light with a real shadow and the ink only answers to it (uv.gdshader). A piece counts as seen when it is there,
 ## in the beam, not behind anything, turned towards the lamp, read from the right side, and held in the light for a moment.
 
+const WRITING: Dictionary = preload("res://core/documents.gd").UV
 const REACH := 2.4
 const CONE := 0.955
 const DWELL := 0.25
@@ -22,7 +23,7 @@ func build(room: Room, cam: Camera3D) -> void:
 		if not map.has(piece): return null # not drawn yet
 		var r: Array = map[piece]; var q := QuadMesh.new(); q.size = Vector2(r[4], r[5]) * scale
 		var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("atlas", tex); m.set_shader_parameter("rect", Vector4(r[0], r[1], r[2], r[3])); m.set_shader_parameter("ink", col); m.set_shader_parameter("age", 0.25 + 0.4 * fposmod(hash(piece) * 0.137, 1.0)); m.render_priority = 2
-		var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi); mi.transform = xf; list.append({id = id, node = mi, held = 0.0, kept = 0.0, mat = m, keeps = KEEPS.has(id), angle = float(GameRules.uv_angle(id)) if GameRules.has_method("uv_angle") else 180.0})
+		var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi); mi.transform = xf; list.append({id = id, node = mi, held = 0.0, kept = 0.0, mat = m, keeps = KEEPS.has(id), angle = float(WRITING.get(id, {}).get("angle", 180.0))})
 		return mi
 	var wall := func(side: String, along: float, y: float, tilt := 0.0, off := 0.022) -> Transform3D:
 		var yaw: float = {N = 0.0, S = PI, E = -PI / 2, W = PI / 2}[side]
