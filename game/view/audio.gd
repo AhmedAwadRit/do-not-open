@@ -529,7 +529,6 @@ func _credit() -> int: return int(_state().vend.credit) if _state().has("vend") 
 func _wire_vending(v: Vending) -> void:
 	machine = v
 	v.coin.connect(func(p: Vector3): machine_credit = _credit(); one("coin", 0, randf_range(0.98, 1.02), p); one("relay", -6, 1, p, 0.7))
-	v.returned.connect(func(p: Vector3): one("vend_cup", 0, 1, p))
 	v.relay.connect(func(p: Vector3): one("solenoid", -7, 1, p))
 	v.motor.connect(func(on: bool, p: Vector3):
 		if on: machine_motor = one("vend_turn", 0, 1, p)

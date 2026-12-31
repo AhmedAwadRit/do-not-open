@@ -4,7 +4,6 @@ extends Node3D
 ## Everything of the machine hangs under room.n.vending: x to the right, y up, z towards you, the front of the door at z = FRONT.
 
 signal coin(at: Vector3) ## it dropped through the slot
-signal returned(at: Vector3) ## a coin lies in the cup
 signal relay(at: Vector3)
 signal motor(on: bool, at: Vector3)
 signal tipped(at: Vector3) ## it lost its footing on the shelf

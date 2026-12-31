@@ -22,7 +22,6 @@ What is not right yet, and what was decided to leave. Anything that is fixed lea
 | West wall and door carry the most surface on one sheet: soft edges of stains from very close | room | small |
 | The coat is nearly black when only the bulb is on | room | small |
 | The cat keeps one pose | `items.glb` | small |
-| Signal `returned` of the vending machine is never sent, so the coin that comes back has no sound of its own | `vending.gd` | small |
 
 ## Decided
 

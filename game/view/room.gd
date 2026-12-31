@@ -76,6 +76,7 @@ var mir_mid := Vector3.ZERO
 var mir_size := Vector2.ONE
 var mir_new := true ## not drawn yet at this size
 var mir_at := 0
+var mir_from := Vector3.INF
 var col_lit := [0.0, 0.0, 0.0, 0.0]
 var puffs := []
 var desk := Desk.new() ## the covers and everything on the console that is not one straight line
@@ -521,11 +522,11 @@ func _mirror() -> void:
 func _reflect(cam: Camera3D) -> void:
 	if mir_vp == null or cam == null: return
 	var e := cam.global_position; var to := mir_mid - e; var ahead: bool = visible and e.x > mir_mid.x + 0.03 and to.normalized().dot(-cam.global_basis.z) > 0.25; var near := ahead and to.length() < 3.2
-	# from across the room twice a second is enough. A picture that was never drawn shows whatever lay in the card's memory: coloured noise
-	var now := Time.get_ticks_msec(); var once: bool = not near and (ahead or mir_new and visible and e.x > mir_mid.x + 0.03) and (mir_new or now - mir_at > 500)
+	# from across the room now and then is enough: only after some steps, so that it does not cost a picture its time. A picture that was never drawn shows whatever lay in the card's memory: coloured noise
+	var now := Time.get_ticks_msec(); var once: bool = not near and (ahead or mir_new and visible and e.x > mir_mid.x + 0.03) and (mir_new or now - mir_at > 1500 and mir_from.distance_to(e) > 0.7)
 	mir_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if near else SubViewport.UPDATE_ONCE if once else SubViewport.UPDATE_DISABLED
 	if not near and not once: return
-	mir_new = false; mir_at = now
+	mir_new = false; mir_at = now; mir_from = e
 	var d := e.x - mir_mid.x; mir_cam.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(mir_mid.x - d, e.y, e.z)); mir_cam.set_frustum(mir_size.y, Vector2(mir_mid.z - e.z, mir_mid.y - e.y), d, 12.0)
 
 # ------------------------------------------------------------------ foam, and people who come down in the lift
