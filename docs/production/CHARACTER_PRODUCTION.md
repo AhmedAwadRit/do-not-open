@@ -17,7 +17,7 @@ All bones rest with their axes along the world's. A pose is therefore only a tur
 | `wear_uniform.glb` | shirt, tie, straps, badge, belt, trousers, shoes | 15,968 | 0.75 |
 | `wear_suit.glb`, `wear_tall.glb` | jacket, shirt, trousers, shoes | 12,487 | 0.54 |
 | `wear_tunic.glb` | buttoned tunic with belt | 13,949 | 0.62 |
-| `wear_lab.glb` | long coat: laboratory, robe, housecoat, overall, and the children | 14,921 | 0.64 |
+| `wear_lab.glb` | long coat: laboratory, robe, housecoat, overall, and the children | 14,059 | 0.61 |
 | `wear_coat.glb` | the older coat with a tabard; nobody in the cast wears it now | 9,882 | 0.44 |
 | `wear_cap_c.glb`, `wear_cap_f.glb` | peaked cap, fitted to heads c and f | 2,036 | 0.13 |
 | `moves.glb`, `moves.json` | 73 clips and their facts | | 6.75 |
