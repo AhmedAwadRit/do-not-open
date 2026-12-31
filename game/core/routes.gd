@@ -161,7 +161,7 @@ static func hold_back(g, id: String) -> bool:
 				if NEEDS[other].get("arm") == "door":
 					s.armed.erase(other)
 			s.kp_msg = "..."
-			g.sound("amber")
+			g.sound("relay")
 		s.armed[id] = {real = s.real, resets = s.resets, spins = s.spins, sent = s.mon.sent}
 	if n.has("do") and (again or n.has("each")): # what happens by itself asks again in every step
 		n.do.call(g)
@@ -233,7 +233,8 @@ static func _answer_flashes(g) -> void:
 	s.flash_flicks = []
 	g.after(1.5, func(q):
 		q.effect("doorflash", n)
-		q.sound("doorflash", n)
+		for i in n:
+			q.after(0.8 * i, func(r): r.sound("flash"))
 		q.say("sys", "(On and off. %s times.)" % ["", "", "", "Three", "Four"][n], 5.0))
 
 

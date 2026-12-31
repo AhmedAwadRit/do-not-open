@@ -78,7 +78,7 @@ static func _slot(g, _a) -> void:
 	var card: String = m.card
 	m.card = ""
 	_run(g, "")
-	g.sound("cardout")
+	g.sound("cover_pop")
 	g.give(card, true)
 
 
@@ -89,7 +89,7 @@ static func _insert(g, item) -> void:
 	var was: String = m.card
 	g.take(item)
 	m.card = item
-	g.sound("cardin")
+	g.sound("cover_catch")
 	if was != "":
 		g.give(was, true)
 	_run(g, CARDS[item])
@@ -149,7 +149,7 @@ static func _knob(g, i: int, by) -> void:
 
 static func _send(g, _a) -> void:
 	var m: Dictionary = g.state.mon
-	g.sound("sendkey")
+	g.sound("bigbutton")
 	if _no_power(g):
 		return
 	if m.prog == "":
@@ -181,7 +181,7 @@ static func _picture(g) -> void:
 	var m: Dictionary = g.state.mon
 	m.last = m.k == YESTERDAY
 	if m.last:
-		g.sound("static")
+		g.sound("squelch")
 		g.learn("yesterday")
 		m.msg = "RECORDED LAST NIGHT"
 		var last: Array = g.save.last
@@ -254,7 +254,7 @@ static func _answer(g) -> void:
 		return
 	m.msg = "THEY HEAR YOU."
 	m.lock[id] = true
-	g.sound("lock")
+	g.sound("dialset")
 	g.learn("wave_" + id)
 	if not _once(g, "wave_" + id):
 		return
@@ -335,7 +335,7 @@ static func _amend(g) -> void:
 		return
 	var why := missing(g, s.year)
 	m.amend = s.year
-	g.sound("stamp")
+	g.sound("stampdown")
 	m.msg = why if why != "" else "AMENDED."
 
 
@@ -424,7 +424,7 @@ static func _joined(g) -> void:
 		m.msg = {records = "THROUGH TO RECORDS.", door = "THROUGH TO THE DOOR.", lift = "THROUGH TO THE LIFT."}[to]
 		if not _once(g, "line_" + to):
 			continue
-		g.sound("lock")
+		g.sound("dialset")
 		g.learn("line_" + to)
 		g.save.routes[to] = m.rot.duplicate(true)
 		match to:
@@ -487,7 +487,7 @@ static func _red(g, _i) -> void:
 		return
 	m.red = true
 	m.msg = "GOOD EVENING, SIR."
-	g.sound("cardin")
+	g.sound("cover_catch")
 
 
 static func _release(g) -> void:
