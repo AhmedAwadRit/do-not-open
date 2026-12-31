@@ -150,7 +150,7 @@ func channelfour() -> void:
 
 ## You blink. The hinges are on the other side.
 func nothinghappens() -> void:
-	K._drop(st); K._torch(st, false); st.hide_hands = true; _term(st, "> XYZZY\n\nNOTHING HAPPENS."); await st.move(Vector3(1.22, 1.56, -1.02), TERM + Vector3(-0.03, -0.02, 0), 0.9); await st.wait(0.9); st.mark("reveal"); await st.move(Vector3(0.30, 1.58, -0.20), Stage.DOOR + Vector3(0, 0.05, 0), 1.1); await st.wait(0.25)
+	K._drop(st); K._torch(st, false); st.hide_hands = true; _term(st, "> XYZZY\n\nNOTHING HAPPENS."); st.tw(0.9, func(k: float) -> void: st.fov = -24.0 * k); await st.move(Vector3(1.535, 1.085, -1.29), TERM + Vector3(-0.02, 0.02, 0), 0.9); await st.wait(1.0); st.mark("reveal"); st.tw(0.8, func(k: float) -> void: st.fov = -24.0 * (1.0 - k)); await st.move(Vector3(0.30, 1.58, -0.20), Stage.DOOR + Vector3(0, 0.05, 0), 1.1); await st.wait(0.25)
 	await st.tw(0.10, func(k: float) -> void: st.fx("lids", k)); st.load_set("inside"); st.room.n.door_leaf.visible = false; st.undo.append(func() -> void: st.room.n.door_leaf.visible = true); st.every(func(_t: float, _d: float) -> void:
 		for x: Label3D in st.ch.find_children("*", "Label3D", true, false):
 			if x.has_meta("mine"): continue
@@ -161,40 +161,64 @@ func nothinghappens() -> void:
 	st.move(Vector3(0.0, 1.55, 3.00), Vector3(0.05, 1.42, 2.0), 1.9); await st.wait(1.2); await K._to(st, q, "k", 1.0, 0.8); st.mark("peak"); await st.wait(1.3); K._to(st, q, "k", 0.0, 0.7)
 	await st.move(Vector3(0.02, 1.49, 2.66), Vector3(0.0, 1.45, 2.0), 1.9); st.mark("resolve"); await st.wait(1.5)
 
+## A ball of little mirrors on a wire, and the spots it throws about
+static func _mirrorball(s: Stage, at: Vector3, r: float) -> Node3D:
+	var o := s.D.node(at); s.D.ball(Mats.flat(Color(0.02, 0.02, 0.025), 0.7), r * 0.97, Vector3.ZERO, Vector3.ONE, o); var up := 2.62 - at.y - r; s.D.cyl(Mats.flat(Color(0.1, 0.1, 0.1), 0.6), 0.004, up, at + Vector3(0, r + up / 2.0, 0)); s.D.cyl(Mats.flat(Color(0.4, 0.4, 0.42), 0.3, 1.0), 0.022, 0.03, Vector3(0, r, 0), Vector3.ZERO, -1, o)
+	var xs: Array[Transform3D] = []; for row in 15:
+		var la := -PI / 2 + PI * (row + 0.5) / 15.0; var n := maxi(3, int(30.0 * cos(la)))
+		for i in n: var lo := TAU * i / n + row * 0.7; var nr := Vector3(cos(la) * cos(lo), sin(la), cos(la) * sin(lo)); xs.append(Transform3D(Basis.looking_at((-nr + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 0.10).normalized()), nr * r))
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var tile := BoxMesh.new(); tile.size = Vector3(r * 0.195, r * 0.195, 0.002); mm.mesh = tile; mm.instance_count = xs.size(); for i in xs.size(): mm.set_instance_transform(i, xs[i])
+	var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = Mats.flat(Color(0.92, 0.94, 0.97), 0.07, 1.0); o.add_child(mi)
+	var im := Image.create(256, 256, false, Image.FORMAT_RGB8); for i in 70: var a := randf() * TAU; var d := sqrt(randf()) * 118.0; var p := Vector2i(int(128 + cos(a) * d), int(128 + sin(a) * d)); im.fill_rect(Rect2i(p - Vector2i(3, 3), Vector2i(6, 6)), Color.WHITE)
+	var spots := ImageTexture.create_from_image(im)
+	for i in 3: var l := SpotLight3D.new(); l.light_projector = spots; l.spot_range = 6.0; l.spot_angle = 66.0; l.spot_attenuation = 0.4; l.light_energy = 9.0; l.light_specular = 0.0; l.light_volumetric_fog_energy = 0.0; l.rotation = Vector3(-0.12, i * TAU / 3.0, 0); o.add_child(l)
+	return o
 ## Their bass, your treble. The desk joins in.
 func disco() -> void:
-	K._drop(st); K._torch(st, false); st.snd.disco = true; st.hide_hands = true; st.dim(0.06, 0.2); var c := [Color(1, 0.08, 0.45), Color(0.08, 1, 0.75), Color(1, 0.75, 0.08), Color(0.32, 0.22, 1)]; const BEAT := 0.48; var ball_ := st.D.ball(Mats.flat(Color(0.85, 0.88, 0.92), 0.12, 1.0), 0.15, Vector3(-0.55, 2.22, 0.35)); st.D.cyl(Mats.flat(Color(0.1, 0.1, 0.1), 0.6), 0.004, 0.3, Vector3(-0.55, 2.47, 0.35)); var was: Array = st.g.state.matrix.duplicate(); st.undo.append(func() -> void: st.g.state.matrix = was)
-	st.load_set("light"); st.ch.visible = false; var strip := Chamber.glows(Color.WHITE, 5.0); st.D.box(strip, Vector3(0.98, 0.020, 0.03), Vector3(0, 0.014, 1.955)); st.D.box(strip, Vector3(0.012, 2.0, 0.02), Vector3(0.528, 1.02, 1.965)); st.D.box(strip, Vector3(0.012, 2.0, 0.02), Vector3(-0.528, 1.02, 1.965)); K._power(st, "console", true); K._state(st, "screen", true); var b := {n = -1, amp = 0.0}; var t0 := st.T
+	K._drop(st); K._torch(st, false); st.snd.disco = true; st.hide_hands = true; st.dim(0.06, 0.2); var c := [Color(1, 0.08, 0.45), Color(0.08, 1, 0.75), Color(1, 0.75, 0.08), Color(0.32, 0.22, 1)]; const BEAT := 0.48; var ball_ := _mirrorball(st, Vector3(-0.20, 2.02, 0.55), 0.15); var was: Array = st.g.state.matrix.duplicate(); st.undo.append(func() -> void: st.g.state.matrix = was)
+	st.load_set("light"); st.ch.visible = false; var strip := Chamber.glows(Color.WHITE, 5.0); st.D.box(strip, Vector3(0.98, 0.020, 0.03), Vector3(0, 0.014, 1.955)); st.D.box(strip, Vector3(0.012, 2.0, 0.02), Vector3(0.528, 1.02, 1.965)); st.D.box(strip, Vector3(0.012, 2.0, 0.02), Vector3(-0.528, 1.02, 1.965)); K._power(st, "console", true); K._state(st, "screen", true); var b := {n = -1, amp = 0.0, door = 1.0}; var t0 := st.T
 	st.every(func(_t: float, d: float) -> void:
 		var e := (st.T - t0) / BEAT; var i := int(e); var ph := e - i; var hit := exp(-ph * 5.0); ball_.rotation.y += d * 1.2
 		if i != b.n:
-			b.n = i; st.room.door_shake = 0.55 + 0.55 * b.amp; st.shake = maxf(st.shake, 0.05 + 0.10 * b.amp)
+			b.n = i; st.room.door_shake = (0.55 + 0.55 * b.amp) * b.door; for l: SpotLight3D in ball_.find_children("*", "SpotLight3D", false, false): l.light_color = c[(i + 1) % 4].lerp(Color.WHITE, 0.55)
+			st.shake = maxf(st.shake, 0.05 + 0.10 * b.amp)
 			if b.amp > 0.5: st.room.press_part("reset"); st.room.press_part("roman_%d" % (1 + i % 3)); st.room.press_part("key_%d" % (1 + (i * 5) % 9)); st.room.col_lit[i % 4] = 0.34; st.room.col_lit[(i + 2) % 4] = 0.20
 			var m := []; for r in 7: for x in 7: m.append((6 - r) < int(1.0 + 6.0 * absf(sin(i * 1.7 + x * 1.1)) * (0.6 + 0.4 * b.amp)))
 			st.g.state.matrix = m
 		var a: Color = c[i % 4]; var z: Color = c[(i + 2) % 4]; strip.emission = a; strip.emission_energy_multiplier = 2.0 + 7.0 * hit; st.light(0, a, 1.6 + 2.6 * hit, Vector3(sin(e * 0.7) * 1.3, 2.05, 0.3 + cos(e * 0.6) * 0.9)); st.light(1, z, 1.6 + 2.0 * (1.0 - hit), Vector3(-sin(e * 0.7) * 1.3, 2.05, 0.3 - cos(e * 0.6) * 0.9)); st.light(2, a, 2.6 * hit, Vector3(0, 0.16, 1.70)))
-	await st.move(Vector3(0.18, 1.52, 0.10), Vector3(0, 1.10, 2.0), 1.0); await st.wait(BEAT * 2.0); st.mark("reveal"); await st.move(Vector3(0.35, 0.95, 0.75), Vector3(-0.05, 0.42, 1.98), BEAT * 3.0); st.mark("key"); await st.wait(BEAT * 2.0); K._to(st, b, "amp", 1.0, 1.0)
-	await st.move(Vector3(0.55, 1.60, 0.30), Vector3(0.0, 1.25, -1.0), BEAT * 3.0); st.mark("peak"); await st.move(Vector3(-0.02, 1.30, -0.78), Vector3(-0.17, 0.90, -1.25), BEAT * 4.0); await st.wait(BEAT * 2.0); st.mark("resolve"); await st.wait(BEAT * 4.0)
+	await st.move(Vector3(0.18, 1.52, 0.10), Vector3(0, 1.10, 2.0), 1.0); await st.wait(BEAT * 2.0); st.mark("reveal"); await st.move(Vector3(0.35, 0.95, 0.75), Vector3(-0.05, 0.42, 1.98), BEAT * 3.0); st.mark("key"); await st.wait(BEAT); K._to(st, b, "amp", 1.0, 1.0)
+	await st.move(Vector3(0.55, 1.60, 0.10), Vector3(0.0, 1.25, -1.2), BEAT * 2.5); st.mark("peak"); await st.move(Vector3(0.08, 1.42, -0.70), Vector3(-0.17, 0.90, -1.30), BEAT * 2.5); await st.wait(BEAT)
+	# the whole room, and the door that moves in its frame
+	K._to(st, b, "door", 3.4, 1.0); await st.move(Vector3(0.34, 1.38, -1.02), Vector3(-0.10, 1.40, 2.0), BEAT * 3.0); st.mark("resolve"); st.move(Vector3(0.30, 1.38, -0.80), Vector3(-0.10, 1.40, 2.0), BEAT * 5.0, Stage.LIN); await st.wait(BEAT * 5.0)
 
+## So many places inside the letters of a text, evenly spread. h: size of the letters
+static func _grains(text: String, n: int, h: float) -> PackedVector2Array:
+	var tm := TextMesh.new(); tm.text = text; tm.font = Chamber.font("archivo"); tm.font_size = 64; tm.pixel_size = h / 64.0; tm.depth = 0.0; tm.line_spacing = -8.0; var f := tm.get_faces(); var sums := PackedFloat32Array(); var all := 0.0; var out := PackedVector2Array(); out.resize(n)
+	for i in range(0, f.size(), 3): all += (f[i + 1] - f[i]).cross(f[i + 2] - f[i]).length(); sums.append(all)
+	if sums.is_empty(): return out
+	for i in n:
+		var t := mini(sums.bsearch((i + randf()) / n * all), sums.size() - 1) * 3; var u := randf(); var v := randf(); if u + v > 1.0: u = 1.0 - u; v = 1.0 - v
+		var p := f[t] + (f[t + 1] - f[t]) * u + (f[t + 2] - f[t]) * v; out[i] = Vector2(p.x, p.y)
+	return out
 ## If you listen long enough, it starts to listen back. The dust writes down what it says.
 func goodlistener() -> void:
-	K._drop(st); K._torch(st, false); st.hide_hands = true; var r: Dictionary = st.g.state.radio; var f0: float = r.f; var on0: bool = r.on; r.on = true; st.undo.append(func() -> void: r.f = f0; r.on = on0); st.dim(0.35, 0.8); var dial := st.D.lamp(Color(1.0, 0.66, 0.30), 0.10, Vector3(-1.60, 1.80, -1.40), 0.9); dial.light_specular = 0.0
-	K._snd(st, "tune", -8, 1.0, Vector3(-1.7, 1.7, -1.6)); await st.move(Vector3(-1.40, 1.70, -1.12), Vector3(-1.69, 1.72, -1.68), 1.1); await st.wait(0.3)
-	for q: Array in [[104.2, 0.55], [106.9, 0.40], [98.4, 1.1], [99.3, 0.35], [98.8, 0.5]]: var a: float = r.f; await st.tw(q[1], func(k: float) -> void: r.f = a + (q[0] - a) * k); await st.wait(0.12)
-	st.mark("reveal"); await st.wait(0.8)
-	# the dust on the desk: first anywhere, then where the sound wants it
-	var N := 3400; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var s := BoxMesh.new(); s.size = Vector3(0.0017, 0.0010, 0.0017); mm.mesh = s; mm.instance_count = N; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = Mats.flat(Color(0.80, 0.78, 0.70), 1.0); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; st.D.add_child(o); var P := Room.desk_at(0.220, -0.187, 0.0303); var ps := []; var q := {order = 0.0, live = 1.0}
+	st.tw(0.9, func(k: float) -> void: st.room.k.mirror_shift = 0.52 * k); st.room.k.chair = Vector2(1.15, 0.15); st.undo.append(func() -> void: st.room.k.mirror_shift = 0.0; st.room.k.chair = Vector2(0.12, -0.55)); K._drop(st); K._torch(st, false); st.hide_hands = true; var r: Dictionary = st.g.state.radio; var f0: float = r.f; var on0: bool = r.on; r.on = true; st.undo.append(func() -> void: r.f = f0; r.on = on0); st.dim(0.35, 0.8); var dial := st.D.lamp(Color(1.0, 0.66, 0.30), 0.40, Vector3(-1.62, 1.86, -1.36), 0.9); dial.light_specular = 0.0
+	K._snd(st, "tune", -8, 1.0, Vector3(-1.7, 1.7, -1.6)); st.tw(1.1, func(k: float) -> void: st.fov = -18.0 * k); await st.move(Vector3(-1.655, 1.755, -1.285), Vector3(-1.715, 1.690, -1.635), 1.1); await st.wait(0.15)
+	for q: Array in [[105.6, 0.60], [98.2, 0.80], [99.4, 0.30], [98.8, 0.35]]: var a: float = r.f; await st.tw(q[1], func(k: float) -> void: r.f = a + (q[0] - a) * k); await st.wait(0.10)
+	st.mark("reveal"); await st.wait(0.55)
+	# the dust on the desk: first anywhere, then where the sound wants it, and in the end it has a question
+	var N := 3400; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var s := BoxMesh.new(); s.size = Vector3(0.0017, 0.0010, 0.0017); mm.mesh = s; mm.instance_count = N; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = Mats.flat(Color(0.80, 0.78, 0.70), 1.0); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; st.D.add_child(o); var P := Room.desk_at(0.220, -0.187, 0.0338); var ps := []; var q := {order = 0.0, live = 1.0, word = 0.0}; st.D.box(Mats.flat(Color(0.030, 0.034, 0.038), 0.95), Vector3(0.334, 0.0060, 0.172), Vector3.ZERO).transform = P * Transform3D(Basis(), Vector3(0, -0.0026, 0)); var say := _grains("HOW WAS\nYOUR DAY?", N, 0.056)
 	var wave := func(x: float, t: float, live: float) -> float: var w := sin(x * 26.0 + t * 2.0 * live) * 0.6 + sin(x * 61.0 - t * 3.0 * live) * 0.4; return w * (0.25 + 0.75 * absf(sin(x * 9.5 + 0.7))) * (1.0 - pow(absf(x) / 0.165, 4.0))
-	for i in N: ps.append([randf_range(-0.158, 0.158), randf_range(-0.080, 0.080), (i % 9 - 4) / 4.0, randfn(0.0, 0.0011), randf() * TAU])
+	for i in N: ps.append([randf_range(-0.158, 0.158), randf_range(-0.080, 0.080), (i % 9 - 4) / 4.0, randfn(0.0, 0.0011), randf() * TAU, say[i], randf() * 0.45])
 	st.every(func(t: float, _d: float) -> void:
 		var ord: float = q.order
-		for i in N: var p: Array = ps[i]; var x: float = p[0]; var h: float = wave.call(x, t, q.live); var y: float = lerpf(p[1], (p[2] as float) * 0.016 + 0.034 + h * (0.056 - 0.006 * absf(p[2])) + p[3], ord); var hop: float = absf(sin(t * 31.0 + p[4])) * 0.0018 * q.live * ord; mm.set_instance_transform(i, P * Transform3D(Basis(Vector3.UP, p[4]), Vector3(x, 0.0012 + hop, -y))))
-	var low := st.D.lamp(Color(1.0, 0.80, 0.52), 0.0, P * Vector3(0.62, 0.20, 0.12), 1.6, true); low.light_specular = 0.05; st.tw(1.6, func(k: float) -> void: low.light_energy = 0.75 * k); await st.move(Vector3(0.10, 1.26, -0.98), P * Vector3(0, 0, 0), 1.7); st.mark("key"); K._to(st, q, "order", 1.0, 1.9)
-	st.move(Vector3(0.155, 1.13, -1.09), P * Vector3(0, 0, 0.005), 3.6); await st.wait(2.4); st.mark("peak"); await st.wait(1.6); K._to(st, q, "live", 0.0, 0.8, Stage.OUT); await st.wait(1.0); st.mark("resolve"); await st.wait(1.3)
+		for i in N: var p: Array = ps[i]; var x: float = p[0]; var h: float = wave.call(x, t, q.live); var y: float = lerpf(p[1], (p[2] as float) * 0.016 + h * (0.056 - 0.006 * absf(p[2])) + p[3], ord); var w := smoothstep(0.0, 1.0, clampf((q.word - p[6]) / 0.55, 0.0, 1.0)); x = lerpf(x, (p[5] as Vector2).x, w); y = lerpf(y, (p[5] as Vector2).y, w); var hop: float = absf(sin(t * 31.0 + p[4])) * 0.0018 * q.live * ord; mm.set_instance_transform(i, P * Transform3D(Basis(Vector3.UP, p[4]), Vector3(x, 0.0012 + hop, -y))))
+	var low := st.D.lamp(Color(1.0, 0.80, 0.52), 0.0, P * Vector3(0.62, 0.20, 0.12), 1.6, true); low.light_specular = 0.05; st.tw(1.6, func(k: float) -> void: low.light_energy = 0.75 * k); st.tw(1.4, func(k: float) -> void: st.fov = -18.0 * (1.0 - k)); await st.move(Vector3(0.12, 1.24, -1.00), P * Vector3(0, 0, 0), 1.4); st.mark("key"); K._to(st, q, "order", 1.0, 0.9)
+	st.move(Vector3(0.168, 1.125, -1.065), P * Vector3(0, 0, 0.002), 3.4); await st.wait(1.5); K._to(st, q, "word", 1.0, 1.5, Stage.LIN); await st.wait(1.2); st.mark("peak"); K._to(st, q, "live", 0.0, 0.7, Stage.OUT); await st.wait(0.9); st.mark("resolve"); await st.wait(1.5)
 
 ## The tape is four seconds ahead of you.
 func sideb() -> void:
-	K._drop(st); K._torch(st, false); st.hide_hands = true; st.dim(0.42, 1.0); var spk := Vector3(-1.72, 1.6, -1.65); st.light(0, Color(1.0, 0.62, 0.28), 0.5, spk + Vector3(0.25, 0.15, 0.45)); K._snd(st, "tape", -2, 1.0, spk); st.snd.hush(3.0); await st.move(Vector3(-1.18, 1.56, -0.62), spk + Vector3(0.03, 0.10, 0), 1.1); await st.wait(0.3); st.mark("reveal"); await st.wait(0.35)
+	K._drop(st); K._torch(st, false); st.hide_hands = true; st.dim(0.42, 1.0); var spk := Vector3(-1.72, 1.6, -1.65); st.light(0, Color(1.0, 0.62, 0.28), 0.5, spk + Vector3(0.25, 0.15, 0.45)); K._snd(st, "tape", -2, 1.0, spk); st.snd.hush(3.0); await st.move(Vector3(-1.18, 1.56, -0.62), spk + Vector3(0.03, 0.10, 0), 1.0); await st.wait(0.1); st.mark("reveal"); await st.wait(0.25)
 	# on the tape somebody walks: the eyes follow steps that nobody takes
 	st.mark("key"); st.dim(0.26, 2.0); var from := st.base; var feet := [Vector3(-0.85, 0, -0.20), Vector3(-0.52, 0, 0.10), Vector3(-0.22, 0, 0.36), Vector3(0.04, 0, 0.62)]; var eye := Vector3(-1.10, 1.57, -0.50); var q := {up = 0.0}; st.light(1, Color(1.0, 0.72, 0.44), 0.45, Vector3(-0.35, 2.2, 0.15))
 	await st.wait(0.25)
@@ -204,5 +228,16 @@ func sideb() -> void:
 	for i in 4:
 		st.bob = 0.5; var at: Vector3 = (feet[i] as Vector3) + Vector3(0.0, 1.55 + 0.02 * (i % 2), -0.18); st.move(at, Vector3(0.02, 1.36 - 0.03 * i, 2.0), 0.58); await st.wait(0.62)
 	st.bob = 0.0; var a := K._arm(st); var pose := K._mix(Hands.shape("open"), Hands.shape("rest"), 0.45)
-	st.every(func(t: float, _d: float) -> void: var k: float = q.up; a.visible = k > 0.01; a.set_pose(pose); a.put(K._w(st.base * (Vector3(0.30, -0.56, -0.34).lerp(Vector3(0.115, -0.255, -0.300), k) + Vector3(0.0012 * sin(t * 47.0), 0.001 * sin(t * 53.0), 0)), st.base.basis * Vector3(-0.62, 0.76, 0.10), st.base.basis * Vector3(0.05, 0.18, -1.0)), st.base * Vector3(0.32, -0.52, 0.06), st.base.basis * Vector3(1, -0.7, -0.1)))
-	st.dim(0.12, 0.8); st.light(2, Color(1.0, 0.76, 0.50), 0.55, Vector3(-0.35, 1.95, 0.15)); st.move(Vector3(0.05, 1.555, 0.42), Vector3(0.0, 1.24, 2.0), 1.6); await K._to(st, q, "up", 0.55, 0.65); st.mark("peak"); await K._to(st, q, "up", 1.0, 0.75); st.mark("resolve"); await st.wait(1.6)
+	st.every(func(t: float, _d: float) -> void: var k: float = q.up; a.visible = k > 0.01; a.set_pose(pose); a.put(K._w(st.base * (Vector3(0.30, -0.56, -0.34).lerp(Vector3(0.105, -0.205, -0.320), k) + Vector3(0.0012 * sin(t * 47.0), 0.001 * sin(t * 53.0), 0)), st.base.basis * Vector3(-0.62, 0.76, 0.10), st.base.basis * Vector3(0.05, 0.18, -1.0)), st.base * Vector3(0.32, -0.52, 0.06), st.base.basis * Vector3(1, -0.7, -0.1)))
+	st.dim(0.12, 0.8); st.light(2, Color(1.0, 0.76, 0.50), 0.55, Vector3(-0.35, 1.95, 0.15)); st.move(Vector3(0.05, 1.555, 0.42), Vector3(0.0, 1.24, 2.0), 1.4); await K._to(st, q, "up", 0.55, 0.60); st.mark("peak"); await K._to(st, q, "up", 1.0, 0.60); await st.wait(0.30)
+	# four seconds further on nobody is here. The tape is
+	await st.wash(Color.BLACK, 1.0, 0.06); q.up = 0.0; var hub := []; var T := Vector3(-1.72, 1.603, -1.6335); K._hide(st, "radio_door"); var tape := st.D.node(T); var dark := Mats.flat(Color(0.035, 0.035, 0.038), 0.45); var white := Mats.flat(Color(0.84, 0.82, 0.76), 0.6)
+	st.D.box(dark, Vector3(0.100, 0.0635, 0.010), Vector3.ZERO, Vector3.ZERO, tape); st.D.box(Mats.flat(Color(0.86, 0.80, 0.66), 0.9), Vector3(0.088, 0.042, 0.0006), Vector3(0, 0.0055, 0.0051), Vector3.ZERO, tape); st.D.box(Mats.flat(Color(0.70, 0.20, 0.13), 0.9), Vector3(0.088, 0.0045, 0.0006), Vector3(0, 0.0125, 0.0053), Vector3.ZERO, tape); st.D.box(dark, Vector3(0.062, 0.0150, 0.0008), Vector3(0, -0.0005, 0.0055), Vector3.ZERO, tape)
+	st.D.write("this room", Vector3(0.006, 0.0205, 0.0056), 0.0125, Color(0.08, 0.09, 0.30), 0, 1.0, tape, "h_clerk"); st.D.write("B", Vector3(-0.0375, 0.0197, 0.0056), 0.0100, Color(0.05, 0.05, 0.06), 0, 1.0, tape, "helvb"); st.D.box(Mats.flat(Color(0.10, 0.045, 0.02), 0.35), Vector3(0.0225, 0.0095, 0.0003), Vector3(0, -0.0005, 0.0060), Vector3.ZERO, tape)
+	for sx: float in [-1.0, 1.0]:
+		var h := st.D.node(); h.reparent(tape, false); h.position = Vector3(sx * 0.0213, -0.0005, 0.0062); var ring := TorusMesh.new(); ring.inner_radius = 0.0040; ring.outer_radius = 0.0058; st.D._mesh(ring, white, Vector3.ZERO, Vector3(PI / 2, 0, 0), h).scale.y = 0.5
+		for j in 6: st.D.box(white, Vector3(0.0011, 0.0016, 0.0010), Vector3(cos(j * TAU / 6), sin(j * TAU / 6), 0) * 0.0036, Vector3(0, 0, j * TAU / 6 + PI / 2), h)
+		hub.append(h)
+	st.every(func(_t: float, d: float) -> void: hub[0].rotation.z += 2.3 * d; hub[1].rotation.z += 3.4 * d)
+	var lit := st.light(0, Color(1.0, 0.66, 0.34), 0.0, Vector3(-1.52, 1.78, -1.36)); var shiny := lit.light_specular; lit.light_specular = 0.08; st.undo.append(func() -> void: lit.light_specular = shiny); st.light(1, Color.BLACK, 0.0, Vector3.ZERO); st.light(2, Color.BLACK, 0.0, Vector3.ZERO); st.room.dim = 0.05; K._snd(st, "tape", -10, 0.9, T); st.fov = -14.0; st.cut(Vector3(-1.58, 1.665, -1.24), T + Vector3(0.0, 0.012, 0)); st.wash(Color.BLACK, 0.0, 0.35); var glow := st.room.light_fx[0]; glow.light_energy = 0.42; st.move(Vector3(-1.700, 1.625, -1.475), T + Vector3(0.0, 0.002, 0), 2.1); await st.wait(0.8); st.mark("resolve"); await st.wait(1.2)
+	await st.tw(0.6, func(k: float) -> void: glow.light_energy = 0.42 * (1.0 - k); st.washed = Color(0, 0, 0, k * k)); await st.wait(0.15)
