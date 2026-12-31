@@ -25,39 +25,58 @@ func emergency() -> void:
 	var power := [1.0]; var turn := [5.2, 0.0]; st.every(func(_t: float, d: float) -> void: turn[1] += turn[0] * d; for i in 2: blue[i].rotation = Vector3(-0.12, turn[1] + PI * i, 0); blue[i].light_energy = 9.0 * power[0])
 	st.room.dim = 0.55; st.light(1, Color(1.0, 0.92, 0.80), 0.0, Vector3(-0.3, 2.2, -0.2)); var eye := Vector3(0.62, 1.48, -0.34)
 	var chair := Vector3(-0.42, 0, 0.62); var yaw := atan2(eye.x - chair.x, eye.z - chair.z); st.room.n.chair.visible = false; st.undo.append(func() -> void: st.room.n.chair.visible = true); st.D.part("chair", chair, yaw + PI).visible = true
-	st.mark("reveal"); await st.move(eye, Vector3(-2.3, 1.25, 0.78), 1.3)
-	st.tw(2.4, func(k: float) -> void: turn[0] = 5.2 - 3.4 * k); await st.wait(2.2)
+	var siren: Node = st.snd.one("x_emergency"); if siren: siren.call("seek", 1.4) # it is round the corner already
+	st.mark("reveal"); st.tw(2.2, func(k: float) -> void: turn[0] = 5.2 - 3.4 * k); await st.move(eye, Vector3(-2.3, 1.25, 0.78), 1.3); await st.wait(0.7)
 	st.sfx("ding"); st.sfx("chains"); K._to(st, gate[1], 0.0, 0.9); var W := K._door(st, Vector3(-2.75, 0, 0.8), PI / 2, 0.72); var steel := Mats.flat(Color(0.75, 0.76, 0.78), 0.22, 1.0); var ch := Vector3(0, 0.75, 0.105)
 	for x: float in [-1.0, 1.0]: var r := TorusMesh.new(); r.inner_radius = 0.050; r.outer_radius = 0.064; r.rings = 28; r.ring_segments = 8; st.D._mesh(r, steel, ch + Vector3(x * 0.105, -0.15, 0.03), Vector3(PI / 2, 0.35 * x, 0), W)
 	for i in 5: var r := TorusMesh.new(); r.inner_radius = 0.008; r.outer_radius = 0.014; st.D._mesh(r, steel, ch + Vector3(-0.036 + i * 0.018, -0.155 - 0.004 * (2 - absi(i - 2)), 0.034), Vector3(PI / 2 * (i % 2), 0, 0.3), W)
 	var a := K._who(st, "officer", Vector3(-2.55, 0, 0.55), PI / 2); var b := K._who(st, "officer_2", Vector3(-3.25, 0, 0.95), PI / 2); a.pose("escort_l"); b.pose("escort_r"); st.tw(2.5, func(k: float) -> void: st.room.dim = 0.55 + 0.45 * k; st.room.light_fx[1].light_energy = 1.5 * k; power[0] = 1.0 - 0.85 * k)
-	st.move(eye + Vector3(0.05, -0.02, -0.02), chair + Vector3(-0.35, 1.15, 0.05), 2.6); a.walk_to(chair + Vector3(-0.20, 0, 0.78), 1.1, yaw, "", 2.6); b.walk_to(chair + Vector3(-0.72, 0, -0.36), 1.1, yaw, "", 3.1); var fwd := Vector3(sin(yaw), 0, cos(yaw)); var stand := chair + fwd * 0.42
+	st.move(eye + Vector3(0.05, -0.02, -0.02), chair + Vector3(-0.35, 1.15, 0.05), 2.6); a.walk_to(chair + Vector3(0.22, 0, 0.78), 1.1, yaw, "", 2.6); b.walk_to(chair + Vector3(-0.72, 0, -0.36), 1.1, yaw, "", 3.1); var fwd := Vector3(sin(yaw), 0, cos(yaw)); var stand := chair + fwd * 0.42
 	await st.wait(0.35); await st.tw(2.3, func(k: float) -> void: W.position = Vector3(-2.75, 0, 0.8).lerp(stand, k) + Vector3(0, 0.018 * absf(sin(k * 15.0)), 0); W.rotation = Vector3(0, lerp_angle(PI / 2, yaw, smoothstep(0.5, 1.0, k)), 0.055 * sin(k * 15.0)), Stage.LIN); st.mark("key"); st.snd.one("knock", -8, 0.6, stand); await st.wait(0.5)
-	a.look_at_point(chair + Vector3(0, 1.5, 0)); b.look_at_point(chair + Vector3(0, 1.5, 0)); await st.tw(0.8, func(k: float) -> void: W.position = stand.lerp(chair - fwd * 0.02 + Vector3(0, 0.475, 0), k) + Vector3(0, 0.12 * sin(k * PI), 0); W.rotation = Vector3(-0.13 * k, yaw, 0)); st.snd.one("chair", 0, 0.8, chair); st.snd.one("clink", -4); st.shake = 0.1; await st.wait(0.6)
+	a.look_at_point(st.base.origin); b.look_at_point(chair + Vector3(0, 1.5, 0)); await st.tw(0.8, func(k: float) -> void: W.position = stand.lerp(chair - fwd * 0.02 + Vector3(0, 0.475, 0), k) + Vector3(0, 0.12 * sin(k * PI), 0); W.rotation = Vector3(-0.13 * k, yaw, 0)); st.snd.one("chair", 0, 0.8, chair); st.snd.one("clink", -4); st.shake = 0.1; await st.wait(0.6)
 	st.move(Vector3(0.52, 1.22, -0.36), chair + Vector3(0.04, 0.98, 0.02), 2.4); await st.tw(1.5, func(k: float) -> void: W.rotation.x = -0.13 + 0.47 * k; W.position = chair - fwd * (0.02 + 0.10 * k) + Vector3(0, 0.475, 0)); st.snd.one("creak", -8, 0.7, chair); st.mark("peak"); await st.wait(1.6)
 
+## A coiled cord that lies in loops as long as nobody pulls. q.loose: how much; q.sag, q.hum as in K._cord
+static func _slack(s: Stage, from: Callable, to: Callable, q: Dictionary, n := 560) -> void:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var t := TorusMesh.new(); t.inner_radius = 0.0042; t.outer_radius = 0.0086; t.rings = 9; t.ring_segments = 5; mm.mesh = t; mm.instance_count = n; var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = Mats.flat(q.col, 0.42); o.custom_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 5, 6)); s.D.add_child(o)
+	s.every(func(_t: float, _d: float) -> void:
+		var a: Vector3 = from.call(); var b: Vector3 = to.call(); var side := (b - a).cross(Vector3.UP).normalized(); var on := Vector3(b.x - a.x, 0, b.z - a.z).normalized(); var ps := PackedVector3Array(); ps.resize(n + 1)
+		for i in n + 1:
+			var k := i / float(n); var p := a.lerp(b, k); var w: float = sin(k * PI) * q.loose; p.y = maxf(p.y - q.sag * 4.0 * k * (1.0 - k) + q.hum * sin(k * PI) * sin(s.T * 47.0) * 0.012, 0.010); p += side * w * (0.20 * sin(k * 17.0 + 0.7) + 0.05 * sin(k * 41.0)) + on * w * 0.13 * cos(k * 17.0 + 0.7); ps[i] = p
+		for i in n: var y := (ps[i + 1] - ps[i]).normalized(); var x := y.cross(Vector3.UP).normalized() if absf(y.y) < 0.98 else Vector3.RIGHT; mm.set_instance_transform(i, Transform3D(Basis(x, y, x.cross(y)) * Basis(Vector3.RIGHT, 0.42), ps[i])))
 ## It rings behind the door. Then it is picked up, and your cord goes tight.
 func longdistance() -> void:
-	K._drop(st); K._no_torch(st); st.hide_hands = true; var R: Dictionary = K._receiver(st, Vector3(-0.19, -0.11, -0.36), Vector3(0.10, 0.75, 1.25)); var q := {"sag": 1.5, "hum": 0.0, "col": Color(0.46, 0.43, 0.37)}; var slot := Vector3(0.0, 0.742, 1.93); K._cord(st, func() -> Vector3: return R.o.global_transform * Vector3(-0.118, -0.012, 0.0), func() -> Vector3: return slot, q)
-	st.room.n.phone_cord.visible = false; st.undo.append(func() -> void: st.room.n.phone_cord.visible = true); st.every(func(_t: float, _d: float) -> void: st.room.letter_open = maxf(st.room.letter_open, 0.35)); st.room.dim = 0.4; st.light(0, Color(1.0, 0.88, 0.74), 2.0, Vector3(0.75, 2.1, 0.9)); st.light(1, Color(1.0, 0.80, 0.68), 0.75, Vector3(0.55, 1.95, -0.35)); var eye := Vector3(0.80, 1.50, -0.02)
+	K._drop(st); K._no_torch(st); st.hide_hands = true; var R: Dictionary = K._receiver(st, Vector3(-0.19, -0.11, -0.36), Vector3(0.10, 0.75, 1.25)); var q := {"sag": 1.25, "hum": 0.0, "loose": 1.0, "col": Color(0.62, 0.58, 0.49)}; var slot := Vector3(0.0, 0.742, 1.93); _slack(st, func() -> Vector3: return R.o.global_transform * Vector3(-0.118, -0.012, 0.0), func() -> Vector3: return slot, q); var lid := [0.35]
+	st.room.n.phone_cord.visible = false; st.undo.append(func() -> void: st.room.n.phone_cord.visible = true); st.every(func(_t: float, _d: float) -> void: st.room.letter_open = lid[0]); st.room.dim = 0.4; st.light(0, Color(1.0, 0.88, 0.74), 2.0, Vector3(0.75, 2.1, 0.9)); st.light(1, Color(1.0, 0.80, 0.68), 0.75, Vector3(0.55, 1.95, -0.35)); var eye := Vector3(0.80, 1.50, -0.02)
 	var dust := Mats.flat(Color(0.75, 0.72, 0.64), 1.0); var ps := []; st.every(func(_t: float, d: float) -> void: for p: Array in ps: p[1] = minf(p[1] + 1.6 * d, 0.9); if p[0].position.y > 0.01: p[0].position += Vector3(p[2] * d, -p[1] * d, -0.05 * d))
-	st.move(eye, Vector3(0.0, 1.20, 2.0), 1.6); await st.wait(1.0); st.mark("reveal")
+	st.move(eye, Vector3(0.04, 0.86, 1.95), 1.5); await st.wait(1.0); st.mark("reveal")
 	for i in 2:
 		st.snd.one("doorphone", 0, 0.92, st.DOOR); st.room.door_shake = 0.55
 		for j in 150: var o := st.D.ball(dust, randf_range(0.003, 0.009), Vector3(randf_range(-0.52, 0.52), randf_range(1.2, 2.06), 1.835 - randf() * 0.03)); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ps.append([o, randf() * 0.2, randf_range(-0.03, 0.03)])
-		await st.wait(1.45)
-	st.snd.one("pickupphone", 0, 0.75, st.DOOR); st.room.letter_open = 1.0; await st.wait(0.5); st.snd.one("cord", 0, 0.8); await st.tw(0.42, func(k: float) -> void: q.sag = 1.5 - 1.46 * k, Stage.IN); st.snd.one("snap", -4, 0.6); q.hum = 1.0; st.shake = 0.18; st.tw(1.6, func(k: float) -> void: q.hum = 1.0 - k)
-	R.at += Vector3(0.02, 0.0, -0.05); await st.wait(0.45); st.mark("key"); await st.move(eye + Vector3(-0.10, -0.12, 0.12), Vector3(0.10, 0.95, 2.0), 2.3); st.mark("peak"); await st.wait(1.8)
+		await st.wait(1.0)
+	st.snd.one("pickupphone", 0, 0.75, st.DOOR); st.tw(0.2, func(k: float) -> void: lid[0] = 0.35 + 0.65 * k); await st.wait(0.35)
+	# somebody in there takes up the slack: the loops run out, the cord comes off the floor
+	st.snd.one("cord", 0, 0.8); await st.tw(0.70, func(k: float) -> void: q.loose = 1.0 - minf(1.0, k * 1.25); q.sag = 1.25 - 1.21 * k * k, Stage.LIN); st.snd.one("snap", -4, 0.6); q.hum = 1.0; st.shake = 0.18; st.tw(1.1, func(k: float) -> void: q.hum = 1.0 - k)
+	var at0: Vector3 = R.at; st.tw(0.16, func(k: float) -> void: R.at = at0 + Vector3(0.03, 0.01, -0.09) * k, Stage.OUT); await st.wait(0.35); st.mark("key"); var t0 := st.T
+	# it talks: the flap goes with the words, and the cord with the flap
+	st.every(func(_t: float, _d: float) -> void: var u := st.T - t0; var word := maxf(0.0, sin(u * 9.0) * 0.6 + sin(u * 14.3) * 0.4) * (1.0 if fmod(u, 1.9) < 1.35 else 0.0); lid[0] = 0.22 + 0.55 * word; q.sag = 0.045 + 0.02 * word; q.hum = maxf(q.hum, 0.35 * word))
+	await st.move(eye + Vector3(-0.16, -0.16, 0.22), Vector3(0.07, 0.86, 2.0), 1.7); st.mark("peak"); await st.wait(1.5)
 
+## A patch of damp: white, thick in the middle, its edge soft and uneven
+static func _damp() -> ImageTexture:
+	const S := 160; var im := Image.create(S, S, false, Image.FORMAT_RGBA8); var n := FastNoiseLite.new(); n.seed = 7; n.frequency = 0.022; var f := FastNoiseLite.new(); f.seed = 3; f.frequency = 0.09
+	for y in S: for x in S:
+		var r := Vector2(x + 0.5 - S * 0.5, y + 0.5 - S * 0.5).length() / (S * 0.5) + 0.30 * n.get_noise_2d(x, y) + 0.09 * f.get_noise_2d(x, y); var e := Vector2(x + 0.5 - S * 0.5, y + 0.5 - S * 0.5).length() / (S * 0.5)
+		im.set_pixel(x, y, Color(1, 1, 1, (1.0 - smoothstep(0.50, 0.80, r)) * (1.0 - smoothstep(0.84, 0.96, e))))
+	im.generate_mipmaps(); return ImageTexture.create_from_image(im)
 ## The walls change colour while you listen, before the voice has asked.
 func foryou() -> void:
-	K._drop(st); K._no_torch(st); st.hide_hands = true; var R: Dictionary = K._receiver(st, Vector3(-0.20, -0.10, -0.34), Vector3(0.1, 0.9, 1.2)); st.light(0, Color(1.0, 0.95, 0.88), 1.0, Vector3(1.15, 2.1, -0.5)); var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.add_point(0.72, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0)); g.set_offset(g.get_point_count() - 1, 0.98)
-	var gt := GradientTexture2D.new(); gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5); var spots := []
+	K._drop(st); K._no_torch(st); st.hide_hands = true; var R: Dictionary = K._receiver(st, Vector3(-0.20, -0.10, -0.34), Vector3(0.1, 0.9, 1.2)); st.light(0, Color(1.0, 0.95, 0.88), 1.0, Vector3(1.15, 2.1, -0.5)); var damp := _damp(); var spots := []
 	for i in 9: # it comes through like damp: from several places at once
-		var d := Decal.new(); d.texture_albedo = gt; d.modulate = Color(0.94, 0.42, 0.56); d.albedo_mix = 0.93; d.upper_fade = 0.02; d.lower_fade = 0.02; st.D.add_child(d); d.position = Vector3(2.20, [1.35, 1.75, 0.95, 1.9, 1.2, 0.5, 2.3, 1.5, 0.8][i], [-1.18, -1.35, -1.0, -0.75, -1.75, -1.4, -1.1, -0.5, -0.4][i]); d.rotation.z = PI / 2; d.size = Vector3(0.01, 0.05, 0.01); spots.append(d)
+		var d := Decal.new(); d.texture_albedo = damp; d.modulate = Color(0.94, 0.42, 0.56); d.albedo_mix = 0.93; d.upper_fade = 0.02; d.lower_fade = 0.02; st.D.add_child(d); d.position = Vector3(2.20, [1.35, 1.75, 0.95, 1.9, 1.2, 0.5, 2.3, 1.5, 0.8][i], [-1.18, -1.35, -1.0, -0.75, -1.75, -1.4, -1.1, -0.5, -0.4][i]); d.basis = Basis(Vector3.BACK, PI / 2) * Basis(Vector3.UP, 2.4 * i); d.size = Vector3(0.01, 0.05, 0.01); spots.append(d)
 	st.move(Vector3(1.50, 1.50, -0.98), Vector3(2.2, 1.34, -1.16), 1.5); var line := K._loop(st, "lp_line", -14); await st.wait(1.3); st.mark("reveal"); await st.wait(0.7)
 	for i in 9: st.later(0.35 * i, func() -> void: var w := 0.9 + 0.25 * (i % 3); st.tw(3.4, func(k: float) -> void: spots[i].size = Vector3(0.02 + 2.0 * w * k, 0.05, 0.02 + 2.0 * w * k), Stage.OUT))
-	st.move(Vector3(1.36, 1.50, -0.92), Vector3(2.2, 1.40, -1.10), 5.0, Stage.LIN); await st.wait(3.3); st.mark("key"); K._fade(st, line, 0.4); await st.wait(0.4); st.tw(0.8, func(k: float) -> void: R.at = Vector3(-0.20, -0.10, -0.34).lerp(Vector3(-0.13, -0.13, -0.42), k)); await st.wait(1.6); st.mark("peak"); await st.wait(1.8)
+	st.move(Vector3(1.36, 1.50, -0.92), Vector3(2.2, 1.40, -1.10), 5.0, Stage.LIN); await st.wait(3.3); st.mark("key"); K._fade(st, line, 0.4); await st.wait(0.4); st.tw(0.8, func(k: float) -> void: R.at = Vector3(-0.20, -0.10, -0.34).lerp(Vector3(-0.13, -0.13, -0.42), k)); await st.wait(1.3); st.mark("peak"); await st.wait(1.6)
 
 ## You turn the chair away from the door, for the first time.
 func mother() -> void:
