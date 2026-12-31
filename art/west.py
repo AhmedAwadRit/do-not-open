@@ -152,6 +152,6 @@ def coat(P):
     c.box('alu', (.058, .0014, .016), (.112, -.0855, -.235), (0, -.03, .28), bev=.0004, seg=1); c.box('black', (.034, .0004, .0050), (.1118, -.0864, -.235), (0, -.03, .28), bev=0)
 
 def west():
-    A = Made('west', 2048); b = A.body; P = lambda n, x, y, z, parent=None, rot=None: A.part(n, (x, y, z), rot, W_, parent); locker(A); lift(A, P)
+    A = Made('west', 1024); b = A.body; P = lambda n, x, y, z, parent=None, rot=None: A.part(n, (x, y, z), rot, W_, parent); locker(A); lift(A, P)
     with b.at(W_): clockin(b, P); mirror(b, P); fuses(A, b, P); rest(A, b, P)
     P('punch', -.07, -.125, 1.285).box('m_hit', (.20, .02, .28), (0, .01, .08), bev=0); coat(P); return A

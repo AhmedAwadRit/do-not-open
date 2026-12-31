@@ -25,7 +25,7 @@ Owner: environment artist. Code: `art/room.py` (papers, list of parts), `art/sho
 | One smoke detector screw missing | It has been taken down often. |
 | Boots with tied laces in the locker | The former guard left without them. |
 | Coat with one button gone, thread still there | It has not been worn since. |
-| Reams of paper under the window | One delivery a year. Nobody ordered it. |
+| Reams of paper beside the locker | One delivery a year. Nobody ordered it. |
 | Tape over the cable by the desk | Somebody fell. |
 | A saucer by the door | Officially there is no cat. |
 | Gas bottle beside the lift | For a heater that was taken away in 1983. |

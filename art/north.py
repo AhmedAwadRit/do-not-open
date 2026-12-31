@@ -148,7 +148,7 @@ def clock(A, b):
     sh.slab('redgloss', [(-.0010, -.036), (.0010, -.036), (.0006, .118), (-.0006, .118)], .0008, (0, -.0004, 0), bev=0); sh.cyl('redgloss', .0058, .0030, (0, 0, 0), OUT, seg=14, bev=.0006, bseg=1); sh.cyl('redgloss', .0052, .0010, (0, 0, -.028), OUT, seg=12, bev=0)
 
 def north():
-    A = Made('north', 2048); b = A.body; X0, X1, Y0, Y1 = -2.15, -1.22, 1.50, 1.97; Z = (.12, .60, 1.08, 1.53, 1.92); cx = (X0 + X1) / 2; shelving(b, X0, X1, Y0, Y1, Z)
+    A = Made('north', 1024); b = A.body; X0, X1, Y0, Y1 = -2.15, -1.22, 1.50, 1.97; Z = (.12, .60, 1.08, 1.53, 1.92); cx = (X0 + X1) / 2; shelving(b, X0, X1, Y0, Y1, Z)
     sag = lambda x, s: -s * max(0, 1 - (2 * (x - cx) / (X1 - X0)) ** 2)
     # lowest: what nobody will carry to the lift
     carton(b, -1.935, 1.755, .1185, .370, .380, .290, .04, 'boxlabel', .15, True, 0, seed=2); carton(b, -1.500, 1.765, .118, .340, .350, .205, -.07, 'box_a', .16, False, .55, None, seed=3)
@@ -209,7 +209,7 @@ def terminal(A, b, M):
     s = A.part('terminal', (0, -.116, .205), None, M); s.face('screen2', .232, .168, bulge=.008, seg=8)
 
 def cabinet():
-    A = Made('cabinet', 2048); b = A.body; X0, X1, Y0, Y1, H_ = 1.19, 2.16, 1.44, 1.985, .78; DX = .46; g = random.Random(7); A.marks = [dict(img='mk_desk', normal=(0, 0, 1), u=(0, 1.17, 2.18), v=(1, 1.40, 2.0), near=(2, .775, .785), roles=('woodlt',), deep=.0015)]
+    A = Made('cabinet', 1024); b = A.body; X0, X1, Y0, Y1, H_ = 1.19, 2.16, 1.44, 1.985, .78; DX = .46; g = random.Random(7); A.marks = [dict(img='mk_desk', normal=(0, 0, 1), u=(0, 1.17, 2.18), v=(1, 1.40, 2.0), near=(2, .775, .785), roles=('woodlt',), deep=.0015)]
     # a steel desk: a pedestal of three drawers, a cupboard, a top with a lipping that has come unglued at one corner
     b.box('grey', (X1 - X0, .0015, H_ - .06), ((X0 + X1) / 2, Y1 - .001, H_ / 2), bev=0)
     for x, s_ in ((X0, 1), (X0 + DX - .0125, 1), (X0 + DX + .0125, -1), (X1, -1)): b.box('grey', (.0016, Y1 - Y0 - .004, H_ - .088), (x + s_ * .0008, (Y0 + Y1) / 2 + .001, H_ / 2 + .012), bev=0); b.box('grey', (.024, .0016, H_ - .088), (x + s_ * .012, Y0 + .0008, H_ / 2 + .012), bev=.0005, seg=1)

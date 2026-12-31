@@ -43,7 +43,7 @@ def ream(b, x, y, z, a, open_=False):
         else: b.box('whitew', (.300, .213, .050), (0, 0, .025), bev=.0035, seg=2); b.box('blue', (.3006, .2136, .015), (0, 0, .030), bev=0); [b.slab('whitew', [(-.075, -.018), (.075, -.018), (0, .010)], .0008, (s_ * .1505, 0, .028), (0, 0, s_ * PI / 2), bev=0) for s_ in (-1, 1)]
 
 def bits():
-    A = Made('bits', 2048); b = A.body; g = random.Random(21); chair(A)
+    A = Made('bits', 1024); b = A.body; g = random.Random(21); chair(A)
     # the bin: rolled steel, kicked once. What missed it
     bx, by = -1.18, 1.18; q = bmesh.new(); n = 34; f = lambda a, z: (.105 + z * .098) * (1 - .10 * math.exp(-((a - 4.4) / .35) ** 2 - ((z - .13) / .07) ** 2)); V = [[q.verts.new((bx + math.cos(a) * (f(a, z) - i_), by + math.sin(a) * (f(a, z) - i_), z)) for a in A_(n)] for z, i_ in ((.004, 0), (.06, 0), (.10, 0), (.14, 0), (.18, 0), (.25, 0), (.325, 0), (.325, .0016), (.18, .0016), (.014, .0016))]; [q.faces.new((V[j][i], V[j][(i + 1) % n], V[j + 1][(i + 1) % n], V[j + 1][i])) for j in range(len(V) - 1) for i in range(n)]; q.faces.new(V[-1]); q.faces.new(V[0]); bmesh.ops.recalc_face_normals(q, faces=q.faces[:]); b._take(q, 'dark'); b.torus('dark', .1370, .0042, (bx, by, .325), seg=34, rs=6); b.torus('dark', .1055, .0034, (bx, by, .006), seg=30, rs=5)
     [crumple(b, bx + math.cos(k * 2.4) * .026 * k ** .5, by + math.sin(k * 2.4) * .026 * k ** .5, .235 + .010 * (k % 3) + .018 * (k < 3), g.uniform(.040, .052), 'yellow' if k == 5 else 'paper', g) for k in range(9)]; [crumple(b, x, y, r_ * .72, r_, 'paper', g, .85) for x, y, r_ in ((-1.0, 1.02, .040), (-1.36, 1.0, .034), (-.93, .84, .043), (-1.02, 1.36, .037), (.62, -.72, .036), (1.42, .30, .039))]
