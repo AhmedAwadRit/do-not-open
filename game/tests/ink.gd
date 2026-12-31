@@ -52,6 +52,8 @@ func one(id: String) -> void:
 		if e == all[0] and id != "from_chair": var c := await contrast(e); check("%s stands out from what it is written on (%.2f)" % [id, c], c > 0.12)
 	check("%s is read from where a player stands (%s)" % [id, ", ".join(all.slice(0, 2).map(func(e): return "%.2f m" % m.you.cam.global_position.distance_to(e.node.global_position)))], hit)
 	s.held = null; await sec(0.5); check("%s goes out with the lamp" % id, m.you.ink.strength < 0.02 and all.all(func(e): return e.held == 0.0))
+	if id not in ["from_chair", "mirror"]: # light that comes back off a blue wall is blue too: the common torch must not bring it out
+		s.flash = true; look_at(all[0].node.global_position); await sec(0.7); var c := await contrast(all[0]); check("%s stays hidden from the torch (%.3f)" % [id, c], c < 0.02); s.flash = false
 	if not does.is_empty() and "corners" != id:
 		var hides := true; s.held = "torch"
 		for what: String in does:
