@@ -15,7 +15,8 @@ All measures are in pixels at a window height of 1080 and grow with the height (
 |---|---|
 | Face | IBM Plex Sans, 400 for words, 600 for names and keys, figures of equal width. Voices that come through a wire (telephone, radio, tape, Control) are set in slanted letters |
 | White | `WARM` #F1E9DA. Quieter text is the same colour with less cover, never a grey |
-| Dark | `DARK` #0B0A09, as a plate with 45 to 78 % cover, corners 5 to 7 |
+| Dark | `DARK` #0B0A09, as a plate with 64 to 86 % cover, corners 5 to 7 |
+| Smallest letter | 21, which is 14 on a screen 720 high. Keys are 32 high, so that the letter on them is not smaller either |
 | Alarm | `ALARM` #E65C45. Only a bar at the edge of a note, never text |
 | Layer | captions and plain type on canvas layer 22, above the fades (20). Prompts, pockets and notes on layer 5, after the picture effects. No grain, fringe or blur reaches either |
 
@@ -32,7 +33,7 @@ All measures are in pixels at a window height of 1080 and grow with the height (
 | `captions`, `captions_sound`, `cap_names` | yes, no |
 | `cap_size` | 0, 1, 2: letters of 27, 33, 41 |
 | `cap_color` | 0 warm white, 1 the colour of the voice, 2 white on black |
-| `cap_back` | 0 to 1, cover of the plate. At 0 the letters keep a dark edge |
+| `cap_back` | 0 to 1, cover of the plate, quicker at the lower end (0.45 covers 64 %). At 0 the letters keep a dark edge |
 
 ### Pointing
 
@@ -48,9 +49,11 @@ Pockets: plates of 86, picture, number; the one in the hand stands 8 px higher w
 
 ## On paper
 
+* The sheet is held so close that it takes 96 % of the height of the window at every width of view. One unit is then 0.68 of a pixel at 720, and **21 units (`Paper.LEAST`) is the smallest type**: 14 pixels at 720, 21 at 1080.
+* While a paper is up, the room behind it is drawn at full resolution too (up to 2160 lines, 1080 on Low), because the sheet is part of the room.
 * A page is **720 x 1018 units**. `Paper` draws it with as many pixels as it will cover on the screen (up to 2160 x 3054), and each letter at its true size, so it is sharp at any window height.
 * `p.ground("form")` puts down the stock: one of 22 pictures in `game/assets/doc/` with a height map, drawn by `art/stocks.py`. It also sets the margins (`Paper.SAFE`): the clip, the holes, the binding and torn edges are outside them.
-* Every line is measured. A line past its margin is recorded in `p.spills`; `tests/sheets.gd` lays out every text in the game and fails on the first one.
+* Every line is measured. A line past its margin is recorded in `p.spills`; `tests/sheets.gd` lays out every text in the game and fails when a line leaves its margin, is smaller than 21, stands on another line, is covered or has a ruled line through it, when the sheet itself is hidden, and when a place to press is off the sheet. It begins with a bad page that has six faults, and fails if it does not find all six.
 * What can be pressed is `p.hot`. A pencil ring, a tick or a red line under the words shows where the pointer is.
 * **Card tabs** sticking out below ("Put it back", "Turn over") are the only parts that are not from 1987. They look the same on every paper, so they are never taken for its text.
 * **Typed strips** (`p.strip`) carry what can be seen but is not written there ("The top edge is broken off"). The narrator never writes on the thing itself.
@@ -80,12 +83,12 @@ One face for the thing, one for whoever wrote on it afterwards. Three is too man
 | Form | What it is |
 |---|---|
 | B-9 Request for a break | the pause menu |
-| G-2 Request for adjustment | the settings, in four parts: Picture, Sound, Words, You. Part C has a specimen of the captions as they are set |
+| G-2 Request for adjustment | the settings, in five parts. A Picture: level, window, frames, tearing, size of the picture with its real pixels, brightness, width of view, grain, colour edges, sharpness. B Detail: a table of the nine things a level decides; a pencil ring shows what the level has chosen, a tick is your own choice, a new level takes them all back. C Sound. D Words, with a specimen of the captions as they are set. E You |
 | I-7 Incident report | how it ended. Typed as you watch. "See that again" plays the last seconds once more; Space skips them |
 | R-1 Resignation | a document you can find |
 | Ledger of reports | the drawer: black lines have not happened yet |
-| Notebook | what you have found out, in your own hand |
+| Notebook | what you have found out, in your own hand. `N`, or the break form. It opens where something was written last; what is new since the last look is still wet |
 
 ## Data the notebook uses
 
-`g.save.seen` (id to the number of the night) and `Journal.ENTRIES` (id to group and text). Nothing else is stored.
+`g.save.seen` (id to the number of the night), `Journal.ENTRIES` (id to group and text) and `g.save.read_upto` (how many lines had been written at the last look). Nothing else is stored.
