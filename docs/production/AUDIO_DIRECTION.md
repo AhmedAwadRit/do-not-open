@@ -45,7 +45,8 @@ A sound in the room gets one ray from your ear. If something solid is in the way
 
 Measured behind the last bus, with every slider at full.
 
-- The loudest 0.4 seconds of anything, a scare included: −12 LUFS. That is about 25 dB above the calm room: enough to make somebody jump, not enough to hurt with headphones on.
+- The loudest 0.4 seconds of anything, a scare included: −12 LUFS. That is about 20 dB above the calm room: enough to make somebody jump, not enough to hurt with headphones on.
+- The calm room, with everything running in it: about −33 LUFS (`CALM` in `audio.gd`). It was −22 at first, and then a drawer was one decibel louder than the silence.
 - The highest sample: −0.8 dBFS, held by the limiter. It should have work to do only for a moment, never for a whole scene.
 - A voice stands at least 6 dB above everything else while it speaks. A leading sound is heard as a change: at least 3 dB more than the second before it, or a silence of at least 10 dB.
 - A frightening sound may start at full level once in a scene, not twice.
@@ -178,7 +179,7 @@ Call it once. It is the whole gesture, not one hit of it: where the picture has 
 | 35 | breathesin | `x_breathesin` | key | door | 5.0 | a breath drawn in by something with a chest as big as a room: four seconds in, it holds |
 | 36 | stillwarm | `x_stillwarm` | reveal | beyond | 5.2 | a kettle that has just clicked off (0): the boil runs down, ticks of cooling metal |
 | 37 | bothsides | `x_bothsides` | key | in your head | 8.0 | two rooms, each with its own hum, a third of a tone apart; they beat, slower, slower, and are one (6.0) |
-| 38 | upperbody | `x_upperbody` | peak | door | 4.0 | three slow claps, through a hundred millimetres of steel (0, 1.1, 2.3) |
+| 38 | upperbody | `x_upperbody` | reveal | door | 4.0 | three slow claps, through a hundred millimetres of steel (0, 1.1, 2.3) |
 | 39 | wrongkey | `x_wrongkey` | key | lift | 6.0 | the key snaps (0). Then, from the lift, somebody strikes an arc (1.6) and welds |
 | 40 | spareKey | `x_spareKey` | key | beyond | 4.1 | toast jumps up (0); in the kitchen somebody says something kind and ordinary (1.2) |
 | 41 | unhinged | `x_unhinged` | key | in your head | 9.5 | steel falling: a hinge lets go, a second of nothing, and two tonnes land flat (1.5); then the air it pushed |
@@ -278,7 +279,7 @@ Call it once. It is the whole gesture, not one hit of it: where the picture has 
 | 135 | simondidnt | `x_simondidnt` | key | in your head | 3.2 | relays like joints: a click in each shoulder, each elbow, each finger; not all at the same time |
 | 136 | liftoff | `x_liftoff` | peak | in your head | 7.6 | pressure, more than the room can hold (0 to 4), and in one instant: silence |
 | 137 | drill | `x_drill` | key | in your head | 4.9 | several hundred feet behind the walls, in good order: four steps, a word of command (2.6), halt (3.1) |
-| 138 | bedrock | `x_bedrock` | key | in your head | 7.0 | stone, closing (0 to 2.2). Nothing. Then, sixty-one years later, a drill, coming nearer (3.6) |
+| 138 | bedrock | `x_bedrock` | key | in your head | 7.4 | stone, closing (0 to 2.2). Nothing. Then, sixty-one years later, a drill, coming nearer (3.6), and through (7.0) |
 | 139 | delivery | `x_delivery` | key | lift | 4.3 | four men whispering directions, socks, one careful bump (2.8), and all four: shh |
 | 140 | rolledover | `x_rolledover` | key | in your head | 5.7 | your heart: two, two, two; the next one is late (3.4), and the next one is not there |
 | 141 | yourtime | `x_yourtime` | key | in your head | 9.0 | a fan of the kind that may be in your own room, now, next to your screen; it changes its speed a little, as they do |

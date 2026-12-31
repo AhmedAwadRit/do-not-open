@@ -39,7 +39,7 @@ const TABLE := {
 	"breathesin": ["x_breathesin", "key", "door", ""],
 	"stillwarm": ["x_stillwarm", "reveal", "beyond", ""],
 	"bothsides": ["x_bothsides", "key", "", ""],
-	"upperbody": ["x_upperbody", "peak", "door", ""],
+	"upperbody": ["x_upperbody", "reveal", "door", ""],
 	"wrongkey": ["x_wrongkey", "key", "lift", ""],
 	"spareKey": ["x_spareKey", "key", "beyond", ""],
 	"unhinged": ["x_unhinged", "key", "", ""],
@@ -159,5 +159,7 @@ const TABLE := {
 	"habit": ["x_habit", "key", "door", "RoomV"],
 	"nothingleft": ["x_nothingleft", "key", "door", ""],
 }
+## Decibels on top, measured: none of them louder than the others by more than it may.
+const GAIN := {"x_unpaid": 1.0, "x_longestshift": 0.1, "x_bruteforce": -1.7, "x_signage": -1.5, "x_stillwarm": 4.0, "x_unhinged": -3.4, "x_smallest": 3.1, "x_paused": 0.4, "x_overkill": -1.9, "relay": 7.7, "x_channelfour": 3.1, "x_twobits": -2.1, "x_eyesadjusted": 0.3, "x_conductivity": -0.5, "x_liftoff": -1.5, "x_yourtime": 4.1, "x_wesaid": -1.5}
 ## From this mark on nothing else is heard, no room, no building.
 const SILENT := {"unlabelled": "key", "longestshift": "start", "liftoff": "peak", "conductivity": "key", "twobits": "key", "channelfour": "key", "behindme": "start", "rolledover": "key", "geraldsroom": "key", "confession": "key", "bothsides": "key", "numberslady": "key"}

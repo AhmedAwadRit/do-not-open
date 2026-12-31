@@ -150,7 +150,7 @@ def _(i): d = 5.; x = cc(DEEPB, 0., 1.35, 30, 8, sp=.30); x = fit(x, d); e = cur
 def _(i): d = 5.2; b = one_('oga/sfx_loops/water_boiling.ogg', d, 0, None, 150, 5000, chunk=(1.5, 2.5), xf=.5); return into(mix((0, 0, hh('kettleclick', 0)), (0, -8, unit(b) * curve(d, (0, 1), (.15, .7), (.5, .22), (1, 0))), (0, -12, air(3.5, 1200, 7000, .02, .8)), *[(t, -17, hh('thermo', k, 1.4)) for k, t in enumerate((1.6, 2.7, 3.2, 4.4))]), 'small', -11, 0)
 @lead('bothsides', -22, 'key', '', 'two rooms, each with its own hum, a third of a tone apart; they beat, slower, slower, and are one (6.0)')
 def _(i): d = 8.; f = 100 * (1 + np.interp(T(d), [0, 1, 6, 8], [.045, .045, 0, 0])); g = lambda q: sum(a * np.sin(2 * np.pi * k * np.cumsum(q) / SR) for k, a in ((1, 1), (2, .6), (3, .25), (4, .3), (6, .12))); return arc(lay((0, pan(g(np.full(n_(d), 100.)), -.6) + pan(g(f), .6)), (-7, two('ambiences_Tone_Faint_Fan_Running', d, 1, 27, 80, 3000))), (0, 0), (.08, 1), (.88, 1), (1, 0))
-@lead('upperbody', -17, 'peak', 'door', 'three slow claps, through a hundred millimetres of steel (0, 1.1, 2.3)')
+@lead('upperbody', -17, 'reveal', 'door', 'three slow claps, through a hundred millimetres of steel (0, 1.1, 2.3)')
 def _(i): return into(mix(*[(t, g, thru(hh('clap', k, .68), .9)) for k, (t, g) in enumerate(((.01, 0), (1.1, -.5), (2.3, 1)))], *[(t, -11, hh('clap', k, .75)) for k, t in enumerate((.01, 1.1, 2.3))]), 'chamber', -5, 0, tail=1.6)
 @lead('wrongkey', -17, 'key', 'lift', 'the key snaps (0). Then, from the lift, somebody strikes an arc (1.6) and welds')
 def _(i):

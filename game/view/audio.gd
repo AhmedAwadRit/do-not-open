@@ -20,6 +20,11 @@ const BUSES := [
 ]
 const SLIDERS := {v_voice = "Voice", v_effects = "Effects", v_ambience = "Ambience", v_music = "Music", v_ui = "Interface"}
 
+## Measured, not guessed (docs/production/AUDIO_QA_REPORT.md): a dozen quiet machines add up to a loud room.
+const CALM := -12.0 ## the room and what runs in it
+const TRIM := {Voice = 4.0, Effects = -2.5}
+const EASE := {slam = -3.0, smash = -2.5}
+
 ## Where things are when the room has no better answer.
 const PLACE := {
 	door = DOOR, behind = BEHIND, low = Vector3(0, 0.35, 1.93), slot = Vector3(0, 0.76, 1.94), phone = Vector3(2.0, 1.4, -1.05),
@@ -168,7 +173,7 @@ func volumes(sett: Dictionary) -> void:
 	volume(sett.get("volume", 0.8))
 	for k: String in SLIDERS:
 		var i := AudioServer.get_bus_index(SLIDERS[k]); var v: float = sett.get(k, 1.0)
-		if i > 0: AudioServer.set_bus_volume_db(i, linear_to_db(maxf(0.0001, v))); AudioServer.set_bus_mute(i, v <= 0.001)
+		if i > 0: AudioServer.set_bus_volume_db(i, linear_to_db(maxf(0.0001, v)) + TRIM.get(SLIDERS[k], 0.0)); AudioServer.set_bus_mute(i, v <= 0.001)
 	amb_db = linear_to_db(maxf(0.0001, float(sett.get("v_ambience", 1.0)))); AudioServer.set_bus_effect_enabled(0, 0, bool(sett.get("night", false)))
 var amb_db := 0.0
 
@@ -222,13 +227,15 @@ func _pick(n: String) -> AudioStream:
 
 ## A few files each frame while the title is on, so that nothing has to be read when it is needed.
 func _read_ahead() -> void:
-	for i in mini(3, queue.size()):
-		var p: String = queue[0]
-		if cache.has(p): queue.pop_front(); continue
+	for p: String in queue.slice(0, 8): # eight on their way at any time
+		if cache.has(p): queue.erase(p); continue
 		match ResourceLoader.load_threaded_get_status(p):
-			ResourceLoader.THREAD_LOAD_INVALID_RESOURCE: ResourceLoader.load_threaded_request(p); return
-			ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
-			_: queue.pop_front(); ResourceLoader.load_threaded_get(p); _stream(p)
+			ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				if ResourceLoader.load_threaded_request(p) != OK: queue.erase(p)
+			ResourceLoader.THREAD_LOAD_IN_PROGRESS: pass
+			_:
+				queue.erase(p); var kept := ResourceLoader.load_threaded_get(p) # held, or _stream would read it a second time
+				if kept: _stream(p)
 
 # ---------------------------------------------------------------- one sound
 func _mode() -> int: var m = get_parent().get("mode"); return m if m is int else PLAY
@@ -255,6 +262,7 @@ func one(n: String, db := 0.0, pitch := 1.0, pos := NOWHERE, delay := 0.0, bus :
 		var row: Array = LEADS.TABLE.get(n.substr(2), ["", "", "", ""])
 		if pos == NOWHERE: pos = _lead_place(row[2])
 		if bus == "": bus = row[3] if row[3] else "Room"
+	db += LEADS.GAIN.get(n, 0.0) - (TRIM.Voice if bus == "RoomV" else 0.0) if lead else EASE.get(n, 0.0)
 	n = ALIAS.get(n, n); var s := _pick(n); var on: Node
 	if s == null: return null
 	if bus == "": bus = _bus_for(n)
@@ -267,7 +275,7 @@ func one(n: String, db := 0.0, pitch := 1.0, pos := NOWHERE, delay := 0.0, bus :
 	else:
 		var p := pool3[0]
 		for q in pool3: if not q.playing: p = q; break
-		var o := 0.0 if lead else _blocked(pos); p.position = pos; p.stream = s; p.bus = bus; p.volume_db = db + 2.0 - 5.0 * o; p.pitch_scale = pitch; p.attenuation_filter_cutoff_hz = lerpf(11000.0, 1500.0, o); p.play(); on = p
+		var o := 0.0 if lead else _blocked(pos); p.position = pos; p.stream = s; p.bus = bus; p.volume_db = db + 2.0 - 5.0 * o; p.max_db = p.volume_db + 1.0; p.pitch_scale = pitch; p.attenuation_filter_cutoff_hz = lerpf(11000.0, 1500.0, o); p.play(); on = p
 	if mine: led = true; lead_node = on
 	return on
 
@@ -292,6 +300,7 @@ func _tuned(n: String) -> bool:
 
 ## A sound by the name the rules use.
 func play(n: String, arg = null) -> void:
+	if n == "slam" and end_id == "bruteforce" and not led: _lead(); return # the picture's slam is the leading one
 	var h := _hover(); var id: String = str(h.get("id", "")); var s := _state(); var p := at
 	if n != "step": calm_for = maxf(calm_for, 2.5)
 	match n:
@@ -304,7 +313,7 @@ func play(n: String, arg = null) -> void:
 		"doorknocks":
 			var d := 0.1
 			for c in arg:
-				for i in int(c): one("doorknock", 2, randf_range(0.97, 1.02), DOOR, d); d += 0.40
+				for i in int(c): one("doorknock", -1.5, randf_range(0.97, 1.02), DOOR, d); d += 0.40
 				d += 0.75
 		"knock": _knock.call_deferred()
 		"holdmusic": hold = true
@@ -409,7 +418,7 @@ func stop_loops() -> void: hold = false; disco = false; rain = false; warm = fal
 ## Whose voice it is, where it comes from, and how loud. The files are already a telephone, a wire or a throat.
 const WHO := {
 	control = ["intercom", 0.0], operator = ["", 0.0], phone = ["", 0.0], caller = ["", 0.0], mum = ["", 0.0], radio = ["radio", 2.0], tape = ["desk", 1.0],
-	door = ["door", 4.0], other = ["face", 0.0], inspector = ["face", 1.0], fish = ["tank", 0.0], you2 = ["face", 0.0],
+	door = ["door", 1.0], other = ["face", 0.0], inspector = ["face", 1.0], fish = ["tank", 0.0], you2 = ["face", 0.0],
 }
 var talk_id := 0
 func speak(who: String, text: String) -> void:
@@ -446,7 +455,7 @@ func _say(s: AudioStream, who: String) -> Node:
 	var pos := _spot(where) if where != "face" else _face()
 	var p := pool3[0]
 	for q in pool3: if not q.playing: p = q; break
-	p.position = pos; p.stream = s; p.bus = "RoomV"; p.volume_db = db + 3.0; p.pitch_scale = 1.0; p.attenuation_filter_cutoff_hz = 11000.0; p.play(); return p
+	p.position = pos; p.stream = s; p.bus = "RoomV"; p.volume_db = db + 3.0; p.max_db = p.volume_db; p.pitch_scale = 1.0; p.attenuation_filter_cutoff_hz = 11000.0; p.play(); return p
 ## Somebody in the room: the visitor if there is one, or the lift.
 func _face() -> Vector3:
 	var v = room.get("visitor") if room else null
@@ -465,6 +474,7 @@ func _to(n: String, v: float, dt: float, sp := 4.0) -> void:
 	var p: Node = loops[n]; var k: float = p.get_meta("v", 0.0); k += (v - k) * (1.0 - exp(-dt * sp)); p.set_meta("v", k)
 	if k > 0.0012:
 		p.volume_db = linear_to_db(k)
+		if p is AudioStreamPlayer3D: p.max_db = minf(6.0, p.volume_db + 4.0) # the ceiling moves with it, or softer is no softer close by
 		if not p.playing:
 			var f := _family(n)
 			if f.is_empty(): missing[n] = true; return
@@ -508,7 +518,7 @@ func _wire() -> void:
 ## The rules say "knock" for your knuckles and for the one on the other side. If the door shakes with it, it was not you.
 var outside_ms := -9999
 func _knock() -> void:
-	if Time.get_ticks_msec() < outside_ms: one("doorknock", 1, randf_range(0.97, 1.02), DOOR)
+	if Time.get_ticks_msec() < outside_ms: one("doorknock", -1.5, randf_range(0.97, 1.02), DOOR)
 	else: _go("knock", _spot("door"))
 
 ## The drinks machine tells its own moments (vending.gd); "coin" and "vend" of the rules are then left to it, so that nothing is heard twice.
@@ -598,11 +608,11 @@ func update(dt: float, g: GameRules, you: Vector3, menu: float) -> void:
 	_to("lp_fan", 0.95 * vent * q, dt, 1.0); loops.lp_fan.pitch_scale = clampf(0.45 + 0.62 * float(loops.lp_fan.get_meta("v", 0.0)), 0.4, 1.0)
 	_presence(dt, g, live, menu, act)
 	_radio(dt, g, live)
-	_to("lp_rain", 0.8 if (s.alarm and live) or rain else 0.0, dt, 3); _to("lp_siren", 0.5 if s.alarm and live else 0.0, dt, 20)
+	_to("lp_rain", 3.0 if (s.alarm and live) or rain else 0.0, dt, 3); _to("lp_siren", 0.5 if s.alarm and live else 0.0, dt, 20)
 	_to("lp_hold", 0.75 if hold and live else 0.0, dt, 14); _to("lp_line", 0.55 if off_hook > 0.0 and live and not hold else 0.0, dt, 20); _to("lp_disco", 0.9 if disco else 0.0, dt, 6); _to("lp_warm", 0.8 if warm else 0.0, dt, 1.5)
 	_dread(dt, g, live, menu, act)
 	_muffle(dt, s, live)
-	quiet_k = move_toward(quiet_k, 1.0 if talking.any(func(p): return is_instance_valid(p) and p.playing) else 0.0, dt * 2.5); AudioServer.set_bus_volume_db(AudioServer.get_bus_index("RoomA"), -3.5 * maxf(quiet_k, 1.6 * lead_k)) # the room makes way for a voice
+	quiet_k = move_toward(quiet_k, 1.0 if talking.any(func(p): return is_instance_valid(p) and p.playing) else 0.0, dt * 2.5); AudioServer.set_bus_volume_db(AudioServer.get_bus_index("RoomA"), CALM - 5.0 * maxf(quiet_k, lead_k)); AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Room"), -4.0 * quiet_k if end_id != "" else 0.0) # the room makes way for a voice
 	lead_k = move_toward(lead_k, 1.0 if is_instance_valid(lead_node) and lead_node.playing else 0.0, dt * 4.0)
 	empty_k = move_toward(empty_k, 1.0 if empty and act and not stage.done else 0.0, dt * (6.0 if empty else 1.2)); AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambience"), amb_db + linear_to_db(maxf(0.0001, 1.0 - empty_k)))
 	if live and not act: _changes(s); _by_itself(dt, g); _follow(dt)
@@ -766,7 +776,7 @@ func _marked(what: String) -> void:
 func _lead() -> void:
 	var n: String = LEADS.TABLE.get(end_id, [""])[0]
 	if led or lead_held or n == "" or n.begins_with("lp_") or (_directed() and not n.begins_with("x_")): return
-	lead_node = one(n, 0.0, 1.0, _lead_place(LEADS.TABLE[end_id][2]), 0.0, "" if n.begins_with("x_") else "Room"); led = true; led_auto = true
+	lead_node = one(n, 0.0 if n.begins_with("x_") else LEADS.GAIN.get(n, 0.0), 1.0, _lead_place(LEADS.TABLE[end_id][2]), 0.0, "" if n.begins_with("x_") else "Room"); led = true; led_auto = true
 
 ## Where a leading sound comes from. Away from the room it is simply there.
 func _lead_place(p: String) -> Vector3:
@@ -820,12 +830,13 @@ func _bed(n: String, db: float, there: bool) -> void:
 func _scene(dt: float) -> void:
 	for k: String in beds.keys():
 		var b: Dictionary = beds[k]; var p: Node = b.p; var ready: bool = not b.there or (stage != null and stage.ch != null) or ears.z > 20.0
-		var want: float = b.v * (1.0 - 0.45 * lead_k) if ready and not (b.there and ears.z > 20.0 and stage.ch == null and end_id == "") else 0.0
+		var want: float = b.v * 0.7 * (1.0 - maxf(0.7 * quiet_k, 0.6 * lead_k)) if ready and not (b.there and ears.z > 20.0 and stage.ch == null and end_id == "") else 0.0
 		if stage != null and stage.active and stage.done: want *= 0.3 # the report is on the table
 		b.k += (want - b.k) * (1.0 - exp(-dt * (1.6 if want > b.k else 2.6)))
 		if b.there: p.position = BEHIND if ears.z < 2.0 else ears + Vector3(0, 0, 1.5)
 		if b.k > 0.002:
 			p.volume_db = linear_to_db(b.k)
+			if b.there: p.max_db = minf(6.0, p.volume_db + 4.0)
 			if not p.playing: p.stream = _stream(_family(b.n)[0]); p.play(randf() * p.stream.get_length())
 		elif p.playing: p.stop()
 		if b.v == 0.0 and b.k < 0.003: p.queue_free(); beds.erase(k)
@@ -848,4 +859,4 @@ func _scene(dt: float) -> void:
 		if e.there: pos = (BEHIND if ears.z < 2.0 else ears) + Vector3(randf_range(-1.6, 1.6), randf_range(-0.8, 0.8), randf_range(0.4, 2.4))
 		elif FROM.has(e.n) or e.n.begins_with("v_") or e.n.begins_with("vq_"): pos = DOOR if e.n in ["v_low", "v_door", "vq_door"] else _spot(FROM[e.n]) if FROM.has(e.n) and ears.z < 20.0 else NOWHERE
 		elif e.n in ["breath", "fig_step", "whisper"]: pos = _spot("back")
-		one(e.n, e.db, 1.0 if _tuned(e.n) else randf_range(0.96, 1.04), pos, 0.0, ("BeyondV" if e.n.begins_with("v_") or e.n.begins_with("vq_") else "Beyond") if e.there else "")
+		one(e.n, e.db + (10.0 if e.there and (e.n.begins_with("v_") or e.n.begins_with("vq_")) else 0.0), 1.0 if _tuned(e.n) else randf_range(0.96, 1.04), pos, 0.0, ("BeyondV" if e.n.begins_with("v_") or e.n.begins_with("vq_") else "Beyond") if e.there else "")
