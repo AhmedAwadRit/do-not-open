@@ -49,7 +49,9 @@ func _ready() -> void:
 		m.room.n.door_leaf.visible = true
 	print("@ finished"); get_tree().quit()
 ## The longest pictures while a place is built behind the shut door, and while the door opens on it.
-func slowly(kinds: Array) -> void:
+func slowly(kinds: Array) -> void: # before each place the same time with nothing happening: what the PC does by itself does not count against it
+	if kinds.is_empty(): kinds = Chamber.kinds()
+	var idle := []
 	var st: Stage = m.stage; Engine.time_scale = 1.0; DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Engine.max_fps = 60; var over := 0; var base := 0.0
 	m.mode = m.SCENE; m.you.enabled = false; st.stop(); st.active = true; st.done = true; st.id = "look"; st.D = Chamber.new(); st.D.room = m.room; st.add_child(st.D); st.base = Stage.look(STAND[0], STAND[1]); m.room.door_angle = 0.0
 	var wait := func(sec: float) -> float: # the longest picture in that time, in ms
@@ -59,10 +61,11 @@ func slowly(kinds: Array) -> void:
 	while get_node_or_null("/root") and m.find_children("*", "", false, false).any(func(q: Node) -> bool: return q.get_script() and q.get_script().resource_path.ends_with("warm.gd")): await get_tree().process_frame
 	base = await wait.call(2.0); print("@ the shut door alone: longest picture %.1f ms, pictures in memory %d MB" % [base, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576])
 	for kind: String in kinds:
-		var c := Chamber.new(); if st.ch: st.ch.free()
+		if st.ch: st.ch.free(); st.ch = null
+		var still: float = await wait.call(1.2); idle.append(still); var c := Chamber.new()
 		st.ch = c; st.add_child(c); c.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 2.10)); st.T = 0.0; var t0 := Time.get_ticks_usec(); var last := t0; var build := 0; var n := 0
 		c.build_slowly(kind, m.room)
 		while not c.made: await get_tree().process_frame; var now := Time.get_ticks_usec(); build = maxi(build, now - last); last = now; n += 1
 		var all := (Time.get_ticks_usec() - t0) / 1000.0; var shut: float = await wait.call(0.3); st.spot_k = 1.0; create_tween().tween_property(m.room, "door_angle", 1.95, 0.9); var opened: float = await wait.call(1.5); m.room.door_angle = 0.0
-		var bad := maxf(shut, maxf(opened, build / 1000.0)) > 60.0; over += int(bad); print("@ %-12s built in %5.0f ms over %3d pictures  longest: building %5.1f  first seen %5.1f  opening %5.1f ms%s" % [kind, all, n, build / 1000.0, shut, opened, "  LONG" if bad else ""])
-	print("SLOW ", "PASS" if over == 0 else "FAIL", "  %d of %d places have a picture longer than 60 ms" % [over, kinds.size()])
+		var top := maxf(shut, maxf(opened, build / 1000.0)); var bad := top > 60.0 and top > still * 1.5; over += int(bad); print("@ %-12s built in %5.0f ms over %3d pictures  longest: building %5.1f  first seen %5.1f  opening %5.1f  nothing happening %5.1f ms%s" % [kind, all, n, build / 1000.0, shut, opened, still, "  LONG" if bad else ""])
+	print("SLOW ", "PASS" if over == 0 else "FAIL", "  %d of %d places have a picture longer than 60 ms and longer than one and a half times what this PC needs just now with the door shut (median %.0f, most %.0f ms)" % [over, kinds.size(), (func() -> float: idle.sort(); return idle[idle.size() / 2]).call(), idle.max()])
