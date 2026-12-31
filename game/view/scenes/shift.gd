@@ -356,7 +356,7 @@ func stolefish() -> void:
 
 ## The lift opens at once. Half of them is dressed.
 func fasthands() -> void:
-	_drop(st); _no_torch(st); _lift(st, 0.0); var clk := st.pos("clock"); var p := _who(st, {"head": "g", "wear": "uniform", "shirt": "#a9bfd6", "legs": "#8fa3c4", "size": 0.98}, Vector3(-2.62, 0, 0.80), PI / 2); p.visible = false; st.light(0, Color(1.0, 0.93, 0.80), 1.3, Vector3(-1.5, 2.0, 0.2))
+	_drop(st); _no_torch(st); _lift(st, 0.0); var clk := st.pos("clock"); var p := _who(st, {"head": "g", "wear": "uniform", "tape": 3, "shirt": "#a9bfd6", "legs": "#8fa3c4", "size": 0.98}, Vector3(-2.62, 0, 0.80), PI / 2); p.visible = false; st.light(0, Color(1.0, 0.93, 0.80), 1.3, Vector3(-1.5, 2.0, 0.2))
 	await st.move(Vector3(-0.92, 1.86, -1.42), clk + Vector3(0, -0.02, 0), 1.0); st.you.both.use("dial", clk + Vector3(0.02, -0.05, 0.02), Vector3.BACK); st.mark("reveal"); st.sfx("ding"); await st.wait(0.35); st.mark("key"); await st.wait(0.3)
 	p.visible = true; p.look_at_point(Vector3(-2.2, 1.0, 0.75)); _scarf(st, p, Color(0.62, 0.22, 0.08)); _stripes(p) # the shirt and the tie are on; the trousers are still the ones from bed
 	var b := Bend.on(p); b.jaw = 0.16; var t := _toast(st); t.reparent(p, false); t.position = Vector3(0.004, 1.532, 0.192) * p.model.scale.x; t.rotation = Vector3(-1.52, 0, 0.05); t.scale = Vector3.ONE * 0.86; p.pin_to(t, "head"); p.act("watch", Vector3.INF, true)
