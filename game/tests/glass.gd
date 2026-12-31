@@ -94,6 +94,7 @@ func journal() -> void:
 	for e: Dictionary in GameRules._Endings.LIST.slice(0, 70):
 		if e.id != "nothingleft": Walkthroughs.play(e.id, g)
 		if e == GameRules._Endings.LIST[60]: g.save.read_upto = g.save.seen.size()
+	for x: String in GameRules._Journal.LEADS.keys().filter(func(q): return not g.save.found.has(q)).slice(0, 14): g.save.seen["lead_" + x] = 1
 	for k in ["seen", "touched", "used", "dialled", "tried", "routes", "found", "read_upto", "runs"]: m.g.save[k] = g.save[k]
 	m.g.save.own_notes = "The knocks come at twenty past. I counted them twice.\n\nAsk Pauline about the coat. It's on my peg, and it isn't mine, and there's a sweet in the pocket that is still soft.\n\n3 1 4 2 = what?"
 	m.notebook(); await wait(0.9); await shot("j_first"); var b: Notebook = m.forms.book; b.to_part(0); await wait(0.6); b.turn(1); await wait(0.22); await shot("j_turning"); b.to_part(-1); await wait(0.7); await shot("j_cover")

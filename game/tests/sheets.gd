@@ -14,6 +14,7 @@ class Game extends Node:
 	var stage = null
 	var mode := 0
 	var ending := {}
+	func keep() -> void: pass
 	func level_of(_k: String, _q: int) -> int: return 2
 var bad := []
 var count := 0
@@ -73,6 +74,7 @@ func book() -> void:
 	g.now = func(): return {year = 2026, hour = 14, minute = 37}
 	for stage: Array in [["empty", 0], ["few", 9], ["many", 80], ["all", ends.size()]]:
 		while done < stage[1]: Walkthroughs.play(ends[done].id, g); done += 1
+		for x: String in GameRules._Journal.LEADS: if not g.save.found.has(x) and stage[0] == "many": g.save.seen["lead_" + x] = 1
 		if stage[0] == "all": g.save.own_notes = "The knocks come at twenty past, Wednesdays excepted. ".repeat(76).left(Notebook.MOST)
 		b.open(); b.shut(); b.open(); g.save.read_upto = maxi(0, g.save.seen.size() - 6)
 		for i in range(-1, b.parts().size()):
