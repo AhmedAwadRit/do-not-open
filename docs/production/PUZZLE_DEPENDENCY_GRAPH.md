@@ -418,22 +418,22 @@ flowchart LR
 |---|---|---|---|---|---|
 | 030 | A Smaller Door | fingers | 5 | 5 | shown |
 | 031 | The Old-Fashioned Way | ironkey | 3 | 7 | shown |
-| 032 | More Wall | shape | 3 | 2 | shown |
+| 032 | More Wall | shape | 3 | 3 | shown |
 | 033 | Behind You | fingers + ironkey | 5 | 11 | shown |
-| 034 | Signage | fingers + shape | 5 | 6 | shown |
-| 035 | It Breathes In | ironkey + shape | 3 | 8 | shown |
-| 036 | Still Warm | fingers + ironkey + shape | 5 | 12 | shown |
-| 037 | Both Sides | plan + ironkey + shape | 6 | 33 | shown |
+| 034 | Signage | fingers + shape | 5 | 7 | shown |
+| 035 | It Breathes In | ironkey + shape | 3 | 9 | shown |
+| 036 | Still Warm | fingers + ironkey + shape | 5 | 13 | shown |
+| 037 | Both Sides | plan + ironkey + shape | 6 | 34 | shown |
 | 038 | Upper Body Strength | nothing | 1 | 10 | shown |
 | 039 | Wrong Key | brasskey | 1 | 2 | nudge |
 | 040 | Under the Mat | matkey | 1 | 3 | shown |
 | 041 | Unhinged | screwdriver | 2 | 9 | shown |
-| 042 | Do Not Disturb | sleepposter | 1 | 1 | nudge |
-| 043 | It's U | uline | 5 | 1 | shown |
-| 044 | Inward | doodle | 3 | 1 | shown |
-| 045 | Planetarium | stars + nolight | 1 | 1 | nudge |
-| 046 | Miso's Room | flapname | 1 | 1 | nudge |
-| 047 | The Smallest Possible Secret | nothing | 1 | 1 | luck |
+| 042 | Do Not Disturb | sleepposter | 1 | 2 | nudge |
+| 043 | It's U | uline | 5 | 2 | shown |
+| 044 | Inward | doodle | 3 | 2 | shown |
+| 045 | Planetarium | stars + nolight | 1 | 2 | nudge |
+| 046 | Miso's Room | flapname | 1 | 2 | nudge |
+| 047 | The Smallest Possible Secret | nothing | 1 | 2 | luck |
 
 ## The Buttons
 
@@ -821,22 +821,22 @@ flowchart LR
 
 | No. | Ending | Needs | Depth | Steps | Fair |
 |---|---|---|---|---|---|
-| 130 | Lit Up Like A Building | nothing | 1 | 49 | nudge |
-| 131 | Draughtsman | nothing | 1 | 16 | none |
-| 132 | It Smiled First | nothing | 1 | 11 | none |
-| 133 | X | nothing | 1 | 13 | luck |
-| 134 | Good Pupil | nothing | 1 | 28 | shown |
-| 135 | Simon Didn't Say | nothing | 1 | 6 | shown |
-| 136 | Three, Two, One | nothing | 1 | 3 | nudge |
-| 137 | This Is A Drill | drillposter | 1 | 3 | shown |
-| 138 | Before The Hole | nothing | 1 | 15 | nudge |
-| 139 | Delivery | plaque | 1 | 6 | nudge |
-| 140 | Rolled Over | nothing | 1 | 4 | nudge |
-| 141 | Hello From Here | mails | 3 | 5 | nudge |
-| 142 | Please Do Not Touch The Guard | nothing | 1 | 13 | nudge |
-| 143 | We Did Say | nothing | 1 | 5 | shown |
-| 144 | It Blinked First | nothing | 1 | 1 | nudge |
-| 145 | From The Top | nothing | 1 | 3 | nudge |
+| 130 | Lit Up Like A Building | nothing | 1 | 52 | nudge |
+| 131 | Draughtsman | nothing | 1 | 19 | none |
+| 132 | It Smiled First | nothing | 1 | 14 | none |
+| 133 | X | nothing | 1 | 16 | luck |
+| 134 | Good Pupil | nothing | 1 | 31 | shown |
+| 135 | Simon Didn't Say | nothing | 1 | 9 | shown |
+| 136 | Three, Two, One | nothing | 1 | 8 | nudge |
+| 137 | This Is A Drill | drillposter | 1 | 8 | shown |
+| 138 | Before The Hole | nothing | 1 | 19 | nudge |
+| 139 | Delivery | plaque | 1 | 10 | nudge |
+| 140 | Rolled Over | nothing | 1 | 8 | nudge |
+| 141 | Hello From Here | mails | 3 | 9 | nudge |
+| 142 | Please Do Not Touch The Guard | nothing | 1 | 17 | nudge |
+| 143 | We Did Say | nothing | 1 | 8 | shown |
+| 144 | It Blinked First | nothing | 1 | 6 | nudge |
+| 145 | From The Top | nothing | 1 | 16 | nudge |
 | 146 | Don't Turn Round | nothing | 1 | 4 | nudge |
 | 147 | Out Of Sight | nothing | 1 | 5 | nudge |
 | 148 | Signal | nothing | 1 | 9 | none |

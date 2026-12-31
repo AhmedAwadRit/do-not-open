@@ -325,8 +325,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 032 More Wall
 `wetpaint`
 
-- Path: pattern 321456987, wheel
-- Steps 2, time 2 s. Objects: none. Fair: shown
+- Path: channel knob (channel 1), wait 2 s, pattern 321456987, wheel
+- Steps 3, time 4 s. Objects: none. Fair: shown
 - Scene: `door=pinkwall`
 - Hint: Someone will trade you a shape for a friendship. Use only the shape, and turn the wheel.
 - Report: With only the pattern, the door opens on a wall. It is bright pink, and nothing down here is pink. You press your hand to it and it comes away wet, and there is already a handprint next to yours, the same size, drying.
@@ -343,8 +343,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 034 Signage
 `signage`
 
-- Path: keypad 7258, pattern 321456987, wheel
-- Steps 6, time 2 s. Objects: none. Fair: shown
+- Path: keypad 7258, channel knob (channel 1), wait 2 s, pattern 321456987, wheel
+- Steps 7, time 4 s. Objects: none. Fair: shown
 - Scene: `door=signs`
 - Hint: Two lamps: the one for numbers and the one for shapes.
 - Report: Code and pattern. It is a stockroom, floor to ceiling, and everything in it is a sign that says DO NOT OPEN. There are thousands. According to the inventory sheet they are for the other doors.
@@ -352,8 +352,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 035 It Breathes In
 `breathesin`
 
-- Path: pattern 321456987, top drawer, take fish food, use fish food on Gerald, Gerald, "Reach in", use iron key on keyhole, wheel
-- Steps 8, time 2 s. Objects: Fish food, Iron key. Fair: shown
+- Path: channel knob (channel 1), wait 2 s, pattern 321456987, top drawer, take fish food, use fish food on Gerald, Gerald, "Reach in", use iron key on keyhole, wheel
+- Steps 9, time 4 s. Objects: Fish food, Iron key. Fair: shown
 - Scene: `door=mouth`
 - Hint: Two lamps: the one for metal and the one for shapes. Not the numbers. The numbers were keeping it asleep.
 - Report: Key and pattern. Warm air comes out. It smells of pennies and rain. The floor in there is soft and slopes gently down, and a row of white things at the edge, which you had taken for a skirting board, lifts to let you by.
@@ -361,9 +361,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 036 Still Warm
 `stillwarm`
 
-- Path: keypad 7258, pattern 321456987, top drawer, take fish food, use fish food on Gerald, Gerald, "Reach in", use iron key on keyhole, wheel
+- Path: keypad 7258, channel knob (channel 1), wait 2 s, pattern 321456987, top drawer, take fish food, use fish food on Gerald, Gerald, "Reach in", use iron key on keyhole, wheel
 - Other ways: turns into Both Sides once you have traded halves and they have knocked at five
-- Steps 12, time 2 s. Objects: Fish food, Iron key. Fair: shown
+- Steps 13, time 4 s. Objects: Fish food, Iron key. Fair: shown
 - Scene: `door=blueempty`
 - Hint: All three lamps. No appointment.
 - Report: All three lamps, and the wheel turns like it was oiled this morning. It opens on a guard room just like yours, but bright and pink. The chair is still turning. The tea is still warm. On the inside of the door, facing them, is a sign: DO NOT OPEN. You've just done the one thing they were hired to stop.
@@ -371,8 +371,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 037 Both Sides
 `bothsides`
 
-- Path: take pen, wait 42 s, letterbox (there's a note), "Yes. Who are you?", wait 25 s, letterbox (there's a note), "The same. I guard the door.", wait 25 s, letterbox (there's a note), "Not before breakfast.", turn locker wheel 1 ×3, turn locker wheel 3 ×4, take another torch, smoke detector, violet lamp on keypad, wait 25 s, letterbox (there's a note), "Write down 7258", wait 14 s, letterbox (there's a note), "Fold it up and keep it", keypad 7258, pattern 321456987, top drawer, take fish food, use fish food on Gerald, Gerald, "Reach in", use iron key on keyhole, look at monitor, wait until 05:01, wheel
-- Steps 33, time 583 s. Objects: Fish food, Iron key. Fair: shown
+- Path: take pen, wait 42 s, letterbox (there's a note), "Yes. Who are you?", wait 25 s, letterbox (there's a note), "The same. I guard the door.", wait 25 s, letterbox (there's a note), "Not before breakfast.", turn locker wheel 1 ×3, turn locker wheel 3 ×4, take another torch, smoke detector, violet lamp on keypad, wait 25 s, letterbox (there's a note), "Write down 7258", wait 14 s, letterbox (there's a note), "Fold it up and keep it", keypad 7258, channel knob (channel 1), wait 2 s, pattern 321456987, top drawer, take fish food, use fish food on Gerald, Gerald, "Reach in", use iron key on keyhole, look at monitor, wait until 05:01, wheel
+- Steps 34, time 583 s. Objects: Fish food, Iron key. Fair: shown
 - Scene: `door=bluemeet`
 - Hint: Answer every letter kindly. Trade your half for theirs. At five, wait for the knock.
 - Report: You turn when they knock. The door opens from both sides at once, which nobody had ever tried, and there is nothing in between: just a frame, and a guard in a pink room holding a mug, exactly as frightened as you. "So it was only ever us," one of you says. You leave it open. It turns out that was the only thing wrong with it.
@@ -416,9 +416,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 042 Do Not Disturb
 `naproom`
 
-- Path: pattern 1235789
+- Path: channel knob (channel 1), wait 2 s, pattern 1235789
 - Other ways: drawn from either end
-- Steps 1, time 1 s. Objects: none. Fair: nudge
+- Steps 2, time 3 s. Objects: none. Fair: nudge
 - Scene: `door=beds`
 - Hint: There is a poster about sleeping on duty. It sleeps in a very particular shape.
 - Report: Zed. Rows and rows of beds with a guard tucked up in each, breathing in time. One bed is empty and turned down. The card on the pillow has your number on it and the words YOU'VE EARNED IT.
@@ -426,9 +426,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 043 It's U
 `itsyou`
 
-- Path: pattern 1478963
+- Path: channel knob (channel 1), wait 2 s, pattern 1478963
 - Other ways: drawn from either end
-- Steps 1, time 1 s. Objects: none. Fair: shown
+- Steps 2, time 3 s. Objects: none. Fair: shown
 - Scene: `door=mirror`
 - Hint: The mirror has an answer written on it in the wrong sort of ink.
 - Report: You draw the letter and the door opens on you. It isn't a mirror: the other one is half a second slow. You lift your hand. So does it. You put yours down. It keeps its hand up. It would like to ask you something.
@@ -436,9 +436,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 044 Inward
 `inward`
 
-- Path: pattern 123698745
+- Path: channel knob (channel 1), wait 2 s, pattern 123698745
 - Other ways: drawn from either end
-- Steps 1, time 1 s. Objects: none. Fair: shown
+- Steps 2, time 3 s. Objects: none. Fair: shown
 - Scene: `door=spiral`
 - Hint: Someone in the locked drawer doodles in circles.
 - Report: A corridor that turns left, and left, and left, and gets a little shorter each time. You walk it, then stoop, then crawl. At the middle there is a light and a door the size of a stamp. It says DO NOT OPEN. You'd need tweezers.
@@ -446,9 +446,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 045 Planetarium
 `planetarium`
 
-- Path: pattern 42685
+- Path: channel knob (channel 1), wait 2 s, pattern 42685
 - Other ways: drawn from either end
-- Steps 1, time 1 s. Objects: none. Fair: nudge
+- Steps 2, time 3 s. Objects: none. Fair: nudge
 - Scene: `door=stars`
 - Hint: Make it properly dark and look up. Somebody couldn't sleep either.
 - Report: The door opens on the actual sky. No floor. The stars from the ceiling are in there, full size, in the same crooked kite. One of the stars notices you. You hear it get to its feet.
@@ -456,9 +456,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 046 Miso's Room
 `miso`
 
-- Path: pattern 7415369
+- Path: channel knob (channel 1), wait 2 s, pattern 7415369
 - Other ways: drawn from either end
-- Steps 1, time 1 s. Objects: none. Fair: nudge
+- Steps 2, time 3 s. Objects: none. Fair: nudge
 - Scene: `door=cats`
 - Hint: Whose name is on the cat flap? Draw how it starts.
 - Report: It's a warm little room with forty-one cats in it, all of them called Miso. They look up with mild annoyance. It was never the door they minded you opening. It was the draught.
@@ -466,9 +466,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 047 The Smallest Possible Secret
 `smallest`
 
-- Path: pattern 5
+- Path: channel knob (channel 1), wait 2 s, pattern 5
 - Other ways: any player who taps one dot in the middle and lets go
-- Steps 1, time 1 s. Objects: none. Fair: luck
+- Steps 2, time 3 s. Objects: none. Fair: luck
 - Scene: `door=dot`
 - Hint: What is the least you can draw?
 - Report: You press one dot and lift your finger. The door opens, one time, exactly wide enough for one word to get out. It was a good one. You'll spend the rest of your life nearly remembering it.
@@ -1253,8 +1253,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 130 Lit Up Like A Building
 `allon`
 
-- Path: light every lamp button
-- Steps 49, time 1 s. Objects: none. Fair: nudge
+- Path: desk isolator, hinged plate, desk isolator, light every lamp button
+- Steps 52, time 1 s. Objects: none. Fair: nudge
 - Scene: `cam=console fx=matrix fade=#0b0d0c`
 - Hint: Forty-nine small lamps. Don't leave any of them out.
 - Report: Forty-nine lamps, all lit. Eleven floors up, in the rain, a woman waiting for the night bus watches forty-nine windows come on in a building that has been dark since 1961. There is somebody standing at every one of them. When the bus comes she doesn't get on.
@@ -1262,9 +1262,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 131 Draughtsman
 `drawadoor`
 
-- Path: draw a door on the lamp buttons
+- Path: desk isolator, hinged plate, desk isolator, draw a door on the lamp buttons
 - Other ways: one exact picture out of 2^49; nothing in the room shows it
-- Steps 16, time 1 s. Objects: none. Fair: none
+- Steps 19, time 1 s. Objects: none. Fair: none
 - Scene: `door=lampdoor fx=matrix`
 - Hint: Forty-nine lamps is enough to draw with. What would anyone draw, down here? Give it a handle.
 - Report: You draw a door in lamps, with a handle, because a door ought to have one. Behind you, the big one copies it. The way in is seven lamps wide, which is about the width of your hand, and you fit. It's better not to look down while you're fitting.
@@ -1272,9 +1272,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 132 It Smiled First
 `smile`
 
-- Path: draw a smile on the lamp buttons
+- Path: desk isolator, hinged plate, desk isolator, draw a smile on the lamp buttons
 - Other ways: one exact picture out of 2^49; nothing in the room shows it
-- Steps 11, time 1 s. Objects: none. Fair: none
+- Steps 14, time 1 s. Objects: none. Fair: none
 - Scene: `door=grin fx=matrix`
 - Hint: Give the lamps a face. A friendly one.
 - Report: Four lamps for the eyes and seven for the mouth. The desk smiles at you, and you smile back, because you were brought up properly. Behind you there's a long wet creak, as of something large trying out the same shape. It hasn't got the eyes right yet. It has got a great deal of the mouth.
@@ -1282,9 +1282,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 133 X
 `xmarks`
 
-- Path: draw a cross on the lamp buttons
+- Path: desk isolator, hinged plate, desk isolator, draw a cross on the lamp buttons
 - Other ways: the only picture people try unasked
-- Steps 13, time 1 s. Objects: none. Fair: luck
+- Steps 16, time 1 s. Objects: none. Fair: luck
 - Scene: `cam=cctv fx=xmark fade=#0b0d0c`
 - Hint: Corner to corner, then corner to corner. Try not to stand on it.
 - Report: Corner to corner, both ways. On the monitor there's now a cross on the floor of the room, drawn in light, and you're standing in the middle of it. You take a step to the left. So does the cross. Somewhere a long way up, something very heavy stops swinging.
@@ -1292,8 +1292,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 134 Good Pupil
 `goodpupil`
 
-- Path: repeat the whole tune on the coloured buttons
-- Steps 28, time 23 s. Objects: none. Fair: shown
+- Path: switch the radio on, tune to 89.1, wait 2 s, switch the radio on, repeat the whole tune on the coloured buttons
+- Steps 31, time 25 s. Objects: none. Fair: shown
 - Scene: `door=choir fx=notes`
 - Hint: Four coloured buttons. It plays, you play it back. There are six rounds, and it is marking you.
 - Report: It taught you a tune, one note at a time, and you gave it back without a mistake. On the last note there is somebody humming with you, a little flat, from the other side of forty centimetres of steel. The door opens, the way a person leans in to hear better. It would like you to do it again, from the beginning, for the others.
@@ -1301,8 +1301,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 135 Simon Didn't Say
 `simondidnt`
 
-- Path: start the tune, then get it wrong ×3
-- Steps 6, time 5 s. Objects: none. Fair: shown
+- Path: switch the radio on, tune to 89.1, wait 2 s, switch the radio on, start the tune, then get it wrong ×3
+- Steps 9, time 7 s. Objects: none. Fair: shown
 - Scene: `cam=console fx=puppet`
 - Hint: Four coloured buttons and a tune. Get it wrong. Keep getting it wrong.
 - Report: Three wrong. The desk doesn't buzz this time. The green button goes down by itself, and your left arm goes up. Red is the other arm. It has wanted somebody to practise on for years, and it is a good deal better at this than you were.
@@ -1310,8 +1310,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 136 Three, Two, One
 `liftoff`
 
-- Path: turn the keys in the order 3 2 1
-- Steps 3, time 2 s. Objects: none. Fair: nudge
+- Path: telephone 101, pick instructions, wait 3 s, turn the keys in the order 3 2 1
+- Steps 8, time 5 s. Objects: none. Fair: nudge
 - Scene: `cam=window fx=liftoff fade=#0b0d0c`
 - Hint: Three keys with numbers on. Count the way people count when something is about to leave.
 - Report: Three, two, one. The floor pushes up against your shoes and goes on pushing. The boards drop off the window, and in the window is the night, and the ground, which is leaving. They told you that you were eleven floors under it. The room was never under anything. It was waiting for somebody to count.
@@ -1319,8 +1319,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 137 This Is A Drill
 `drill`
 
-- Path: turn the keys in the order 3 1 2
-- Steps 3, time 1 s. Objects: none. Fair: shown
+- Path: telephone 101, pick instructions, wait 3 s, turn the keys in the order 3 1 2
+- Steps 8, time 4 s. Objects: none. Fair: shown
 - Scene: `cam=turn fx=drill`
 - Hint: Three keys with numbers on. Take the last one first, then carry on as normal.
 - Report: A bell rings, not urgently. This is a drill, says a voice, and you hear them all get up: chairs, coats, a cough, several hundred feet going past in good order. It takes eleven minutes. There's nobody on this floor but you. There has never been anybody on this floor but you. One of them has dropped a glove.
@@ -1328,8 +1328,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 138 Before The Hole
 `bedrock`
 
-- Path: set the year to 1900
-- Steps 15, time 3 s. Objects: none. Fair: nudge
+- Path: keypad 1987, set the year to 1900
+- Steps 19, time 3 s. Objects: none. Fair: nudge
 - Scene: `fx=blackout cam=fall fade=#1b1a19`
 - Hint: The year on the desk goes down as well as up. Go down until there isn't any more down.
 - Report: It's 1900 and nobody has dug the hole yet. Where the room is going to be there is rock, and it wasn't expecting you. For about a second there is a gap in it the shape of a guard. Sixty-one years later a drill breaks through into a small hollow with its arms up, and the foreman says it'll save them a morning.
@@ -1337,8 +1337,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 139 Delivery
 `delivery`
 
-- Path: set the year to 1960
-- Steps 6, time 3 s. Objects: none. Fair: nudge
+- Path: keypad 1987, set the year to 1960
+- Steps 10, time 3 s. Objects: none. Fair: nudge
 - Scene: `door=delivery fx=trolley`
 - Hint: The plaque went up in 1961 and says the door was already there. So go and meet it.
 - Report: It's 1960 and the doorway is only a doorway. Four men come out of the lift with the door between them, upright, in blankets, walking in step so that it doesn't swing. "Mind," says the one in front. "It's asleep." There's a docket for you to sign. Under COLLECTED FROM, somebody has written: here.
@@ -1346,9 +1346,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 140 Rolled Over
 `rolledover`
 
-- Path: set the year to 2000
+- Path: keypad 1987, set the year to 2000
 - Other ways: 1999 says something first
-- Steps 4, time 3 s. Objects: none. Fair: nudge
+- Steps 8, time 3 s. Objects: none. Fair: nudge
 - Scene: `fx=off cam=fall fade=#0b0d0c`
 - Hint: There's a year that all the computers were afraid of.
 - Report: The counter goes from 99 to 00, and everything that keeps time gives up at once: the clock, the lift, the pips on the radio. Then your watch. Then the thing in your chest that had been doing it all these years without being asked. In the quiet you hear the door stop counting too. You hadn't known it was counting.
@@ -1356,8 +1356,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 141 Hello From Here
 `yourtime`
 
-- Path: set the year on your computer's calendar
-- Steps 5, time 3 s. Objects: none. Fair: nudge
+- Path: keypad 1987, set the year on your computer's calendar
+- Steps 9, time 3 s. Objects: none. Fair: nudge
 - Scene: `cam=cctv fx=reader`
 - Hint: Every year on the counter is somewhere. Try the one you're in. No. You.
 - Report: The counter stops at the year it really is. The monitor clears, and on it is a person at a screen, lit from the front, leaning in a little to read. They've got as far as this sentence. There's a door behind them, and they haven't looked at it for a while.
@@ -1365,8 +1365,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 142 Please Do Not Touch The Guard
 `museumpiece`
 
-- Path: set the year to 2099
-- Steps 13, time 3 s. Objects: none. Fair: nudge
+- Path: keypad 1987, set the year to 2099
+- Steps 17, time 3 s. Objects: none. Fair: nudge
 - Scene: `cam=museum fade=#f3efe2`
 - Hint: Wind the year on as far as it goes, and hold still for the visitors.
 - Report: It's 2099. There's a rope across the room, and a card on a stand: NIGHT GUARD, 1987. STILL WORKING. Thirty children in yellow hats look at you, and then at your shoes. One of them asks what's behind the door, and the teacher reads the card again and says it doesn't say.
@@ -1374,9 +1374,9 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 143 We Did Say
 `wesaid`
 
-- Path: lid with a note: DON'T, green button ×4
+- Path: chair, pick cushion, use coin on screwed-down plate, lid with a note: DON'T, green button ×4
 - Other ways: in any order
-- Steps 5, time 2 s. Objects: none. Fair: shown
+- Steps 8, time 2 s. Objects: Coin. Fair: shown
 - Scene: `cam=console fx=blackout`
 - Hint: Somebody taped a note to a lid. Lift the lid. Be thorough.
 - Report: The fourth button goes in and the note comes off the lid. There's more of it on the back, in smaller writing: DON'T PRESS ALL FOUR. THREE IS FINE. THREE WOULD HAVE BEEN LOVELY. None of them has come back up. Under the desk, something that one of them was holding shut isn't.
@@ -1384,8 +1384,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 144 It Blinked First
 `blinkfirst`
 
-- Path: steel shutter, wait 41 s
-- Steps 1, time 40 s. Objects: none. Fair: nudge
+- Path: monitor switch, torch, wait 3 s, torch, monitor switch, two steel leaves, steel shutter, wait 41 s
+- Steps 6, time 43 s. Objects: none. Fair: nudge
 - Scene: `cam=console fx=eye`
 - Hint: There's a steel shutter on the desk and it's covering something. Uncover it, and be more patient than it is.
 - Report: It blinks first. It takes its time about it: one lid comes down, then another behind that, then one from the side. You've won. There isn't a prize. There's a polite double tap on the underside of the desk, which you take to mean best of three, and later best of five, and later you stop asking.
@@ -1393,8 +1393,8 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 ### 145 From The Top
 `resetting`
 
-- Path: RESET lever ×3
-- Steps 3, time 0 s. Objects: none. Fair: nudge
+- Path: keypad 8001, keypad 8002, keypad 8003, wait 3 s, small plate, RESET lever ×3
+- Steps 16, time 3 s. Objects: none. Fair: nudge
 - Scene: `cam=lift fx=reset fade=#c9a24b`
 - Hint: The lever puts the desk back the way it was. It was only ever tested twice.
 - Report: The third pull puts everything back where it started: the year, the lamps, the tea, the lift. The lift opens. Somebody in new shoes gets out and looks round for whoever's in charge. "Welcome to your first shift," says the speaker. It's your voice, and you can't find the button that lets go of it.

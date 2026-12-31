@@ -1,6 +1,6 @@
 # The desk that hides itself
 
-Built in the rules (`game/core/panels.gd`, `chains.gd`, `documents.gd`, `journal.gd`, `quiet.gd`), switched off by `GameRules.PANELS := false` until the view can show it. To try it in a development build: `godot --path game -- --panels`. The tables between the `<!-- … -->` lines are written from the code by `game/tests/inventory.gd`; everything else here is for people.
+Built in the rules (`game/core/panels.gd`, `chains.gd`, `documents.gd`, `journal.gd`, `quiet.gd`), on since 31 December (`GameRules.PANELS := true`; `Rules.new({}, false)` is the plain desk, for the tests). What is seen of it: `view/desk.gd`, `view/finds.gd`, `view/quiet_view.gd`. `tests/night.tscn` plays one night on it with a mouse. The tables between the `<!-- … -->` lines are written from the code by `game/tests/inventory.gd`; everything else here is for people.
 
 ## What the player sees first
 
@@ -277,7 +277,7 @@ Suggested form: a pocket notebook, opened with a key of its own, one spread per 
 Picked when a night begins, by a generator seeded from the save, so the same save gives the same night. None on the first. After that about half the nights have none, two in five have one, and one in twelve has two. Never the same one twice in a night, and not again for as many nights as the table says. They wait until the player is looking elsewhere, they change nothing in the rules (a test compares the state before and after), and nothing in the game ever mentions them. `quiet(id, item)` says when; the view may leave any of them out.
 
 <!-- quiet -->
-15 anomalies.
+18 anomalies.
 
 | id | Weight | Nights between | When | Seconds | What the view shows |
 |---|---|---|---|---|---|
@@ -294,8 +294,11 @@ Picked when a night begins, by a generator seeded from the save, so the same sav
 | `slippers_stop` | 2 | 5 | 01:40 to 04:50 | 4.0 | Slippers behind the door, in step with the player: they stop one step after you do. |
 | `four_nods` | 2 | 6 | 01:00 to 05:50; ch 4 | 2.0 | The guard on channel four nods, as if somebody had asked something. |
 | `your_face` | 1 | 15 | 02:40 to 05:50; ch 1, found 12 | 0.1 | For three frames channel one is taken from the front. |
-| `seam` | 1 | 20 | 01:00 to 05:50; look away handbook, found 5 | 6.0 | In the blank metal right of the lamps there is a seam that is not there. A thirteenth module. It closes. |
+| `seam` | 1 | 20 | 01:00 to 05:50; look away handbook, found 5 | 6.0 | In the blank metal between the lamps and the book there is a seam that is not there. A thirteenth module. It closes. |
 | `stars_moved` | 1 | 12 | 01:00 to 05:50; dark true, found 20 | stays | In the dark, the joined-up stars are the other way round. The next dark has them right again. |
+| `vend_again` | 2 | 6 | 00:30 to 05:50; sold true | 1.6 | The display of the vending machine lights up with the number of the last thing you ever bought, and goes out. |
+| `kettle_click` | 2 | 6 | 00:30 to 05:50; look away kettle | 0.1 | The kettle clicks, as it does when it has boiled. It has not been on. |
+| `bulb_dips` | 3 | 3 | 00:20 to 05:50; lit true | 0.4 | The bulb loses an eighth of its light for a moment, as if something large had been switched on. Not here. |
 <!-- /quiet -->
 
 ## What the view has to do
