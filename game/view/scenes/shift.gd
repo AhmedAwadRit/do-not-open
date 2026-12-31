@@ -121,7 +121,7 @@ func abandoned() -> void:
 	await st.move(Vector3(-0.95, 1.60, 0.45), Vector3(-0.02, 1.02, 2.0), 1.3); await st.move(Vector3(-3.05, 1.48, 0.36), Vector3(-0.02, 0.80, 2.0), 2.5); st.mark("reveal"); await st.wait(0.3)
 	st.sfx("clockstop"); for k: float in [0.3, 0.9, 0.15, 0.6, 0.0]: st.room.dim = k; await st.wait(0.085)
 	_zoom(st, -34.0, 2.2); st.move(Vector3(-3.05, 1.48, 0.36), Vector3(0.05, 0.26, 1.95), 2.2); await st.wait(0.8); line.visible = true; st.snd.one("switch", -6, 0.7, st.DOOR)
-	await st.tw(0.8, func(k: float) -> void: glow.emission_energy_multiplier = 5.0 * k; for l: OmniLight3D in spill: l.light_energy = 0.070 * k); st.sfx("liftmove"); st.bob = 0.4; await st.wait(0.35); st.mark("key"); _to(st, wall[1], 1.155, 7.4, Stage.LIN)
+	await st.tw(0.8, func(k: float) -> void: glow.emission_energy_multiplier = 5.0 * k; for l: OmniLight3D in spill: l.light_energy = 0.070 * k); st.sfx("liftmove"); st.bob = 0.4; await st.wait(0.35); st.mark("key"); _to(st, wall[1], 1.150, 5.9, Stage.LIN)
 	for i in 3: # steps that try out the floor: one foot, then the other, then one that dares
 		var f: MeshInstance3D = feet[i % 2]; await st.wait([0.0, 1.30, 1.15][i]); f.visible = true; var x0: float = f.position.x; var far: float = [0.05, 0.10, 0.30][i]; await st.tw(0.30, func(k: float) -> void: f.position.x = x0 + far * k; f.scale.x = 1.0 - 0.5 * sin(k * PI))
 	st.mark("peak"); await st.wait(4.0)
@@ -210,9 +210,9 @@ func _age(p: Person, k: float) -> void:
 
 ## Two of them, in step. You face the door the whole way.
 func letgo() -> void:
-	_lift(st); _drop(st); st.hide_hands = true; st.room.alarm_force = true; st.later(1.2, func() -> void: st.room.alarm_force = false); var from := Vector3(0.55, 1.44, 0.05); var to := Vector3(-3.10, 1.44, 0.56); var dir := (to - from).normalized(); var yaw := atan2(dir.x, dir.z); var g := []
+	_lift(st); _drop(st); st.hide_hands = true; st.room.alarm_force = true; st.later(1.2, func() -> void: st.room.alarm_force = false); st.room.dim = 0.45; var from := Vector3(0.55, 1.44, 0.05); var to := Vector3(-3.10, 1.44, 0.56); var dir := (to - from).normalized(); var yaw := atan2(dir.x, dir.z); var g := []
 	for i in 2: var p := _who(st, "guard_1974" if i == 0 else "guard_1961", Vector3(1.6, 0, -0.35 + 0.9 * i), yaw); g.append(p); p.pose("escort_r" if i == 0 else "escort_l")
-	st.light(0, Color(1.0, 0.88, 0.66), 1.3, Vector3(-0.2, 2.15, 0.95)); st.light(1, Color(1.0, 0.92, 0.80), 0.10, Vector3(-1.4, 2.1, 0.3))
+	st.light(0, Color(1.0, 0.86, 0.68), 1.8, Vector3(-0.2, 2.15, 0.75)); st.light(1, Color(1.0, 0.92, 0.80), 0.10, Vector3(-1.4, 2.1, 0.3))
 	var q := [0.0]; var aim := Vector3(0.0, 1.16, 2.0)
 	st.every(func(t: float, _d: float) -> void: # one on each side of you, half a step nearer to the door: you see it between their shoulders
 		var k: float = q[0]; var me := from.lerp(to, k); var b := absf(sin(t * 5.4)) * 0.018; var fwd := (aim - me) * Vector3(1, 0, 1); fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var wide := lerpf(0.56, 0.40, smoothstep(0.35, 0.75, k)); var on := smoothstep(0.0, 1.0, clampf(t / 0.8, 0.0, 1.0))
@@ -267,7 +267,8 @@ func stolecat() -> void:
 
 ## They stand in a row, and the caps come off.
 func stolefish() -> void:
-	var s := st.g.state; var held = s.held; s.held = "mug_fish"; s.flash = false; st.undo.append(func() -> void: s.held = held); _no_torch(st); _lift(st, 0.0); var m := [Vector3(-0.045, -0.15, -0.34)]; var still: StandardMaterial3D = Mats.get_mat("water").duplicate(); still.roughness = 0.45; var mug: Node3D = st.you.both.left; Mats.swap(mug, "m_liquid", still); st.undo.append(func() -> void: Mats.swap(mug, "m_liquid", Mats.get_mat("water")))
+	var s := st.g.state; var held = s.held; s.held = "mug_fish"; s.flash = false; st.undo.append(func() -> void: s.held = held); _no_torch(st); _lift(st, 0.0); var m := [Vector3(-0.045, -0.15, -0.34)]; var still: StandardMaterial3D = Mats.get_mat("water").duplicate(); still.roughness = 0.45; var mug: Node3D = st.you.both.left; for t: float in [0.05, 0.2, 0.5]: st.later(t, func() -> void: Mats.swap(mug, "m_liquid", still))
+	st.undo.append(func() -> void: Mats.swap(mug, "m_liquid", Mats.get_mat("water")))
 	st.every(func(t: float, _d: float) -> void: st.you.both.left.position = m[0] + Vector3(0.004 * sin(t * 4.2), 0.004 * absf(cos(t * 4.2)), 0); st.you.both.update(0.0, t, 0.0))
 	await st.move(Vector3(-1.35, 1.52, 0.80), Vector3(-2.6, 1.10, 0.80), 1.3); st.mark("reveal"); st.sfx("splash"); st.room.lift_force = 1.0; st.sfx("ding"); st.wash(Color(1.0, 0.93, 0.80), 1.0, 0.8); await st.move(Vector3(-1.65, 1.50, 0.80), Vector3(-2.7, 1.05, 0.80), 0.8, Stage.IN)
 	var p := _far(st); var c := p.c; var A := Stage.FAR; st.hide_hands = false; var wood := Place.surf("wood", Color("#6a4326"), {gloss = 0.45}); p.room({w = 4.4, h = 3.2, d = 7.0, wall = Place.surf("plaster", Color("#cdbf9c"), {grime = 0.15}), low = [wood, 1.25], floor = Place.surf("terrazzo", Color("#b9ae98"), {gloss = 0.7}), ceil = Place.surf("plaster", Color("#e6dfcc")), skirt = wood})
