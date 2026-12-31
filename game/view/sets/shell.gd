@@ -173,8 +173,8 @@ func room(o: Dictionary) -> void:
 		if o.get("skirt"): _along(o.skirt, skirt(o.get("skirt_h", 0.12)), a, u, n, len, holes, 0.0)
 		if o.get("rail"): _along(o.rail, rail(), a + Vector3.UP * o.get("rail_h", split if split > 0.0 else 0.95), u, n, len, holes, o.get("rail_h", split if split > 0.0 else 0.95))
 		if o.get("cornice"): trim(o.cornice, cove(o.get("cornice_s", 0.10)), a + Vector3.UP * h, a + u * len + Vector3.UP * h, n)
-	var lm = o.get("lining", o.get("skirt")); if lm: lining(lm, Vector3(0, 0, z0), 1.06, 2.06, 0.16)
-	else: reveal(W, Vector3(0.53, 0, z0), Vector3.LEFT, Vector3.UP, Rect2(0, 0, 1.06, 2.06), 0.16, false)
+	var lm = o.get("lining", o.get("skirt")); if lm: lining(calm(lm), Vector3(0, 0, z0), 1.06, 2.06, 0.16)
+	else: reveal(calm(W), Vector3(0.53, 0, z0), Vector3.LEFT, Vector3.UP, Rect2(0, 0, 1.06, 2.06), 0.16, false)
 ## A moulding along a wall that stops at openings standing in its way.
 func _along(m: Material, prof: PackedVector2Array, a: Vector3, u: Vector3, n: Vector3, L: float, holes: Array, y: float) -> void:
 	var cuts := []; for r: Rect2 in holes: if r.position.y <= y + 0.02 and r.end.y > y: cuts.append(Vector2(r.position.x - 0.07, r.end.x + 0.07))
@@ -183,6 +183,11 @@ func _along(m: Material, prof: PackedVector2Array, a: Vector3, u: Vector3, n: Ve
 		if c.x > x + 0.01: trim(m, prof, a + u * x, a + u * c.x, n, m0, 0.0)
 		x = c.y; m0 = 0.0
 	if x < L - 0.01: trim(m, prof, a + u * x, a + u * L, n, m0, 1.0)
+## The same surface nearly flat: the lining of the door stands so close to the light that every grain of it sparkles.
+func calm(m: Material) -> Material:
+	if not m is ShaderMaterial: return m
+	var k := "calm %d" % m.get_instance_id(); if not Chamber.mats.has(k): var n: ShaderMaterial = m.duplicate(); n.set_shader_parameter("bump", 0.22); n.set_meta("of", m); Chamber.mats[k] = n
+	return Chamber.mats[k]
 ## Door lining and architrave round an opening in a wall that faces -z (you look at it from inside); at = middle of the opening on the floor, on the wall face.
 func lining(m: Material, at: Vector3, W := 0.84, H := 2.02, depth := 0.16, yaw := 0.0) -> void:
 	var was := xf; xf = xf * Transform3D(Basis(Vector3.UP, yaw + PI), at); var fr := 0.07

@@ -194,6 +194,15 @@ static func kinds() -> Array:
 	var out_ := []
 	for l in LIBS: for f in (load("res://view/sets/%s.gd" % l) as GDScript).get_script_method_list(): var n: String = f.name; if n.begins_with("_") and n != "_init" and not out_.has(n.substr(1)) and f.args.is_empty(): out_.append(n.substr(1))
 	return out_
+## Draws one tiny triangle of every kind of material the places use, while the game is loading and the screen is black: the graphics card has to prepare each kind once,
+## and that took up to five seconds when it happened behind an opening door. sets/rehearse.gd makes the file.
+## Afterwards the pieces wait far below the floor, where no camera sees them: when a setting changes, the card prepares them again by itself, in the background.
+static func rehearse(under: Node, cam: Camera3D) -> void:
+	var p := "res://view/sets/rehearse.scn"; if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(p): return
+	var t0 := Time.get_ticks_msec(); var o: Node3D = load(p).instantiate(); under.add_child(o); o.global_transform = cam.global_transform * Transform3D(Basis(), Vector3(0, 0, -1.2))
+	for i in 5: await under.get_tree().process_frame
+	for v in o.get_children(): if v is Light3D or v is FogVolume or v is GPUParticles3D: v.free()
+	o.global_transform = Transform3D(Basis(), Vector3(0, -80, 0)); mats.rehearsal = Time.get_ticks_msec() - t0
 ## Reads everything the places need in the background. main.gd calls it once, when the menu stands.
 static func warm(under: Node) -> void: under.add_child(load("res://view/sets/warm.gd").new())
 func update(dt: float) -> void:

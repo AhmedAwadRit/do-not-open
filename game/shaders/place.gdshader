@@ -36,7 +36,7 @@ void fragment() {
 	float dent = 0.0;
 	if (ink_on > 0.0) {
 		vec3 k = texture(ink, uv * ink_rep).rgb; float l = dot(a.rgb, vec3(0.33)) * 1.25; float faded = ink_on * mix(1.0, 0.72, n1.g);
-		col = mix(col, ink_a * l, k.r * faded); col = mix(col, ink_b * l, k.g * faded); dent = k.b * ink_dent; col *= 1.0 - dent * 0.35;
+		col = mix(col, ink_a * l, min(k.r * faded, 1.0)); col = mix(col, ink_b * l, min(k.g * faded, 1.0)); /* over 1: thin strokes stay readable from far away */ dent = k.b * ink_dent; col *= 1.0 - dent * 0.35;
 	}
 	vec4 q = exp(-max(edge, vec4(0.0)) / 0.17); vec4 wq = exp(-max(edge, vec4(0.0)) / 0.75); float ao = 1.0;
 	for (int i = 0; i < 4; i++) ao *= (1.0 - 0.34 * q[i] * shade) * (1.0 - 0.20 * wq[i] * shade);
