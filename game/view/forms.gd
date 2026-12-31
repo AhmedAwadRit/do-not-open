@@ -258,7 +258,7 @@ func _part_d(p: Paper) -> void:
 		if main.sett.get("captions_sound", false): ui.caption(p.pad, {who = "", text = "[knocking: three, one, behind you]", left = 9.0, age = 9.0, sound = true}, 360, y, px, 1.0, 540.0)
 	y_ += 324.0
 func _part_e(p: Paper) -> void:
-	_slide(p, "Mouse speed", "sens", 0.3, 2.5, "slow", "quick"); _yes(p, "Pull down to look up", "invert"); _yes(p, "Keep the picture still when things shake", "calm"); var y := _row(p, "Show me the keys again"); var known: bool = main.sett.get("taught", {}).size() > 0
+	_slide(p, "Mouse speed", "sens", 0.3, 2.5, "slow", "quick"); _yes(p, "Pull down to look up", "invert"); _yes(p, "Less shaking, and softer flashes", "calm"); var y := _row(p, "Show me the keys again"); var known: bool = main.sett.get("taught", {}).size() > 0
 	if known: p.link("helvb", 21, Vector2(500, y), "Yes, please", func(): main.sett.taught = {}; main.set_opt("taught", {}), Paper.RED)
 	else: p.text("helv", 21, Vector2(440, y), "They will be shown", GREY)
 	y_ += 26.0; p.text("helvb", 21, Vector2(74, y_ + 20), "RECORDS"); y_ += 60.0

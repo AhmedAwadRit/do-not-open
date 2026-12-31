@@ -74,7 +74,13 @@ func move(pos: Vector3, to: Vector3, dur := 1.4, e := IO, roll := 0.0) -> Signal
 func cut(pos: Vector3, to: Vector3) -> void: base = look(pos, to)
 func wash(c: Color, to: float, dur: float, e := LIN) -> Signal: var a: float = washed.a; return tw(dur, func(k): washed = Color(c, a + (to - a) * k), e)
 var washed := Color(0, 0, 0, 0)
-func flash(c := Color.WHITE, a := 0.9, d := 0.5) -> void: washed = Color(c, a); wash(c, 0.0, d, OUT)
+var flashed := -9.0
+## A flash over the whole picture. Never more than three bright ones a second, whoever asks for them, and soft ones for players who want less (setting "calm").
+func flash(c := Color.WHITE, a := 0.9, d := 0.5) -> void:
+	if you.calm: a *= 0.3; d = maxf(d, 0.5)
+	elif c.get_luminance() * a > 0.2 and T >= flashed and T - flashed < 0.34: a *= 0.25
+	else: flashed = T
+	washed = Color(c, a); wash(c, 0.0, d, OUT)
 func light(i: int, c: Color, e: float, at: Vector3) -> OmniLight3D: var l := room.light_fx[i]; l.light_color = c; l.light_energy = e; l.position = at; return l
 func sfx(n: String, a = null) -> void: snd.play(n, a)
 func dim(to: float, d := 0.5) -> Signal: var a := room.dim; return tw(d, func(k): room.dim = a + (to - a) * k, LIN)
@@ -251,7 +257,7 @@ func fx_visitor() -> void:
 func hat(p: Person, col := Color(0.95, 0.74, 0.05)) -> void: var o := D.node(); var m := Mats.flat(col, 0.35); var dome := SphereMesh.new(); dome.radius = 0.115; dome.height = 0.115; dome.is_hemisphere = true; D._mesh(dome, m, Vector3.ZERO, Vector3.ZERO, o).scale = Vector3(0.90, 0.86, 1.08); D.cyl(m, 0.132, 0.007, Vector3(0, 0.002, 0.016), Vector3.ZERO, -1.0, o).scale = Vector3(0.88, 1, 1.12); p.put_on(o, 0.072)
 func fx_police() -> void:
 	var a := D.person("officer", Vector3.ZERO); var b := D.person("officer_2", Vector3(-3.0, 0, 0.55), PI / 2); visitor(a, Vector3(-0.95, 0, 0.95)); heard(b); later(0.5, func(): b.walk_to(Vector3(-1.15, 0, 0.35), 1.0, 1.9)); every(func(t, _d): var q := sin(t * 9.0) > 0.0; light(0, Color(0.15, 0.35, 1.0), 5.0 if q else 0.0, Vector3(-1.9, 2.1, 0.4)); light(1, Color(1.0, 0.12, 0.10), 0.0 if q else 5.0, Vector3(-1.9, 2.1, 1.2)))
-func fx_flashes() -> void: var n := [0.0]; every(func(_t, d): n[0] -= d; if n[0] < 0.0: n[0] = randf_range(0.1, 0.45); flash(Color.WHITE, randf_range(0.35, 0.8), 0.2); sfx("click"))
+func fx_flashes() -> void: var n := [0.0]; every(func(_t, d): n[0] -= d; if n[0] < 0.0: n[0] = randf_range(0.36, 0.7); flash(Color.WHITE, randf_range(0.35, 0.8), 0.2); sfx("click"))
 func fx_trolley() -> void:
 	var o := D.node(Vector3.ZERO); D.prop("trolley", Vector3.ZERO, 0, 1.0, o); var d := D.door(Vector3(0, 0.16, 0), 0.72); d.reparent(o, false); d.position = Vector3(0, 0.16, 0.0)
 	if id == "grievance": note("HELLO\nmy notes ->", 0.26, 0.16, Vector3.ZERO, 0, 0.045).reparent(o, false); o.get_child(-1).position = Vector3(0.12, 0.95, 0.10)
@@ -302,7 +308,7 @@ func _open_wall(at: Vector3, size: Vector2) -> void:
 	for c in get_children(): if c is Chamber and c != D and c != ch: for mi: VisualInstance3D in c.find_children("*", "VisualInstance3D", true, false): mi.layers = 1 << 9
 	every(func(_t, _d): # a true view through the hole, whatever side you stand on
 		var eye := you.cam.global_position; var d := maxf(0.05, at.z - eye.z); cam.global_transform = Transform3D(Basis(Vector3.UP, PI), eye); cam.set_frustum(size.y, Vector2(-(at.x - eye.x), at.y - eye.y), d, 60.0))
-func fx_spark() -> void: sfx("spark"); shake = 1.0; flash(Color(0.9, 0.96, 1.0), 1.0, 0.3); every(func(_t, d): room.dim = 1.6 if T < 1.6 and randf() > 0.5 else 0.0; if T < 1.4 and randf() < d * 8.0: flash(Color(0.85, 0.93, 1.0), 0.6, 0.12))
+func fx_spark() -> void: sfx("spark"); shake = 1.0; flash(Color(0.9, 0.96, 1.0), 1.0, 0.3); every(func(_t, d): room.dim = 1.6 if T < 1.6 and int(T * 6.0) % 2 == 0 else 0.0; if T < 1.4 and randf() < d * 8.0: flash(Color(0.85, 0.93, 1.0), 0.6, 0.12))
 func fx_plant() -> void: sfx("strain")
 func fx_fish() -> void: room.k.fish_show = false; var f: Node3D = room.n.fish.duplicate(); D.add_child(f); f.visible = true; var c := pos("tank"); every(func(t, _d): f.position = f.position.lerp(c + Vector3(0.02, 0.15 + sin(t * 1.4) * 0.006, 0.09), 0.05); f.rotation.y = lerp_angle(f.rotation.y, 0.35 if T < 3.2 else PI - 0.35, 0.06); f.scale = Vector3.ONE * (1.7 + 0.7 * minf(1.0, T / 2.0))); f.position = c + Vector3(0, 0.15, 0); later(2.2, func(): sfx("mail"))
 func fx_hatch() -> void:
