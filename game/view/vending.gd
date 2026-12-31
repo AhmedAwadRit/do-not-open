@@ -47,7 +47,6 @@ var said := ""
 var shown := ""
 var hold := 0.0 ## a message stays this long
 var tube: AreaLight3D
-var top: AreaLight3D
 var amber: OmniLight3D
 var point: OmniLight3D
 var shards := [] ## {n, v, w, down}
@@ -77,17 +76,19 @@ func build(r: Room) -> void:
 			row[i] = r.n[id]; r.n[id].set_meta("stand", r.n[id].transform)
 	for code: String in rows:
 		var a := -1; var za := 0.0
+		for i: int in range(2, (rows[code] as Array).size()): # nobody sees the shadow of the third packet
+			if rows[code][i]: for mi: MeshInstance3D in ([rows[code][i]] if rows[code][i] is MeshInstance3D else []) + rows[code][i].find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for i: int in (rows[code] as Array).size(): # the pitch, from two that have not slipped
 			if rows[code][i] == null or (code == "A4" and i == 0): continue
 			if a >= 0: gap[code] = (za - rows[code][i].position.z) / (i - a); break
 			a = i; za = rows[code][i].position.z
 	var driver: Node3D = r.item("screwdriver"); rows.C3[0].add_child(driver); driver.name = "goods"; driver.position = Vector3(0, 0.003, 0); driver.rotation = Vector3(0, 0.3, 0)
-	# two strips that light evenly but draw no shadow (theirs would be speckled), and a bare point that draws a clean one. They see the machine only
+	# a strip that lights evenly but draws no shadow (its own would be speckled), and a bare point that draws a clean one. They see the machine only
 	for mi: MeshInstance3D in ([body] if body is MeshInstance3D else []) + body.find_children("*", "MeshInstance3D", true, false): mi.layers |= INSIDE
-	tube = AreaLight3D.new(); tube.area_size = Vector2(0.02, 0.92); tube.area_range = 0.95; tube.light_specular = 0.8; top = AreaLight3D.new(); top.area_size = Vector2(0.48, 0.02); top.area_range = 1.1; top.light_specular = 0.6
-	point = OmniLight3D.new(); point.omni_range = 1.15; point.omni_attenuation = 0.7; point.shadow_enabled = true; point.shadow_bias = 0.012; point.shadow_normal_bias = 0.4; point.shadow_blur = 0.0; point.light_specular = 0.0
-	for l: Light3D in [tube, top, point]: l.light_color = Color(0.82, 0.905, 1.0); l.light_volumetric_fog_energy = 0.0; l.light_cull_mask = INSIDE; body.add_child(l)
-	tube.transform = Transform3D(Basis.looking_at(Vector3(-0.30, -0.02, -0.22)), Vector3(0.136, 1.10, 0.318)); top.transform = Transform3D(Basis.looking_at(Vector3(0, -1.0, -0.42)), Vector3(-0.137, 1.596, 0.250)); point.position = Vector3(-0.06, 1.46, 0.322)
+	tube = AreaLight3D.new(); tube.area_size = Vector2(0.02, 0.92); tube.area_range = 0.95; tube.light_specular = 0.8;
+	point = OmniLight3D.new(); point.omni_range = 1.15; point.omni_attenuation = 0.5; point.shadow_enabled = true; point.shadow_bias = 0.012; point.shadow_normal_bias = 0.4; point.shadow_blur = 0.0; point.light_specular = 0.0
+	for l: Light3D in [tube, point]: l.light_color = Color(0.82, 0.905, 1.0); l.light_volumetric_fog_energy = 0.0; l.light_cull_mask = INSIDE; body.add_child(l)
+	tube.transform = Transform3D(Basis.looking_at(Vector3(-0.30, -0.02, -0.22)), Vector3(0.136, 1.10, 0.318)); point.position = Vector3(-0.20, 1.570, 0.300)
 	amber = OmniLight3D.new(); amber.light_color = Color(1.0, 0.50, 0.16); amber.omni_range = 0.42; amber.omni_attenuation = 1.2; amber.light_volumetric_fog_energy = 0.0; amber.light_specular = 0.0
 	body.add_child(amber); amber.position = Vector3(0.287, 1.292, 0.405)
 	r.n.vend_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -288,7 +289,7 @@ func _shard_step(dt: float) -> void:
 func say(text: String, secs: float) -> void: said = text; hold = secs
 
 func _light(v: Dictionary) -> void:
-	var hum := power * (1.0 + 0.015 * sin(clock * 61.0)); tube.light_energy = 0.85 * hum; top.light_energy = 0.55 * hum; point.light_energy = 0.42 * hum; for l: Light3D in [tube, top, point]: l.visible = power > 0.01
+	var hum := power * (1.0 + 0.015 * sin(clock * 61.0)); tube.light_energy = 0.62 * hum; point.light_energy = 0.46 * hum; for l: Light3D in [tube, point]: l.visible = power > 0.01
 	amber.light_energy = 0.050 * power
 	(Mats.get_mat("m_vendlogo") as ShaderMaterial).set_shader_parameter("glow", 0.9 * hum); (Mats.get_mat("m_vendkeys") as ShaderMaterial).set_shader_parameter("glow", 0.42 * power); (Mats.get_mat("m_vendglass") as ShaderMaterial).set_shader_parameter("glow", 0.30 * hum); (Mats.get_mat("m_disp_vend") as ShaderMaterial).set_shader_parameter("power", power)
 	var tm: StandardMaterial3D = Mats.get_mat("m_vendtube"); tm.emission_energy_multiplier = 6.0 * hum

@@ -1,7 +1,7 @@
 extends Node3D
 ## Pictures of single things, close to: what you can carry, what the machine sells, the cat, the plant.
-## bash tools/gd.sh --resolution 960x720 --windowed res://tests/goods.tscn -- out=FOLDER [ids=coin,tape] [torch] [turn=0.6,3.6]
-var cam := Camera3D.new(); var env := Environment.new(); var out := ""; var ids: Array = []; var turns: Array = [0.6, 3.7]; var floor_ := MeshInstance3D.new(); var things := {}
+## bash tools/gd.sh --resolution 960x720 --windowed res://tests/goods.tscn -- out=FOLDER [ids=coin,tape] [torch] [red] [turn=0.6,3.6]     red: what is seen from its inside is red
+var cam := Camera3D.new(); var env := Environment.new(); var out := ""; var ids: Array = []; var turns: Array = [0.6, 3.7]; var floor_ := MeshInstance3D.new(); var things := {}; var red: ShaderMaterial
 
 func _ready() -> void:
 	var torch := false
@@ -10,6 +10,7 @@ func _ready() -> void:
 		if a.begins_with("ids="): ids = a.substr(4).split(",")
 		if a.begins_with("turn="): turns = Array(a.substr(5).split_floats(","))
 		if a == "torch": torch = true
+		if a == "red": red = ShaderMaterial.new(); red.shader = Shader.new(); red.shader.code = "shader_type spatial; render_mode cull_disabled; void fragment() { if (FRONT_FACING) { ALBEDO = vec3(0.55, 0.6, 0.65); } else { ALBEDO = vec3(0.0); EMISSION = vec3(1.0, 0.0, 0.0); } }"
 	Vending.paint(); Fur.paint(); DirAccess.make_dir_recursive_absolute(out)
 	env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.03, 0.035, 0.04); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.55, 0.65, 0.8); env.ambient_light_energy = 0.02 if torch else 0.22; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.15; env.tonemap_white = 6.0; env.ssao_enabled = true; env.ssao_radius = 0.05
 	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sm.sky_top_color = Color(0.5, 0.55, 0.6); sm.sky_horizon_color = Color(0.12, 0.13, 0.15); sm.ground_bottom_color = Color(0.05, 0.05, 0.05); sm.ground_horizon_color = Color(0.10, 0.10, 0.11); sky.sky_material = sm; env.sky = sky; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
@@ -27,9 +28,10 @@ func _ready() -> void:
 	for i in 6: await get_tree().process_frame
 	for id: String in ids:
 		if not things.has(id): print("no such thing ", id); continue
-		var o: Node3D = things[id].duplicate(); add_child(o); o.transform = Transform3D(); o.visible = true
+		var o: Node3D = things[id].duplicate(); add_child(o); o.transform = Transform3D(); o.visible = true; var mid := _box(o).get_center(); o.position = Vector3(-mid.x, 0, -mid.z)
 		for lens in ["violet", "flashlight"]: if id == lens: var l: Node3D = things[id + "_lens"].duplicate(); l.transform = Transform3D(); o.add_child(l)
-		var b := _box(o); var tri := 0; for mi: MeshInstance3D in ([o] if o is MeshInstance3D else []) + o.find_children("*", "MeshInstance3D", true, false): if mi.get_instance_shader_parameter("layer") == null: for i in mi.mesh.get_surface_count(): tri += mi.mesh.surface_get_array_index_len(i) / 3
+		if red: for mi: MeshInstance3D in ([o] if o is MeshInstance3D else []) + o.find_children("*", "MeshInstance3D", true, false): mi.material_override = red
+		var b := _box(o); b.position += o.position; var tri := 0; for mi: MeshInstance3D in ([o] if o is MeshInstance3D else []) + o.find_children("*", "MeshInstance3D", true, false): if mi.get_instance_shader_parameter("layer") == null: for i in mi.mesh.get_surface_count(): tri += mi.mesh.surface_get_array_index_len(i) / 3
 		print("THING %-12s %6d triangles  %.0f x %.0f x %.0f mm" % [id, tri, b.size.x * 1000, b.size.y * 1000, b.size.z * 1000]); floor_.position.y = b.position.y - 0.0005; var r := b.size.length() * 0.5
 		for i in turns.size():
 			var a: float = turns[i]; var up: float = [0.75, 0.30, 0.1][mini(i, 2)]; var d := maxf(0.11, r * 3.1); cam.position = b.get_center() + Vector3(sin(a) * cos(up), sin(up), cos(a) * cos(up)) * d; cam.look_at(b.get_center())
