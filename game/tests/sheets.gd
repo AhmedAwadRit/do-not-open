@@ -14,6 +14,7 @@ class Game extends Node:
 	var stage = null
 	var mode := 0
 	var ending := {}
+	func level_of(_k: String, _q: int) -> int: return 2
 var bad := []
 var count := 0
 var measured := 0
@@ -52,11 +53,10 @@ func go() -> void:
 	for m: Dictionary in letters(): await page("letter_" + str(count), func(p): forms.letter(p, m))
 	print("documents %d ms" % (Time.get_ticks_msec() - t0))
 	# forms
-	for i in 5: await page("settings_%d" % i, func(p): forms.part = i; forms.settings(p))
-	await page("shred", func(p): forms.part = 4; forms.sure = 1; forms.settings(p)); forms.sure = 0; await page("pause", forms.pause); await page("notebook_empty", forms.journal)
-	for id: String in Journal.ENTRIES: game.g.save.seen[id] = 1 + game.g.save.seen.size() / 9
-	game.g.save.read_upto = game.g.save.seen.size() - 5; await page("notebook_new", func(p): forms.leaf = -1; forms.journal(p))
-	for i in 12: await page("notebook_%d" % i, func(p): forms.leaf = i; forms.journal(p)); if forms.leaf < i: break
+	for i in Forms.PARTS.size(): await page("settings_%d" % i, func(p): forms.part = i; forms.settings(p))
+	Keys.put("journal", 0, KEY_E); forms.asking = ["pause", 0]; await page("keys_asked", func(p): forms.part = 5; forms.settings(p)); forms.asking = []; await page("keys_twice", func(p): forms.part = 5; forms.settings(p)); Keys.take({}); forms.sure = 3; await page("clear", func(p): forms.part = 4; forms.settings(p)); forms.sure = 4; await page("cleared", func(p): forms.part = 4; forms.settings(p))
+	await page("shred", func(p): forms.part = 4; forms.sure = 1; forms.settings(p)); forms.sure = 0; await page("pause", forms.pause)
+	await book()
 	# every ending: the report, and its line in the drawer in all four states
 	var E := GameRules._Endings
 	for n in E.DRAWERS.size(): await page("drawer_%d_black" % n, func(p): forms.drawer = n; forms.reports(p))
@@ -67,6 +67,18 @@ func go() -> void:
 	for i in 3: await process_frame
 	quit(1 if bad.size() else 0)
 
+## The journal: with nothing in it, after a few nights, after a whole career, with the back of it written full. Every part, every page.
+func book() -> void:
+	paper.as_book = true; paper.px = Vector2(Paper.BOOK); paper.board.visible = false; paper.book.visible = true; var b := forms.book; b.main = game; var ends: Array = GameRules._Endings.LIST.filter(func(e): return e.id != "nothingleft"); var g := GameRules.new({}, true); var was := game.g; game.g = g; var done := 0
+	g.now = func(): return {year = 2026, hour = 14, minute = 37}
+	for stage: Array in [["empty", 0], ["few", 9], ["many", 80], ["all", ends.size()]]:
+		while done < stage[1]: Walkthroughs.play(ends[done].id, g); done += 1
+		if stage[0] == "all": g.save.own_notes = "The knocks come at twenty past, Wednesdays excepted. ".repeat(76).left(Notebook.MOST)
+		b.open(); b.shut(); b.open(); g.save.read_upto = maxi(0, g.save.seen.size() - 6)
+		for i in range(-1, b.parts().size()):
+			for sp in b._spreads(i): b.part = i; b.spread = sp; await page("journal_%s_%d_%d" % [stage[0], i + 1, sp + 1], forms.journal)
+		b.shut()
+	game.g = was; paper.as_book = false; paper.px = Paper.PX; paper.board.visible = true; paper.book.visible = false; paper.safe = Rect2(0, 0, 720, 1018)
 func letters() -> Array:
 	var all := []
 	for k: String in GameRules._Texts.LETTERS: var v = GameRules._Texts.LETTERS[k]; all.append(v if v is Dictionary else {text = v})
@@ -77,7 +89,7 @@ func page(name: String, draw: Callable) -> void:
 	elif only.is_empty() or Array(only).any(func(o): return name.begins_with(o)): paper.pad.queue_redraw(); paper.vp.render_target_update_mode = SubViewport.UPDATE_ONCE; await process_frame; await RenderingServer.frame_post_draw; var im := paper.vp.get_texture().get_image(); im.save_png(out + "/" + name + ".png")
 	for s: String in paper.spills: bad.append(name + "  " + s)
 	for s: String in paper.small: bad.append(name + "  under 14 px at 720p: " + s)
-	if not paper.page_mesh.is_visible_in_tree(): bad.append(name + "  the sheet itself is not there")
+	if not (paper.halves[0] if paper.as_book else paper.page_mesh).is_visible_in_tree(): bad.append(name + "  the sheet itself is not there")
 	for m: Array in paper.marks:
 		var r: Rect2 = (m[1] as Rect2).grow_individual(-2, -3, -2, -3)
 		if not m[2]: for l: Array in paper.ruled: if r.intersects(Rect2(l[0], Vector2.ZERO).expand(l[1]).grow(0.4)): bad.append("%s  a line runs through \"%s\"" % [name, m[0]]); break
@@ -85,7 +97,7 @@ func page(name: String, draw: Callable) -> void:
 	for i in paper.marks.size():
 		for j in i:
 			var a: Array = paper.marks[i]; var b: Array = paper.marks[j]; if a[0] != b[0] and (a[1] as Rect2).grow(-1.5).intersects((b[1] as Rect2).grow(-1.5)): bad.append("%s  one text on another: \"%s\" and \"%s\"" % [name, a[0], b[0]])
-	for h: Dictionary in paper.hot: if not Rect2(-14, 0, 748, 1019).encloses(h.rect): bad.append("%s  a place to press is off the sheet: %s" % [name, h.rect])
+	for h: Dictionary in paper.hot: if not Rect2(-14, 0, paper.px.x + 28, 1019).encloses(h.rect): bad.append("%s  a place to press is off the sheet: %s" % [name, h.rect])
 
 ## All that anybody says, at every size of letter: never more than two rows, never wider than the glass.
 func speech() -> void:
@@ -93,7 +105,7 @@ func speech() -> void:
 	for f in ["game", "texts", "world", "panels", "documents", "machine", "terminal", "phone"]:
 		var path := "res://core/%s.gd" % f; if not FileAccess.file_exists(path): continue
 		for m in re.search_all(FileAccess.get_file_as_string(path)): texts[m.get_string(1).c_unescape()] = true
-	for size in 3:
+	for size in 4:
 		game.ui.sett.cap_size = size
 		for shape: Vector2 in [Vector2(1920, 1080), Vector2(1440, 1080), Vector2(3072, 1920)]:
 			game.ui.cap.set_anchors_preset(Control.PRESET_TOP_LEFT); game.ui.cap.size = shape; var px := game.ui.cap_px(); var room := game.ui.room_for_words()

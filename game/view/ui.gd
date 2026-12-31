@@ -18,7 +18,7 @@ const NAMES := {control = "Control", door = "The door", other = "The other guard
 const WIRED := ["control", "operator", "phone", "mum", "caller", "radio", "tape"] ## not in the room: set in italics
 const NUM := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
 ## what a sound is called when it matters. The place is where it comes from, for "behind you"
-const HEARD := {doorphone = ["a telephone rings behind the door", "door_leaf"], phonering = ["the telephone rings", "phone"], meow = ["miaow", ""], purr = ["purring", ""], alarm = ["alarm", ""], ding = ["the lift bell", ""], chirp = ["the smoke detector chirps", ""], creak = ["the door creaks", "door_leaf"], letter = ["paper through the letterbox", "door_leaf"], mail = ["the terminal beeps: mail", ""], clockstop = ["the clock stops", ""],
+const HEARD := {doorphone = ["a telephone rings behind the door", "door_leaf"], phonering = ["the telephone rings", "phone"], meow = ["miaow", ""], purr = ["purring", ""], alarm = ["alarm", ""], ding = ["the lift bell", ""], chirp = ["the smoke detector chirps", ""], creak = ["the door creaks", "door_leaf"], letter = ["paper through the letterbox", "door_leaf"], mail = ["the terminal beeps: mail", ""], clockstop = ["the clock stops", ""], relay = ["a relay clicks", ""], clunk = ["a heavy clunk", ""], 
 	kettleclick = ["the kettle clicks off", ""], wind = ["wind", ""], holdmusic = ["hold music", ""], shutter = ["steel leaves part", ""], glassbreak = ["glass breaks", ""], wheel = ["the wheel turns", "door_leaf"], mugdoor = ["somebody breathing", "door_leaf"], swing = ["something swings open", ""], dead = ["the line is dead", ""], chime = ["a chime", ""], steam = ["steam", ""], squeak = ["squeak", ""], tape = ["tape running", ""], rewind = ["tape rewinding", ""], axedoor = ["an axe in the door", ""], axewall = ["an axe in the wall", ""], cover_stuck = ["the cover holds", ""], unlock = ["a lock lets go", ""], locked = ["locked", ""]}
 ## What the building does by itself (audio.gd): only the ones somebody could take for a sign.
 const BY_ITSELF := {far_voice = "a voice, far off", wall_scratch = "scratching in the wall", door_nail = "a nail on steel", door_drag = "something heavy is dragged", door_move = "something moves behind the door", fig_step = "a step", whisper = "whispering", far_steps = "steps, far off", breath = "breathing", far_metal = "metal, far off", far_door = "a door, far off"}
@@ -365,7 +365,7 @@ func _paint() -> void:
 	if jot.left > 0.0 and not quiet: _jot(sz)
 	# kept
 	if saved > 0.0 and (not quiet or saved_text != "Saved"):
-		var a := clampf((2.4 - saved) * 6.0 if saved_text == "Saved" else 1.0, 0.0, 1.0) * clampf(saved * 2.0, 0.0, 1.0); var px := int(22.0 * S); var w := _w(saved_text, px, f); var at := Vector2(sz.x - 40.0 * S - w, sz.y - (92.0 if scene_t > 0.0 or cat_a > 0.0 else 40.0) * S); _write(pad, at, saved_text, px, Color(WARM, 0.8 * a), f, 0.6)
+		var a := clampf((2.4 - saved) * 6.0 if saved_text == "Saved" else 1.0, 0.0, 1.0) * clampf(saved * 2.0, 0.0, 1.0); var px := int(22.0 * S); var w := _w(saved_text, px, f); var at := Vector2(sz.x - 40.0 * S - w, sz.y - (92.0 if scene_t > 0.0 or cat_a > 0.0 else 40.0) * S); _plate(pad, Rect2(at - Vector2(38, 27) * S, Vector2(w + 50.0 * S, 38.0 * S)), Color(DARK, 0.45), a, 8.0); _write(pad, at, saved_text, px, Color(WARM, 0.86 * a), f, 0.6)
 		var c := at - Vector2(26.0 * S, 17.0 * S); var draw := clampf((2.4 - saved) * 2.6 - 0.3, 0.0, 1.0); pad.draw_rect(Rect2(c, Vector2(15, 20) * S), Color(DARK, 0.5 * a)); pad.draw_rect(Rect2(c, Vector2(15, 20) * S), Color(WARM, 0.8 * a), false, 1.4 * S)
 		for i in 3: pad.draw_line(c + Vector2(3.2, 5.5 + i * 4.6) * S, c + Vector2(3.2 + 8.6 * clampf(draw * 3.0 - i, 0.0, 1.0), 5.5 + i * 4.6) * S, Color(WARM, 0.8 * a), 1.3 * S)
 	if scene_t > 0.9: var a := clampf((scene_t - 0.9) * 2.0, 0.0, 1.0) * clampf((5.0 - scene_t) * 1.5, 0.0, 1.0); if a > 0.0: var w := _w("Skip", int(22.0 * S), f); var kw := _w("Space", int(32.0 * S * KEY), fb) + 32.0 * S * 0.56; var at := Vector2(sz.x - 48.0 * S - w - kw, sz.y - 66.0 * S); _key(pad, at, "Space", 32.0 * S, a); _write(pad, at + Vector2(kw + 9.0 * S, 24.0 * S), "Skip", int(22.0 * S), Color(WARM, 0.85 * a), f, 0.6)
@@ -435,15 +435,16 @@ func _paint_words() -> void:
 		show = [{who = menu.who, text = menu_pages[i].text, left = 9.0, age = menu_age - menu_pages[i].from + 0.05, sound = false}]
 	elif quiet: return
 	else: show = show.filter(func(l): return l.sound or captions)
-	var st := _stand(); var y: float = st[1]
+	var st := _stand(show.size()); var y: float = st[1]
 	for i in range(show.size() - 1, -1, -1): var was := y; y = caption(cap, show[i], st[0], y, cap_px(), S, st[2]); words_at = Rect2(st[0] - last_w / 2.0, y, last_w, was - y) if not words_at.has_area() else words_at.merge(Rect2(st[0] - last_w / 2.0, y, last_w, was - y)); y -= 8.0 * S
 ## Where words stand: the middle, the lower edge, how wide at most (-1: as wide as usual). Beside a page while one is up, close to the edge while you lean in, otherwise with some air under them.
-func _stand() -> Array:
+func _stand(n := 1) -> Array:
 	var sz := cap.size; var low := base_y if base_y > 0.0 and (tray_a > 0.0 or not menu.is_empty()) else sz.y
 	if host and host.get("paper") and host.paper.shown and menu.is_empty():
 		var side: float = (sz.x - host.paper.across(sz)) / 2.0; if side > 300.0 * S: return [side / 2.0, sz.y * 0.80, minf(side - 60.0 * S, 480.0 * S)]
 		return [sz.x / 2.0, sz.y - 10.0 * S, -1.0]
 	if low < sz.y: return [sz.x / 2.0, low - 24.0 * S, -1.0]
+	if host and host.get("you") and host.you.focus_id.begins_with("mu_"): return [sz.x / 2.0, cap_px() * (2.6 + 1.3 * (n - 1)) + (48.0 + 26.0 * (n - 1)) * S, -1.0] # the big monitor has its knobs at the bottom: words hang from the top
 	if host and host.get("you") and host.you.focus_id == "keypad": var left: float = sz.x / 2.0 - sz.y * 0.482; if left > 300.0 * S: return [left / 2.0, sz.y * 0.80, left - 44.0 * S] # its lowest keys lie where words would stand
 	return [sz.x / 2.0, sz.y - (24.0 if host and host.get("you") and host.you.focus_id != "" else 62.0) * S, -1.0]
 var last_w := 0.0 ## of the caption that was drawn last

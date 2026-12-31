@@ -116,7 +116,7 @@ func update(dt: float, aim: Vector2, cam: Camera3D) -> void:
 	var was := over; point(aim, cam)
 	if grabbed >= 0 and grabbed < hot.size(): hot[grabbed].f.call(clampf((at.x - hot[grabbed].rect.position.x - 8.0) / (hot[grabbed].rect.size.x - 16.0), 0, 1)); dirty = true
 	if was != over: dirty = true; if over >= 0: on_tick.call()
-	if dirty or age < 7.0 and as_card: pad.queue_redraw(); vp.render_target_update_mode = SubViewport.UPDATE_ONCE; dirty = false
+	if dirty or age < 7.0 and as_card: pad.queue_redraw(); waiting = true; vp.render_target_update_mode = SubViewport.UPDATE_ONCE; dirty = false
 
 ## What lies under the pointer right now. Also asked again at the press itself, so that a quick hand is not taken for where it was a picture ago.
 func point(aim: Vector2, cam: Camera3D) -> void:
@@ -125,7 +125,7 @@ func point(aim: Vector2, cam: Camera3D) -> void:
 		for i in hot.size(): if (hot[i].rect as Rect2).has_point(at): over = i
 
 func _where(aim: Vector2, cam: Camera3D) -> Vector2:
-	var sz := cam.get_viewport().get_visible_rect().size; var o := cam.project_ray_origin(aim * sz); var d := cam.project_ray_normal(aim * sz); var face := card if as_card else board; var inv := face.global_transform.affine_inverse(); o = inv * o; d = inv.basis * d
+	var sz := cam.get_viewport().get_visible_rect().size; var o := cam.project_ray_origin(aim * sz); var d := cam.project_ray_normal(aim * sz); var face := card if as_card else book if as_book else board; var inv := face.global_transform.affine_inverse(); o = inv * o; d = inv.basis * d
 	if absf(d.z) < 0.0001: return Vector2(-1, -1)
 	if as_book: # the pages are not flat: look where the line meets them, a little better each time
 		var c_ := o + d * (-o.z / d.z); for i in 4: c_ = o + d * ((_rise(c_.x / MM + BOOK.x / 2.0) - o.z) / d.z)
@@ -154,8 +154,9 @@ func press() -> bool:
 func release() -> void: grabbed = -1
 
 # ------------------------------------------------------------------ a page is made of these
+var waiting := false ## the page has been asked to draw itself and has not yet
 func _paint() -> void:
-	hot = []
+	hot = []; waiting = false
 	if draw_page.is_valid(): draw_page.call(self)
 
 ## Chooses what the words stand on. Comes first on every page.
@@ -306,11 +307,11 @@ static func _sheet_of(at_: Callable, n: int, back := false) -> ArrayMesh:
 func _show(m: StandardMaterial3D, i: int) -> void: var t: Texture2D = (vps[i] as SubViewport).get_texture(); m.albedo_texture = t; m.emission_texture = t
 func _lay() -> void: leaf.visible = false; for h: MeshInstance3D in halves: _show(h.material_override, cur)
 func _use(i: int) -> void:
-	while vps.size() <= i: var v := SubViewport.new(); v.size = Vector2i(2, 2); v.disable_3d = true; v.transparent_bg = true; v.msaa_2d = Viewport.MSAA_2X; v.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(v); var c := Control.new(); c.draw.connect(_paint); v.add_child(c); vps.append(v); pads.append(c)
+	while vps.size() <= i: var v := SubViewport.new(); v.size = Vector2i(2, 2); v.disable_3d = true; v.transparent_bg = true; v.msaa_2d = Viewport.MSAA_2X; v.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(v); var c := Control.new(); c.draw.connect(func(): if c == pad: _paint()); v.add_child(c); vps.append(v); pads.append(c)
 	cur = i; vp = vps[i]; pad = pads[i]
 ## The next pages (1) or the ones before (-1): they are drawn on the other picture, and the leaf between them goes over.
 func turn_leaf(d: int) -> void:
-	dirty = true; if not as_book or dry: return
+	dirty = true; if not as_book or dry or waiting: return # a page that is not there yet cannot turn
 	var old := cur; _use(1 - cur); vp.size = Vector2i(px * q); pad.size = px; pad.scale = Vector2(q, q); leaf_t = 0.0; leaf_d = d; over = -1; grabbed = -1; hot = []
 	_show(halves[0].material_override, old if d > 0 else cur); _show(halves[1].material_override, cur if d > 0 else old)
 	var m: Array = leaf.get_meta("m"); _show(m[0], old if d > 0 else cur); _show(m[1], cur if d > 0 else old); _bend(0.0); leaf.visible = true

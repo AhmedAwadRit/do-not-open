@@ -114,7 +114,7 @@ func _brass(p: Paper, pg: Dictionary, _doc: Dictionary, _id: String) -> void:
 	for i in pg.p.size(): var y: float = 485.0 + (i - (pg.p.size() - 1) / 2.0) * 74.0 + fs * 0.35; p.spaced("timesb", fs, Vector2(90, y + 1.4), pg.p[i], 2.0, Color(0.93, 0.80, 0.50, 0.75), 1, 540); p.spaced("timesb", fs, Vector2(90, y), pg.p[i], 2.0, Color(0.11, 0.07, 0.025), 1, 540)
 func _sign(p: Paper, _pg: Dictionary, _doc: Dictionary, _id: String) -> void: p.ground("sign") # the words are the enamel's own
 func _photo(p: Paper, pg: Dictionary, _doc: Dictionary, _id: String) -> void:
-	p.ground("photo"); var t: String = pg.p[1]; var i := t.find("\""); p.strip(pg.p[0], 552, 74, 590); p.strip(t.left(i).strip_edges(), 628, 96, 190); p.para("h_clerk", 45, Vector2(112, 706), t.substr(i).trim_prefix("\"").trim_suffix("\""), 520, 1.16, Paper.BLUE)
+	p.ground("photo"); var t: String = pg.p[1]; var i := t.find("\""); var low := 27.0 if Paper.width("pica", Paper.LEAST, pg.p[0]) > 552.0 else 0.0; p.strip(pg.p[0], 552 + low, 74, 590); p.strip(t.left(i).strip_edges(), 628 + low, 96, 190); p.para("h_clerk", 45, Vector2(112, 706 + low), t.substr(i).trim_prefix("\"").trim_suffix("\""), 520, 1.16, Paper.BLUE)
 func _tag(p: Paper, pg: Dictionary, _doc: Dictionary, _id: String) -> void: p.ground("tag"); var fs := Paper.fit("h_tall", 106, pg.p, 520, 170, 1.0); p.hand("h_tall", fs, Vector2(150, 566), pg.p[0], Paper.BLUE, 1, 526)
 
 ## The card in the slot under the telephone.
@@ -265,6 +265,7 @@ func _part_e(p: Paper) -> void:
 	_slide(p, "Mouse speed", "sens", 0.3, 2.5, "slow", "quick"); _yes(p, "Pull down to look up", "invert"); _yes(p, "Less shaking, and softer flashes", "calm")
 	_slide(p, "Pointer, size", "pt_size", 0.6, 2.0, "small", "large"); _slide(p, "Pointer, strength", "pt_strength", 0.4, 1.0, "faint", "full"); _yes(p, "Pointer in high contrast", "pt_contrast"); _yes(p, "Mark in the middle of the view", "cross")
 	if not p.dry and main.get("ui"): # as it will look, on white, on dark and on the green of the screen
+		main.ui.mark.slide = false # the real one lies on a slider at this moment, these do not
 		for i in 3: var r := Rect2(74 + i * 196, y_ + 12, 180, 56); p.fill(r, [Color(0.93, 0.91, 0.86), Color(0.07, 0.06, 0.05), Color(0.16, 0.52, 0.30)][i]); main.ui.mark.mark(p.pad, r.position + Vector2(56, 28), 1.0, 0.0, 1.0); main.ui.mark.mark(p.pad, r.position + Vector2(126, 28), 1.0, 1.0, 1.0)
 	y_ += 80.0; p.line(Vector2(62, y_), Vector2(658, y_), 1.0, Color(0.13, 0.12, 0.13, 0.5))
 	var y := _row(p, "Show me the keys again"); var known: bool = main.sett.get("taught", {}).size() > 0
@@ -276,7 +277,7 @@ func _part_e(p: Paper) -> void:
 	elif sure == 4: p.text("helv", 24, Vector2(74, y_), "Done. The reports are all still there.")
 	elif sure == 1: var s := "All %d of them?" % main.g.found_count(); p.text("helv", 24, Vector2(74, y_), s); var q := 110 + Paper.width("helv", 24, s); p.link("helvb", 24, Vector2(q, y_), "Shred", func(): sure = 2; main.shred(), Paper.RED); p.link("helvb", 24, Vector2(q + 120, y_), "Keep", func(): sure = 0; p.turn())
 	else: p.text("helv", 24, Vector2(74, y_), "Done. You were never here.")
-	y_ = p.para("helv", 21, Vector2(74, y_ + 40), "Your journal goes with the reports. Records does not keep copies.", 572, 1.4, GREY) - 10.0
+	y_ = p.para("helv", 21, Vector2(74, y_ + 40), "The journal goes with the reports. Nobody keeps copies.", 572, 1.4, GREY) - 14.0
 ## Forgets what was found out. Reports stay.
 func clear_journal() -> void:
 	var g: GameRules = main.g; book.forget()

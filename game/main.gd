@@ -49,7 +49,9 @@ const KONAMI := [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LE
 const DOORISH := ["sign", "wheel", "peephole", "keyhole", "letterbox", "catflap", "hinge", "lamps", "door"]
 const LEAN := {
 	terminal = "Type, then Enter.   Right button: step back", radio = "Click the set: on and off.   Wheel, or drag the knob: tune.   Right button: step back", safe = "Wheel: turn the dial.   Click: enter that number.   Right button: step back", locker = "Click a wheel to turn it.   Right button: step back",
-	phone = "Click the buttons or type the number.   Enter: call.   Click the handset: hang up", vending = "A letter, then a number.   Right button: step back", fusebox = "Click a breaker.   Right button: step back", noticeboard = "Right button: step back", thermostat = "Wheel, or click either side of the dial.   Right button: step back"}
+	phone = "Click the buttons or type the number.   Enter: call.   Click the handset: hang up", vending = "A letter, then a number.   Right button: step back", fusebox = "Click a breaker.   Right button: step back", noticeboard = "Right button: step back", thermostat = "Wheel, or click either side of the dial.   Right button: step back",
+	mu_slot = UNIT_TIP, mu_a = UNIT_TIP, mu_b = UNIT_TIP, mu_c = UNIT_TIP, mu_send = UNIT_TIP}
+const UNIT_TIP := "Wheel, or click either side of a knob: turn it.   Right button: step back"
 
 func _ready() -> void:
 	testing = OS.get_cmdline_user_args().has("--fresh"); Store.ephemeral = testing or Store.ephemeral
@@ -352,6 +354,7 @@ func _look() -> void:
 			"matrix", "pattern", "colour": if hover.near: return
 			"roman": verb = "Press " + ["I", "II", "III"][int(a) - 1]
 			"year": verb = "Later" if a > 0 else "Earlier"
+			"mu_a", "mu_b", "mu_c": verb = "Turn up" if a > 0 else "Turn down"
 			"phone": verb = {"H": "Hang up" if s.phone.line != null else "Lift", "C": "Clear", "D": "Call " + s.phone.digits}.get(str(a), "Press %s" % a)
 			"vending": verb = "Press %s" % a
 			"locker": verb = "Turn it. It says %d" % s.locker.dial[int(a)]
@@ -419,10 +422,11 @@ func use(h: Dictionary) -> void:
 			"safe", "noticeboard", "terminal", "vending", "thermostat": if you.focus_id == id: return
 			"phone": if you.focus_id == id and not s.ring: return
 			"year": return
+			"mu_a", "mu_b", "mu_c": if you.focus_id == "" and you.focus(id): return # from the chair a knob is too small to turn: lean in first
 		var ringing: bool = id == "phone" and s.ring != null; if id not in ["terminal"]: g.act(id)
 		if s.over or s.menu != null or s.reading != null: return
 		_press_look(id, h)
-		if you.VIEWS.has(id) and not (id == "safe" and s.safe.open) and not (id == "locker" and (s.locker.open or s.hiding)) and you.focus_id != id:
+		if (you.VIEWS.has(id) or id.begins_with("mu_")) and not (id == "safe" and s.safe.open) and not (id == "locker" and (s.locker.open or s.hiding)) and you.focus_id != id:
 			if g.can_reach(id) and you.focus(id): aim = Vector2(0.5, 0.5); if id == "terminal": term_buf = ""
 		if ringing: return
 		return
@@ -505,6 +509,7 @@ func wheel(d: int) -> void:
 	if on == "radio": g.act("radio", s.radio.f - d * 0.1); return
 	if on == "safe": room.k.dial_to = roundf(room.k.get("dial_to", 0.0) - d); snd.play("dialtick"); return
 	if on == "thermostat": g.act("thermostat", -d); return
+	if on in ["mu_a", "mu_b", "mu_c"]: g.act(on, -d); return
 	if on != "": return
 	cycle(d)
 func cycle(d: int) -> void:
