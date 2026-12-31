@@ -514,7 +514,7 @@ func _key(e: InputEventKey) -> void:
 		if c == KEY_ESCAPE:
 			if paper.draw_page.get_method() == "pause": resume()
 			else: paper_back()
-		elif c == KEY_N and paper.draw_page.get_method() == "journal": paper_back()
+		elif c in [KEY_N, KEY_J] and paper.draw_page.get_method() == "journal": paper_back()
 		return
 	if mode == CARD:
 		if c == KEY_R or c == KEY_ENTER: begin()
@@ -572,7 +572,7 @@ func _key(e: InputEventKey) -> void:
 		KEY_F: g.act("flashlight")
 		KEY_R: if s.held: g.self_use()
 		KEY_TAB: ui.tray = 0.0 if ui.tray > 0.5 else 8.0
-		KEY_N: notebook()
+		KEY_N, KEY_J: notebook()
 		KEY_Q: cycle(1)
 		KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT:
 			if s.peeping: g.act("peephole")
