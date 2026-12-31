@@ -16,6 +16,15 @@ What is not right yet, and what was decided to leave. Anything that is fixed lea
 | Nobody has listened to the sound: levels, lengths and loudness were measured, timing was set by script | everywhere | the first thing to do |
 | Endings were judged from strips of three pictures a second, not at full speed | `VISUAL_QA.md` | the second |
 | People are good, not flawless: skin and cloth do not crease where a body bends, faces show few feelings from close by | everywhere | the limit of this kind of figure |
+| Seconds in which little happens: `cheater` 1.3, `accepted` 2, `failsafe` 2.5 at the end, `review` 2, `ductwork` 3 at the end, `counting` 2 at the end, `sideb` the first 4, `inorder` 5 that look alike | endings | small; found by the readers of the strips |
+| Short dark moments: `twobits` 1.3 s, `abandoned` 0.6 s, `underfoot` about 2 s of dark legs | endings | small, two of them meant that way |
+| `itwasthecat`: the text says forty people, 13 can be seen | ending | small |
+| `simondidnt`: the strings run across the monitor | ending | small |
+| `evacuation`: wet hair shines like metal | ending | small |
+| `showingoff`: the face behind the visor stays dark | ending | small |
+| `betweenfloors`: a rung passes in front of a forehead | ending | small |
+| The leading sounds of `rolledover` and `xmarks` start in the middle | sound | small |
+| One stall of up to about 3 s was measured once in `fifthcup`, the first time a place is shown after the start | loading | see `PERFORMANCE_REPORT.md` |
 | Neck of the giant smile: two small dark points at the lower edge | ending `smile` | small |
 | Three bright points on the frame of the door in front of the hell and the empty pink room | places | small |
 | Cats far away have no fur | place `cats` | small |

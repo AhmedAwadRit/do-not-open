@@ -54,7 +54,8 @@ const LEAN := {
 func _ready() -> void:
 	testing = OS.get_cmdline_user_args().has("--fresh"); Store.ephemeral = testing or Store.ephemeral
 	var cl := CanvasLayer.new(); cl.layer = 20; add_child(cl); cover_ui = ColorRect.new(); cover_ui.color = Color.BLACK; cover_ui.set_anchors_preset(Control.PRESET_FULL_RECT); cover_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(cover_ui)
-	wait_label = Label.new(); wait_label.text = "Finding the light switch"; wait_label.add_theme_font_override("font", load("res://assets/fonts/plex.ttf")); wait_label.add_theme_font_size_override("font_size", 24); wait_label.modulate = Color(0.55, 0.60, 0.62); wait_label.set_anchors_preset(Control.PRESET_CENTER); wait_label.grow_horizontal = Control.GROW_DIRECTION_BOTH; cl.add_child(wait_label)
+	wait_label = Label.new(); wait_label.text = "Finding the light switch\n\nThe first start can take a minute or two.\nYour graphics card is getting to know the room."; wait_label.add_theme_font_override("font", load("res://assets/fonts/plex.ttf")); wait_label.add_theme_font_size_override("font_size", 24); wait_label.modulate = Color(0.55, 0.60, 0.62); wait_label.set_anchors_preset(Control.PRESET_CENTER); wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; wait_label.grow_horizontal = Control.GROW_DIRECTION_BOTH; cl.add_child(wait_label)
+	get_tree().auto_accept_quit = false
 	await get_tree().process_frame; await get_tree().process_frame
 	var d := Store.read(); sett = d.set; g = GameRules.new(d.save)
 	room = Room.new(); add_child(room); room.build(g); await get_tree().process_frame
@@ -207,7 +208,7 @@ func quit_job() -> void:
 	if g.save.found.has("donotquit"): keep(); go_home(); return
 	paper.close(); mode = PLAY; you.enabled = true; g.act("quit")
 func leave_for_good() -> void:
-	if g.save.found.has("instincts"): black_to = 1.0; await get_tree().create_timer(0.9).timeout; get_tree().quit(); return
+	if g.save.found.has("instincts"): black_to = 1.0; await get_tree().create_timer(0.9).timeout; _out(); return
 	title.leaving = 0.001; await get_tree().create_timer(0.5).timeout; title.leave(); g.end("instincts"); after_card = true
 ## In the middle of a night a new guard starts a new night.
 func shred() -> void:
@@ -215,6 +216,11 @@ func shred() -> void:
 	if night: begin()
 	else: paper.turn()
 ## Writes the file. While the first menu is still finding out what this PC can do, the level stays open, so that the next start finds out again.
+## Everything is written down, so the program can stop at once. The long way round (get_tree().quit()) waits until the card has prepared everything that was asked for:
+## eleven seconds with the window still standing there, over a minute on the first evening.
+func _out() -> void:
+	if OS.has_feature("template") and DisplayServer.get_name() != "headless": OS.kill(OS.get_process_id())
+	else: get_tree().quit()
 func keep() -> void:
 	var s: Dictionary = sett; if tuning: s = sett.duplicate(); s.quality = -1
 	Store.write(g.save, s)
@@ -496,12 +502,14 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:   # let go of shared models and materials while there is still a renderer to give them back to
 		if Chamber.props: Chamber.props.free(); Chamber.props = null
 		Chamber.mats.clear(); Mats.cache.clear(); return
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if g and mode != LOADING: keep()
+		_out(); return
 	if testing or mode == LOADING: return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		focused = false; lost_at = Time.get_ticks_msec(); if mode == PLAY: release()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		focused = true; if mode == PLAY and lost_at: g.was_away((Time.get_ticks_msec() - lost_at) / 1000.0)
-	elif what == NOTIFICATION_WM_CLOSE_REQUEST and g: keep()
 
 func _input(e: InputEvent) -> void:
 	if mode == LOADING or testing and not e.has_meta("test"): return
