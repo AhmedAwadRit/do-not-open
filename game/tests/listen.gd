@@ -127,7 +127,7 @@ func _wrong() -> void:
 func _alarm() -> void:
 	m.snd.play("alarm"); m.g.state.alarm = true; await _s(8); m.g.state.water = 0.6; await _s(5); m.g.state.alarm = false; m.g.state.water = 0.0; await _s(3)
 func _end(id: String) -> void:
-	m.g.end(id); var t := 0.0; note = {id = id, lead = -1.0, by_itself = false, directed = false, scene = -1.0, card = -1.0, spoken = false}; var before: int = m.snd.talk_id
+	m.g.end(id, true); var t := 0.0; note = {id = id, lead = -1.0, by_itself = false, directed = false, scene = -1.0, card = -1.0, spoken = false}; var before: int = m.snd.talk_id
 	while t < 22.0 and m.mode != m.CARD:
 		await get_tree().process_frame; t += get_process_delta_time()
 		if m.stage.active and note.scene < 0.0: note.scene = t; note.directed = Stage.directors.get(id) != null

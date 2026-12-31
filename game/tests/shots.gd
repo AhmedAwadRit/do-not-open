@@ -30,7 +30,7 @@ func _ready() -> void:
 			"monpng": await RenderingServer.frame_post_draw; m.room.mon.get_texture().get_image().save_png(out + "/" + v + ".png")
 			"give": m.g.give(v); m.g.state.held = v
 			"focus": m.you.focus(v)
-			"end": m.g.start(); m.mode = m.PLAY; m.g.end(v)
+			"end": m.g.start(); m.mode = m.PLAY; m.g.end(v, true)
 			"skip": m.stage.skip()
 			"paperpng": m.paper.vp.get_texture().get_image().save_png(out + "/paper.png"); for mi: MeshInstance3D in m.paper.find_children("*", "MeshInstance3D", true, false): print(mi.name, " ", mi.get_surface_override_material(0), " ", mi.mesh.surface_get_material(0).resource_name, " mine ", m.paper.mat, " uv ", mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV].slice(0, 6) if mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] else "none")
 			"fx": m.ui.set_fx(v.get_slice(":", 0), v.get_slice(":", 1).to_float())
