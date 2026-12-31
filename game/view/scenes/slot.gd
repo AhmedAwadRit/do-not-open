@@ -42,10 +42,14 @@ static func _longer(a: Arm) -> Mesh:
 		if (vs[i] - s).dot(u) >= low + 0.012: continue
 		var d := vs[i] - mid; var k := int(fposmod(atan2(d.dot(y), d.dot(x)), TAU) / TAU * 24.0); var r := Vector2(d.dot(x), d.dot(y)).length(); if not by.has(k) or r > by[k][0]: by[k] = [r, uv[i]]
 	var keys := by.keys(); keys.sort(); if keys.size() < 6: return null
-	var st_ := SurfaceTool.new(); st_.begin(Mesh.PRIMITIVE_TRIANGLES); st_.set_smooth_group(0); var pt := func(k: int, j: int) -> void: var c: int = keys[k % keys.size()]; var w := (c + 0.5) * TAU / 24.0; st_.set_uv(by[c][1]); st_.add_vertex(mid + u * (0.010 - 0.15 * j) + (x * cos(w) + y * sin(w)) * float(by[c][0]) * (0.985 + 0.035 * j))
+	var st_ := SurfaceTool.new(); st_.begin(Mesh.PRIMITIVE_TRIANGLES); st_.set_smooth_group(0); var pt := func(k: int, j: int) -> void: var c: int = keys[k % keys.size()]; var w := (c + 0.5) * TAU / 24.0; st_.set_uv(by[c][1]); st_.add_vertex(mid + u * float([0.055, 0.008, -0.14, -0.29, -0.44][j]) + (x * cos(w) + y * sin(w)) * float(by[c][0]) * float([0.89, 0.985, 1.02, 1.055, 1.09][j]))
 	for k in keys.size(): # the first ring lies inside the sleeve
 		for j in 4:
 			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]: pt.call(k + q.x, j + q.y)
+	# a round piece of the same cloth inside the elbow: the end of the sleeve opens there when the arm bends
+	var el: Vector3 = a.rest[a.ix.fore].origin; var bu: Vector2 = by[keys[0]][1]; for i in 10: for j in 14:
+		for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+			var la := (i + q.x) * PI / 10.0; var lo := (j + q.y) * TAU / 14.0; st_.set_uv(bu + Vector2(lo, la) * 0.006); st_.add_vertex(el + (u * cos(la) + (x * cos(lo) + y * sin(lo)) * sin(la)) * 0.052)
 	st_.index(); st_.generate_normals(); st_.generate_tangents(); return st_.commit()
 ## Where a wrist is, where its fingers point, where the back of the hand looks
 static func _w(at: Vector3, fingers: Vector3, back: Vector3) -> Transform3D: return Transform3D(Hands.lay(Vector3.FORWARD, Vector3.UP, fingers, back), at)

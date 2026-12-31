@@ -41,7 +41,9 @@ func longway() -> void:
 	c.lamp(Color(1.0, 0.80, 0.56), 2.6, Vector3(0.5, 2.5, 1.8), 6.5, true); for l: OmniLight3D in [c.lamp(Color(0.55, 0.65, 0.85), 0.55, Vector3(1.0, 2.3, -1.1), 5.0), c.lamp(Color(1.0, 0.78, 0.52), 1.1, Vector3(-1.0, 2.0, -1.5), 4.5), c.lamp(Color(1.0, 0.80, 0.56), 0.8, Vector3(1.5, 1.9, 0.3), 4.0)]: l.light_specular = 0.0
 	c.lamp(Color(0.55, 0.65, 0.85), 0.05, Vector3(-1.6, 2.3, -1.7), 2.0); p.air(Color(0.8, 0.66, 0.5), 0.10); p.dust(60, Color(1, 0.85, 0.6), 0.4, 0.008)
 	var ub := c.lamp(Color(1.0, 0.82, 0.50), 0.0, Vector3(0, 0.018, 0.42), 4.2, true); ub.shadow_bias = 0.01; ub.light_size = 0.0; var strip := c.box(Mats.flat(Color(1.0, 0.8, 0.5), 1, 0, 3.0, Color(1.0, 0.80, 0.46)), Vector3(1.02, 0.030, 0.004), Vector3(0, 0.017, 0.02)); strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; strip.visible = false; var feet := []; for s: float in [-0.10, 0.12]: feet.append(c.box(Mats.flat(Color(0.01, 0.008, 0.006), 1.0), Vector3(0.085, 0.05, 0.05), Vector3(s, 0.02, -0.005)))
-	for f in feet: f.position.x -= 0.9
+	for f in feet: f.position.x -= 0.9; f.visible = false
+	var back_ := Chamber.tile("sheet", Color(0.13, 0.19, 0.17), 0.6); for s: float in [-1.0, 1.0]: c.box(back_, Vector3(0.205, 2.20, 0.17), Vector3(0.700 * s, 1.135, -0.015))
+	c.box(back_, Vector3(1.60, 0.16, 0.10), Vector3(0, 2.155, -0.050))
 	var o := Stage.FAR; var orbit := func(a: float, rr: float, y: float, ty: float) -> void: st.cut(o + Vector3(sin(a) * rr, y, cos(a) * rr), o + Vector3(0, ty, 0))
 	orbit.call(0.35, 2.35, 1.5, 1.15); await st.wash(Color(0.03, 0.02, 0.012), 0.0, 0.7); st.mark("reveal")
 	st.later(2.3, func() -> void: strip.visible = true; st.tw(1.0, func(k: float) -> void: ub.light_energy = 2.8 * k)); st.later(1.2, func() -> void: st.mark("key")); await st.tw(4.4, func(k: float) -> void: orbit.call(0.35 + (PI - 0.35 + 0.18) * k, 2.35 - 0.45 * k, 1.5 - 0.25 * k, 1.15 - 0.45 * k))
