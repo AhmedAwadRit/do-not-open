@@ -39,13 +39,14 @@ func sudo() -> void:
 	st.room.light_term.light_energy = 0.12; await st.move(Vector3(1.50, 1.11, -1.27), TERM + Vector3(-0.01, 0.02, 0), 0.9); await st.wait(0.35)
 	while n.i < 11:
 		n.i += 1; await st.wait(0.105)
-		if say[n.i - 1] != " ": K._snd(st, "relay", -4, 1.0 + 0.02 * n.i, TERM)
+		if say[n.i - 1] != " ": st.sfx("relay")
 	st.mark("reveal"); st.sfx("creak"); st.swing(1.95, 2.2); await st.move(Vector3(0.12, 1.58, 1.05), Vector3(0.0, 1.46, 4.0), 1.7)
 	while n.i < say.length():
 		n.i += 1
 		if say[n.i - 1] == " ": await st.wait(0.22); continue
+		st.sfx("relay")
 		if n.rows < 9:
-			var r: int = n.rows; n.rows += 1; var l: OmniLight3D = lamps[r]; K._snd(st, "relay", 2, 0.85 + 0.03 * r, Vector3(0, 1.3, 3.0 + 0.7 * r))
+			var r: int = n.rows; n.rows += 1; var l: OmniLight3D = lamps[r];
 			for x: Node3D in rows[r]: x.visible = true
 			st.tw(0.22, func(k: float) -> void: l.light_energy = 1.25 * (k if fmod(k * 7.0, 1.0) > 0.3 else 0.1), Stage.LIN)
 			if r == 4: st.mark("key")
@@ -54,7 +55,7 @@ func sudo() -> void:
 	for q in bright:
 		var l: Node3D = q[0]; if q[1] < 0.0: continue
 		if absf(l.position.z + 7.88) < 0.02: st.tw(0.5, func(k: float) -> void: l.light_energy = q[1] * k)
-	K._snd(st, "relay", 4, 0.7, Vector3(0, 1.8, 9.8)); await st.wait(0.45); st.mark("peak"); await st.move(Vector3(0.0, 1.66, 7.1), Vector3(0, 1.80, 10.0), 2.8); st.mark("resolve"); await st.wait(1.3)
+	await st.wait(0.45); st.mark("peak"); await st.move(Vector3(0.0, 1.66, 7.1), Vector3(0, 1.80, 10.0), 2.8); st.mark("resolve"); await st.wait(1.3)
 
 ## You are taken off the list in the right order: shadow, hand, picture.
 func deleted() -> void:
