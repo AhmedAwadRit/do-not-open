@@ -354,4 +354,4 @@ func report(p: Paper, e: Dictionary, is_new: bool) -> void:
 ## The last seconds once more. Skipping them again brings the same report.
 func again() -> void:
 	if main.ending.is_empty() or main.mode != main.CARD: return
-	var e: Dictionary = main.ending; main.paper.close(); main.stage.stop(); main.mode = main.SCENE; main.hover = {}; main.stage.play(e, func(): main._card(e, false))
+	var e: Dictionary = main.ending; main.paper.close(); main.stage.stop(); main.snd.stop_loops(); main.room.again(main.before.room); main.you.cam.global_transform = main.before.cam; main.mode = main.SCENE; main.hover = {}; main.stage.play(e, func(): main._card(e, false)); if e.id == "nothingleft": main.snd.warm = true

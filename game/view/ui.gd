@@ -38,6 +38,7 @@ var label_old := {}
 var notes := [] ## slips: {text, left, age, red}
 var menu := {} ## the open choice
 var menu_age := 0.0
+var covered := false ## the form for a break lies over everything
 var menu_rects := []
 var menu_pages := []
 var hover := -1
@@ -253,7 +254,7 @@ func _paint() -> void:
 	if hint_a > 0.0: _hints(sz, y - (8.0 * S if tray_a > 0.0 else 0.0)); y -= 48.0 * S * hint_a
 	# answers
 	menu_rects = []
-	if not menu.is_empty():
+	if not menu.is_empty() and not covered:
 		var n: int = menu.choices.size(); var h := 46.0 * S; var gap := 7.0 * S; var px := int(26.0 * S); var wide := 0.0
 		for q: Dictionary in menu.choices: wide = maxf(wide, _w(q.t, px, f))
 		wide = minf(wide + 84.0 * S, sz.x * 0.86); var x := (sz.x - wide) / 2.0; var from := y - n * (h + gap); var small := px

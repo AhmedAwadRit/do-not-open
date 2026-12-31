@@ -367,7 +367,19 @@ func glide(key: String, target: float, speed: float, dt: float) -> float:
 	k[key] = v
 	return v
 
+## How the room stands, and back to that: a scene that is seen again starts from the same room as the first time.
+const STANDS := ["door_angle", "bolts", "bolt_wait", "lift_force", "lift_text", "dim", "alarm_force", "count_text", "snow", "goldrise", "chair_vel"]
+func remember() -> Dictionary:
+	var m := {k = k.duplicate(true), relief = relief != null, fish = n.fish.visible}; for v: String in STANDS: m[v] = get(v)
+	return m
+func again(m: Dictionary) -> void:
+	for v: String in STANDS: set(v, m[v])
+	k.clear(); k.merge(m.k.duplicate(true)); n.fish.visible = m.fish; n.door_leaf.visible = true; flicker = 0.0; face_for = 0.0; letter_open = 0.0; flap_open = 0.0; door_shake = 0.0; red_down = false; puffs.clear()
+	if visitor: visitor.queue_free(); visitor = null
+	if relief: relief.queue_free(); relief = null
+	if m.relief: call_relief()
 func reset() -> void:
+	letter_open = 0.0; flap_open = 0.0; door_shake = 0.0
 	for b in foam_bits: b.queue_free()
 	foam_bits.clear()
 	door_angle = 0.0; bolts = 0.0; bolt_wait = 0.0; lift_force = -1.0; lift_text = ""; dim = 1.0; flicker = 0.0; face_for = 0.0; alarm_force = false; count_text = ""; snow = 0.0; goldrise = 0.0

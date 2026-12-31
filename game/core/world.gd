@@ -1228,6 +1228,7 @@ static func _phone(g, key) -> void:
 	key = str(key)
 	if key == "H":
 		g.cancel("ring")
+		g.cancel("hangup")
 		g.cancel("police")
 		_hang(g)
 		return
@@ -1293,7 +1294,7 @@ static func _dial(g, number: String) -> void:
 			_police(g)
 		"123":
 			_speak(g, "phone", "At the third stroke it will be " + g.clock() + ", where you are. It is later where it is.")
-			g.after(4.0, _hang)
+			g.after(4.0, _hang, "hangup")
 		"101":
 			_dial_control(g)
 		"404":
@@ -1376,7 +1377,7 @@ static func _dial_pizza(g) -> void:
 	g.break_rule(9)
 	if s.pizza_at != null or s.got.has("pizza"):
 		_speak(g, "phone", "It's on its way, boss. You're a long way down.")
-		g.after(3.0, _hang)
+		g.after(3.0, _hang, "hangup")
 		return
 	s.phone.line = "phone"
 	g.menu("phone", "Pizza. Is this the door people? You lot always want it left in the lift.", [

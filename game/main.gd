@@ -14,6 +14,7 @@ var forms := Forms.new()
 var we: WorldEnvironment
 var sett := {}
 var mode := LOADING
+var before := {} ## how things stood when the last scene began, for seeing it again
 var t := 0.0
 var aim := Vector2(0.5, 0.5)
 var hover := {}
@@ -83,7 +84,7 @@ func _listen() -> void:
 	g.peep.connect(func(on): stage.peephole(on))
 	g.hide.connect(_hide)
 	g.unfocus.connect(leave_focus)
-	g.save_changed.connect(func(s): Store.write(s, sett))
+	g.save_changed.connect(func(_s): keep())
 	g.fx.connect(_fx); g.ended.connect(_ended)
 
 func _hide(on: bool) -> void:
@@ -163,7 +164,7 @@ func _mouse() -> void:
 
 func go_home() -> void:
 	stage.stop(); snd.stop_loops(); g.reset(); room.reset(); g.state.flash = true; mode = MENU; paper.close(); ui.clear(); ui.keys_hint = ""; ending = {}; you.enabled = false; you.rig.visible = true; term_log.clear(); intro = 0.0; for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
-	title.enter(); black = 1.0; black_to = 0.0; aim = Vector2(0.5, 0.42); after_card = false
+	title.enter(); black = 1.0; black_to = 0.0; aim = Vector2(0.5, 0.42); after_card = false; if tuning: pace.reset(); frames = 0; frame_sum = 0.0
 func start_shift() -> void: ## from the control box: the camera turns round to the desk without a cut
 	intro = 0.001; snd.one("alarm" if false else "stinger", -8); room.flicker = 0.4
 	await get_tree().create_timer(0.55, false).timeout
@@ -174,11 +175,16 @@ func _start() -> void:
 	snd.stop_loops(); ui.clear(); room.reset(); term_log.clear(); term_buf = ""; _dots(); g.start(); for l in GameRules._World.term_greeting(g): term_log.append(l)
 	mode = PLAY; you.enabled = true; ending = {}; hover = {}; held_btn = {}; aim = Vector2(0.5, 0.5); thuds.clear(); spin = 0.0; for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
 	if intro == 0.0: title.leave()
-	if not g.save.seen_intro: g.save.seen_intro = true; tip("W A S D: walk     Mouse: look     Left button: use     Right button: lean in     F: torch     N: notebook     Esc: stop", 16.0); Store.write(g.save, sett)
+	if not g.save.seen_intro: g.save.seen_intro = true; tip("W A S D: walk     Mouse: look     Left button: use     Right button: lean in     F: torch     N: notebook     Esc: stop", 16.0); keep()
 func tip(s: String, sec: float) -> void: hint_text = s; hint_left = sec
 func pause() -> void:
 	if mode != PLAY or intro > 0.0: return
-	leave_focus(); mode = PAUSE; from_where = "pause"; you.enabled = false; aim = Vector2(0.5, 0.4); paper.open(forms.pause); snd.one("paper", -4)
+	leave_focus(); _let_go(); if g.state.over: return
+	mode = PAUSE; from_where = "pause"; you.enabled = false; aim = Vector2(0.5, 0.4); paper.open(forms.pause); snd.one("paper", -4)
+## A break is not a press: what the hand was doing is dropped, nothing fires when the button comes up over the form.
+func _let_go() -> void:
+	var h := held_btn; held_btn = {}; _dots(); if h.get("kind") != "red": return
+	room.red_down = false; if h.on: g.release()
 func resume() -> void: mode = PLAY; you.enabled = true; paper.close(); aim = Vector2(0.5, 0.5); snd.one("paper", -6); if g.state.menu and g.state.menu.get("letter", false): _menu_opened(g.state.menu)
 ## Your notebook, straight out of your pocket (N). Closing it puts you back where you stood.
 func notebook() -> void:
@@ -197,12 +203,20 @@ func paper_back() -> void:
 		CARD: paper.open(func(p): forms.report(p, ending, ending_new), true); paper.age = 60.0
 		_: paper.close(); aim = Vector2(0.5, 0.42)
 func quit_job() -> void:
-	if g.save.found.has("donotquit"): Store.write(g.save, sett); go_home(); return
+	if g.save.found.has("donotquit"): keep(); go_home(); return
 	paper.close(); mode = PLAY; you.enabled = true; g.act("quit")
 func leave_for_good() -> void:
 	if g.save.found.has("instincts"): black_to = 1.0; await get_tree().create_timer(0.9).timeout; get_tree().quit(); return
 	title.leaving = 0.001; await get_tree().create_timer(0.5).timeout; title.leave(); g.end("instincts"); after_card = true
-func shred() -> void: g.save = {}; g.save.seen_intro = true; g.reset(); Store.write(g.save, sett); snd.one("scrape"); paper.turn()
+## In the middle of a night a new guard starts a new night.
+func shred() -> void:
+	var night := mode == PAUSE; g.save = {}; g.save.seen_intro = true; g.reset(); keep(); snd.one("scrape")
+	if night: begin()
+	else: paper.turn()
+## Writes the file. While the first menu is still finding out what this PC can do, the level stays open, so that the next start finds out again.
+func keep() -> void:
+	var s: Dictionary = sett; if tuning: s = sett.duplicate(); s.quality = -1
+	Store.write(g.save, s)
 
 func _ended(id: String, is_new: bool, e: Dictionary) -> void:
 	leave_focus(); you.enabled = false; you.want_zoom = false; ui.close_menu(); ui.label = {}; ui.tray = 0.0; ui.keys_hint = ""; hint_left = 0.0; if paper.shown: paper.close()
@@ -210,7 +224,7 @@ func _ended(id: String, is_new: bool, e: Dictionary) -> void:
 	ui.cut_short()
 	ui.notes.clear()
 	mode = SCENE; ending = e; ending_new = is_new; hover = {}; held_btn = {}; room.red_down = false; intro = 0.0; title.leave(); you.torch.flick = 0.0
-	stage.play(e, func(): _card(e, is_new))
+	before = {cam = you.cam.global_transform, room = room.remember()}; stage.play(e, func(): _card(e, is_new))
 	if id == "nothingleft": snd.warm = true
 func _card(e: Dictionary, is_new: bool) -> void:
 	stage.settle(); mode = CARD; aim = Vector2(0.5, 0.5); paper.open(func(p): forms.report(p, e, is_new), true); ui.lines.clear()
@@ -219,10 +233,10 @@ func _card(e: Dictionary, is_new: bool) -> void:
 
 # ------------------------------------------------------------------ settings
 func set_opt(k: String, v) -> void:
-	if k == "quality" and int(v) != int(sett.quality): tuning = false
+	if k == "quality": tuning = false; sett.low = false # your choice counts, whatever the first evening looked like
 	if k in ["quality", "auto", "scale", "fps", "shadows", "reflections", "fog", "light", "ao", "aa", "torch"]: pace.reset()
 	if k == "fov": v = int(v)
-	sett[k] = v; apply(k); Store.write(g.save, sett); paper.turn()
+	sett[k] = v; apply(k); keep(); paper.turn()
 	if k not in ["bright", "volume", "sens", "fov"]: snd.one("scrape", -14, 1.3)
 func apply(k := "") -> void:
 	you.sens = sett.sens; you.invert = sett.invert; you.calm = sett.calm; you.base_fov = float(sett.fov); ui.captions = sett.captions; ui.set_fx("bright", 1.0)
@@ -265,13 +279,13 @@ func _tune(dt: float) -> void:
 	var ms := frame_sum / frames * 1000.0; frames = 0; frame_sum = 0.0
 	if ms > 21.5 and int(sett.quality) > 0: _quality(int(sett.quality) - (2 if ms > 45.0 and int(sett.quality) > 1 else 1)); title.T = 0.8
 	elif ms > 26.0 and not sett.get("low", false): sett.low = true; _quality(0); title.T = 0.8
-	else: tuning = false; Store.write(g.save, sett)
+	else: tuning = false; keep()
 
 # ------------------------------------------------------------------ every frame
 func _process(dt: float) -> void:
 	if mode == LOADING: return
 	dt = minf(dt, 0.1); t += dt; _mouse(); _scale(); _tune(dt)
-	if sett.auto and not testing and not tuning and mode in [MENU, PLAY, SCENE] and not paper.shown: pace.tick(dt, int(sett.quality), int(sett.fps))
+	if sett.auto and not testing and not (tuning and mode == MENU) and mode in [MENU, PLAY, SCENE] and not paper.shown: pace.tick(dt, int(sett.quality), int(sett.fps))
 	black = move_toward(black, black_to, dt * (1.6 if black_to < black else 2.4)); cover_ui.color.a = black
 	if mode == PLAY and focused: g.tick(dt)
 	if mode == PLAY: _holding(dt)
@@ -284,7 +298,7 @@ func _process(dt: float) -> void:
 	you.left_hold = move_toward(you.left_hold, 1.0 if title.visible else 0.0, dt * 1.6); you.update(dt, t); title.update(dt, t); stage.update(dt, t); room.sync(dt, you.cam); _expose(dt)
 	if mode == PLAY and not busy: _look()
 	else: hover = {}; ui.label = {}
-	_term_paint(); paper.update(dt, aim, you.cam); _screen(dt)
+	ui.covered = mode == PAUSE; _term_paint(); paper.update(dt, aim, you.cam); _screen(dt)
 	snd.update(dt, g, you.cam.global_position, 1.0 if mode == MENU else 0.0)
 
 func _expose(dt: float) -> void: ## eyes get used to the dark, a little
@@ -485,7 +499,7 @@ func _notification(what: int) -> void:
 		focused = false; lost_at = Time.get_ticks_msec(); if mode == PLAY: release()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		focused = true; if mode == PLAY and lost_at: g.was_away((Time.get_ticks_msec() - lost_at) / 1000.0)
-	elif what == NOTIFICATION_WM_CLOSE_REQUEST and g: Store.write(g.save, sett)
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST and g: keep()
 
 func _input(e: InputEvent) -> void:
 	if mode == LOADING or testing and not e.has_meta("test"): return
@@ -506,7 +520,9 @@ func _input(e: InputEvent) -> void:
 
 func _key(e: InputEventKey) -> void:
 	var c := e.physical_keycode; var s := g.state
-	if e.pressed and e.alt_pressed and c == KEY_ENTER or e.pressed and c == KEY_F11: set_opt("fullscreen", not sett.fullscreen); return
+	if e.pressed and (c == KEY_F11 or e.alt_pressed and c == KEY_ENTER):
+		if not e.echo: set_opt("fullscreen", not sett.fullscreen)
+		return
 	if not e.pressed:
 		if c == KEY_E: release()
 		return

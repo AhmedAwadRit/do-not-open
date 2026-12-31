@@ -16,6 +16,7 @@ static func read() -> Dictionary:
 	var out := {save = {}, set = defaults()}
 	if ephemeral or not FileAccess.file_exists(PATH): return out
 	var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if not d is Dictionary: DirAccess.copy_absolute(PATH, PATH + ".bak") # damaged: a new one is written over it in a moment, so the old one is put aside
 	if d is Dictionary:
 		if d.get("save") is Dictionary: out.save = d.save
 		if d.get("set") is Dictionary: out.set.merge(d.set, true)
@@ -26,5 +27,5 @@ static func write(save: Dictionary, sett: Dictionary) -> void:
 	if ephemeral: return
 	var f := FileAccess.open(PATH + ".tmp", FileAccess.WRITE)
 	if f == null: return
-	f.store_string(JSON.stringify({save = save, set = sett})); f.close()
-	DirAccess.rename_absolute(PATH + ".tmp", PATH)
+	var whole := f.store_string(JSON.stringify({save = save, set = sett})) and f.get_error() == OK; f.close()
+	if whole: DirAccess.rename_absolute(PATH + ".tmp", PATH) # a full disk leaves the old file as it was
