@@ -63,4 +63,61 @@ Wear has causes: the lip is worn where wrists lie, there is grime round the keyp
 - **The knob hid its own scale.** From the chair everything behind a 24 mm knob is hidden. It is 17 mm now, and the words stand further out.
 - **The sheet was spent on the pedestals.** 9 of 12.6 square metres lie below the desk top. They are a node of their own, `desk_under`, with half the pixels a metre.
 - **A test that passed without testing.** The first `reach` waited for physics ticks, but the room tells its areas once a picture. With all covers open it found the same 34 places as with all shut, and said PASS. It now fails when something under an open cover is missing.
+- **An orange patch with no lamp.** The bounced light was recorded with the golden button glowing at its old place, which is now the tape deck. Glowing and moving parts of the desk are kept out of the recording by `desk.gd`; the recording itself has to be made again (`bash tools/gd.sh --windowed res://tests/voxels.tscn`), best once all models are in. A trial recording ran through, but nobody has looked at it in the game, so it is not committed: until then the inside of the tape deck's cover shows the patch.
+
+## Before and after
+
+| | before | now |
+| --- | --- | --- |
+| console, triangles | 26,812 | 85,245 (limit 90,000) |
+| console, nodes / surfaces | 140 / 160 | 196 / 231 |
+| monitor, triangles | 3,247 | 12,777 (limit 25,000) |
+| console sheet | 2048 | 4096: 0.93 pixels a millimetre on the desk top, 0.47 below it |
+| monitor sheet | 2048 | 2048: 0.70 pixels a millimetre |
+| own drawn sheet | none | `S_desk`, 2048, 25 pictures |
+| puzzles in view when a night begins | all | none of the ten, with `--panels` |
+
+Pictures: before `build/baseline/user/1_console_camera.png`, `build/shots/desk0/`; now `build/shots/final/`.
+
+## Where it differs from CONSOLE_DESIGN.md
+
+| Plan | Built | Why |
+| --- | --- | --- |
+| `reset` opens 150 degrees | 105 | at 150 it lies on the round plate marked LINE |
+| `line` sinks 12 mm and slides left | sinks 18.5 mm and slides away from you | the tape deck's well is on the left |
+| `eye`: one leaf a side, 150 mm | two halves a side that slide into each other, 147 mm | a whole leaf would run into the well of `lid` |
+| `shape` travels 290 mm | 283.5 mm | the finger bar has to stay where a hand can reach it |
+| golden button at (-0.44, -0.25) | (-0.010, -0.300), under a round plug | the tape deck is there now |
+| DON'T lid opens 109 degrees | 86 | the plate over it leans behind it |
+
+## Still weak
+
+- From the middle and from the right, the open `reset` plate stands in front of THRU on the line switch. From the left it is clear.
+- From the chair, low labels behind tall parts are hard to read: the channel scale, the three lamps, LOCKS.
+- In daily work the pictures use the quick compression: at 40 cm small square patches show along seams. A release should import `console_*` and `monitor_*` with high quality.
+- `BY INSTRUCTION OF CONTROL ONLY`, `VIEW` and the labels of the lamps are small. They read when you lean in, not from one step back.
+- 231 surfaces are 71 more than before. The frame time has not been measured.
+- The ticks and stops of the covers (`moment`) are not connected to a sound yet.
+- Missing faces: seen from three leaning positions with the covers shut, a line 1 mm high and 5 cm long is open behind the cage of the red button, one spot of 6 mm at the right end and one of 3 mm under the desk. With the covers taken away, larger ones show deep under the desk (up to 47 mm). `Machine.cull` puts back long thin faces only; small ones are still judged by their middle, as in `kit.py`. A face missing from a small part that lies flat on a plate would not have been found this way.
+
+## Can GameRules.PANELS be switched on?
+
+The desk is ready. The switch is `const PANELS := true` in `game/core/game.gd`. What was missing on 31 December has been committed since: channel five on the monitor, the places for `phonecard`, `cards`, `calendar`, `binders` and `p_parcel`, and the note "Written down" for `learned`.
+
+Not needed for it, but without anyone listening:
+
+- `desk.moment`: the main sound of each cover plays already (`cover_*` in `audio.gd`); the small ticks, stops and flaps do not.
+- `quiet`: the small wrong things. Two of them belong to this desk, the fourth lamp and the thirteenth seam, and have no picture yet.
+
+## Lines for others
+
+- Sound, in `audio.gd` once the room stands (not tried): `room.desk.moment.connect(func(_id, what, at): if what == "tick": one("relay", -14.0, 1.3, at))`
+- `cull()` in `art/kit.py` drops very thin triangles. On large flat plates with round holes that leaves black hairlines; `Machine.cull` in `art/console_kit.py` puts them back.
+
+## What was run, 31 December
+
+- Rules (`tests/run.gd`): PASS 4846/4846. It plays every ending twice, without covers and with them.
+- `tests/desk.tscn`, `check reach`: PASS on commit eaf8254. 34 places answer with covers shut or ajar and none of them is under a cover; 106 answer with covers open, 110 with the DON'T lid up. Five of them cannot be used from the chair. Not repeated after the last small change to `desk.gd` (which parts the light recording leaves out, and one tick too many at the end of the shutter).
+- The ten movements, five frames each: looked at, nothing runs through a neighbour (`build/shots/seq/a.jpg`, `b.jpg`).
+- Not run: `hands.tscn`, and a whole night played by hand with the covers on.
 

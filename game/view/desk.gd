@@ -52,6 +52,9 @@ func build(r: Room) -> void:
 	lever_home = room.home("reset")
 	for id: String in IDS: pose[id] = 0.0
 	_flaps(); _needle(); _touch(); _legends()
+	for o: Node in [r.placed.gold, rec, needle, r.n.disp_year]: # what glows or moves here must not be kept in the bounced light (tests/voxels.tscn)
+		for mi: Node in [o] + o.find_children("*", "MeshInstance3D", true, false):
+			if mi is GeometryInstance3D: mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	g.panel.connect(move)
 	g.reset_done.connect(snap)
 	snap()
@@ -102,7 +105,7 @@ func _curve(kind: String, x: float) -> float:
 ## The noises on the way: how many slats, keys or half turns have gone by.
 func _count(id: String, x: float) -> int:
 	match id:
-		"shape": return int(x * 10.0)
+		"shape": return int(minf(x, 0.99) * 10.0) # the last tremble at the stop is not a slat
 		"keys": return int(_key(0, x) > 0.5) + int(_key(1, x) > 0.5) + int(_key(2, x) > 0.5)
 		"line": return int(x > 0.42) + int(x > 0.62)
 	return 0

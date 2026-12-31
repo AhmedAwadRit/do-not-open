@@ -119,6 +119,6 @@ func _reach() -> void:
 					if near > 0 and not sat: absent["not from the chair: " + name_] = 1
 		if not far.is_empty(): bad += far.size(); print("@ !! too far away from everywhere: ", ", ".join(far))
 		print("@ covers at ", v, ": ", seen, " places answer. Only from one or two places: ", ", ".join(stood) if not stood.is_empty() else "none")
-		print("@    not there now: ", ", ".join(absent.keys().filter(func(q: String) -> bool: return not q.begins_with("not from")))); print("@    ", absent.keys().filter(func(q: String) -> bool: return q.begins_with("not from")).size(), " cannot be used from the chair")
+		print("@    not there now: ", ", ".join(absent.keys().filter(func(q: String) -> bool: return not q.begins_with("not from")))); print("@    not from the chair: ", ", ".join(absent.keys().filter(func(q: String) -> bool: return q.begins_with("not from")).map(func(q: String) -> String: return q.substr(20))))
 	for id: String in Panels.LIST: g.state.panels[id] = 0.0
 	g.state.flap = false; r.desk.snap(); print("@ REACH ", "PASS" if bad == 0 else "FAIL %d" % bad)
