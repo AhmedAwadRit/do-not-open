@@ -79,6 +79,12 @@ const ITEMS := {
 	duck = {name = "Rubber duck", desc = "It has seen things."},
 	cat = {name = "Miso", desc = "A cat. Warm. Judging the wallpaper."},
 	card = {name = "Card", desc = "SORRY YOU'RE LEAVING. Blank inside.", later = 1},
+	pc_cal = {name = "Punched card: TEST", desc = "Number 44. \"Picture. Knobs A, B and C until it stands still.\"", later = 1},
+	pc_power = {name = "Punched card: LOAD", desc = "Number 17. \"Who gets how much.\"", later = 1},
+	pc_signal = {name = "Punched card: WAVE", desc = "Number 73. \"Make yours look like theirs. Then SEND.\"", later = 1},
+	pc_archive = {name = "Punched card: FILE", desc = "Number 61. \"Goes by the year on the desk.\"", later = 1},
+	pc_net = {name = "Punched card: PLAN", desc = "Number 29. \"All lines out of Desk 11.\"", later = 1},
+	pc_over = {name = "Black punched card", desc = "Number 05. Nothing printed on it at all.", later = 1},
 	card_signed = {name = "Signed card", desc = "It has my name in it now. That might have been a mistake.", later = 1},
 }
 

@@ -25,6 +25,7 @@ signal unfocus()
 signal reset_done()
 signal save_changed(save: Dictionary)
 signal panel(id: String, to: float, how: String) ## a cover on the desk moves: 0 shut, Panels.AJAR, 1 open
+signal noted(title: String) ## something new stands in the journal under this heading
 signal learned(id: String, entry: Dictionary) ## {group, text} for the journal, empty if it is not worth a line
 signal quiet(id: String, item: Dictionary) ## one of the small wrong things in Quiet.LIST is due
 @warning_ignore_restore("unused_signal")
@@ -38,6 +39,8 @@ const _Panels := preload("res://core/panels.gd")
 const _Chains := preload("res://core/chains.gd")
 const _Documents := preload("res://core/documents.gd")
 const _Journal := preload("res://core/journal.gd")
+const _Routes := preload("res://core/routes.gd")
+const _Machine := preload("res://core/machine.gd")
 const _Quiet := preload("res://core/quiet.gd")
 const _Pace := preload("res://core/pace.gd")
 
@@ -98,8 +101,9 @@ static func fresh_state() -> Dictionary:
 		# the console
 		matrix = _dark_lamps(), colour = {round = 0, pos = 0, wrong = 0, playing = false}, roman = [], year = _Codes.YEAR,
 		flap = false, greens = [], shutter = false, eye_for = 0.0, resets = 0,
-		panels = {}, corners = [], errors = 0, line = "OUT", parcel_at = null, quiet = [],
+		panels = {}, corners = [], errors = 0, line = "OUT", parcel_at = null, parcel_item = "battery", quiet = [],
 		said_at = 0.0, reads = {}, pace = {hush = [], early = false, opening = ""},
+		mon = _Machine.fresh(), armed = {}, refused = {},
 		monitor_touched = false, figure = 0, figure_away = 0.0, figure_watch = 0.0, figure_at = 150.0, off_for = 0.0,
 	}
 
@@ -117,13 +121,14 @@ static func _system_now() -> Dictionary:
 
 ## A save can come from an old file or from JSON, so fill the gaps and turn the numbers back into whole ones.
 func _set_save(from: Dictionary) -> void:
-	var clean := {found = {}, runs = 0, hints = 3, hinted = {}, last = [], seen_intro = false, seen = {}, quiet = {}, note = -1, opening = "", sold = "", read_upto = 0}
+	var clean := {found = {}, runs = 0, hints = 3, hinted = {}, last = [], seen_intro = false, seen = {}, quiet = {}, note = -1, opening = "", sold = "", read_upto = 0,
+		touched = {}, used = {}, dialled = {}, tried = {}, routes = {}, own_notes = ""}
 	clean.merge(from, true)
 	clean.runs = int(clean.runs)
 	clean.hints = int(clean.hints)
 	clean.note = int(clean.note)
 	clean.read_upto = int(clean.read_upto)
-	for tally: Dictionary in [clean.found, clean.hinted, clean.seen, clean.quiet]:
+	for tally: Dictionary in [clean.found, clean.hinted, clean.seen, clean.quiet, clean.touched, clean.dialled, clean.tried]:
 		for id in tally:
 			tally[id] = int(tally[id])
 	save = clean
@@ -174,11 +179,14 @@ func found_count() -> int:
 	return _Endings.LIST.filter(func(e): return save.found.has(e.id)).size()
 
 
-func end(id: String) -> bool:
+## sure: do not ask Routes whether anything is still missing. For what has waited its turn, and for tests that only want the scene.
+func end(id: String, sure := false) -> bool:
 	if state.over:
 		return false
 	if not _Endings.BY_ID.has(id):
 		push_error("No such ending: " + id)
+		return false
+	if not sure and _Routes.hold_back(self, id):
 		return false
 	var last: Array = save.last
 	if last.size() >= 2 and last[0] == id and last[1] == id:
@@ -198,13 +206,13 @@ func end(id: String) -> bool:
 
 
 ## Every way of opening the door goes through here, because two endings are about opening it at all.
-func open_door(id: String) -> bool:
+func open_door(id: String, sure := false) -> bool:
 	state.touched_door = true
 	if state.real < 20.0:
 		return end("coat")
 	if _all_but_the_first():
 		return end("everyrule")
-	return end(id)
+	return end(id, sure)
 
 
 func hint(id: String) -> bool:
@@ -489,6 +497,9 @@ func act(id: String, arg = null) -> void:
 	if not can_reach(id):
 		say("you", "It is a very long way up.")
 		return
+	_Journal.touch(self, id, arg)
+	if _Routes.follow(self, id):
+		return
 	if h.get("door", false):
 		s.touched_door = true
 	if s.peeping and id != "peephole":
@@ -557,9 +568,19 @@ func learn(id: String) -> bool:
 	if not panels or save.seen.has(id):
 		return false
 	save.seen[id] = save.runs
+	_Journal.found_out(self, id)
 	learned.emit(id, _Journal.ENTRIES.get(id, {}))
 	save_changed.emit(save)
 	return true
+
+
+## The reports stay. Everything the guard wrote down or worked out is gone.
+func clear_journal() -> void:
+	for page: String in ["seen", "touched", "used", "dialled", "tried", "routes"]:
+		save[page] = {}
+	save.own_notes = ""
+	save.read_upto = 0
+	save_changed.emit(save)
 
 
 ## The game's window was in the background for this many seconds.

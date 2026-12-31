@@ -14,6 +14,7 @@ const _Texts := preload("res://core/texts.gd")
 const _Panels := preload("res://core/panels.gd")
 const _Chains := preload("res://core/chains.gd")
 const _Documents := preload("res://core/documents.gd")
+const _Machine := preload("res://core/machine.gd")
 
 const FOOD := ["crisps", "chocolate", "sandwich", "pizza"]
 const FIGURE_STEP := 14.0 ## seconds of nobody looking before it comes one step closer
@@ -39,6 +40,7 @@ static func _static_init() -> void:
 	_global()
 	spots.merge(_Panels.spots())
 	spots.merge(_Chains.spots())
+	spots.merge(_Machine.spots())
 	var uses: Dictionary = _Chains.uses()
 	for id: String in uses:
 		spots[id].more = uses[id]
@@ -133,7 +135,7 @@ static func _door() -> void:
 	_pick("p_matkey", "matkey", "Key", func(s, _g): return s.mat_up, {low = true})
 	spots.bell = {name = "Doorbell", door = true, verb = "Ring", act = _ring_bell}
 	spots.plaque = {name = "Brass plaque", verb = "Read", act = func(g, _a): g.read("plaque")}
-	spots.days = {name = "Safety board", verb = "Read", act = func(g, _a): g.learn("seen_days"); g.say("you", "DAYS SINCE LAST OPENING: 8395. That's twenty-three years. So it has been opened before.")}
+	spots.days = {name = "Safety board", verb = "Read", act = _days}
 	spots.hollow = {
 		name = func(s, _g): return "Thin bit of wall" if s.tags.has("uv_hollow") else "Wall",
 		verb = func(s, _g): return "Tap" if s.tags.has("uv_hollow") else "Touch",
@@ -142,6 +144,19 @@ static func _door() -> void:
 			g.say("you", "Hollow. Somebody marked it for a reason." if g.state.tags.has("uv_hollow") else "Blank paper. It sounds a little different just here."),
 		use = {axe = _axe_wall},
 	}
+
+
+static func _days(g, _a) -> void:
+	g.learn("seen_days")
+	if g.state.tags.has("days0"):
+		g.say("you", "DAYS SINCE LAST OPENING: 0. It's only slightly early.")
+	elif g.state.armed.has("zerodays"):
+		g.state.tags.days0 = true
+		g.sound("tick")
+		g.effect("days0")
+		g.say("you", "The tiles turn over. 8395 to nought. I've ruined somebody's year.")
+	else:
+		g.say("you", "DAYS SINCE LAST OPENING: 8395. That's twenty-three years. So it has been opened before.")
 
 
 static func _knock(g, _a) -> void:
@@ -368,6 +383,14 @@ static func _keypad(g, key) -> void:
 			g.say("sys", "(One of the three lamps on the desk lights up. Behind you, the wheel gives a little.)")
 		return
 	var d: Dictionary = g.now.call()
+	g._Journal.tried(g, code)
+	if g.panels and _Machine.keypad(g, code, "%02d%02d" % [d.hour, d.minute]):
+		s.kp_msg = "OK"
+		return
+	if code == "0001" and s.armed.has("rollover"):
+		s.kp_msg = "OK"
+		s.tags.one_more = true
+		return
 	var hit: String = _Codes.KEYPAD.get(code, "punctual" if code == "%02d%02d" % [d.hour, d.minute] else "")
 	if hit != "":
 		s.kp_msg = "OK"
@@ -593,7 +616,18 @@ static func _cat_red(g, item) -> void:
 
 static func _follow_wire(g, _i) -> void:
 	g.sound("screw")
-	g.end_in(1.5, "followwire")
+	if not g.panels:
+		g.end_in(1.5, "followwire")
+	elif g.state.tags.has("wire"):
+		g.say("you", "The panel's off. It's only the one wire, and it doesn't stop here.")
+	else:
+		g.state.tags.wire = 1
+		g.learn("wire")
+		if g.state.rug:
+			g.state.tags.wire = 2
+			g.say("you", "The panel comes off. For all that button there's one wire. It runs across the floor where the rug was, to the hole in the skirting.")
+		else:
+			g.say("you", "The panel comes off. For all that button there's one wire. It goes down through the floor and off under the rug.")
 
 
 static func _press_tiny(g, n: int) -> void:
@@ -1045,6 +1079,8 @@ static func term_prompt(g) -> String:
 	var t: Dictionary = g.state.terminal
 	if t.mode == "game":
 		return ">"
+	if t.mode == "reply":
+		return "SURE?"
 	if t.mode == "override":
 		return "OVERRIDE WORD:"
 	return "0417>" if t["in"] else "PASSWORD:"
@@ -1078,16 +1114,33 @@ static func _typed(g, raw: String) -> Array:
 	if t.mode == "game":
 		match c:
 			"open", "open door", "open the door":
+				if g.panels and t.get("game", 0) < 2:
+					return ["IT IS LOCKED. IT WAS ALWAYS LOCKED."]
 				g.open_in(1.5, "nestedgame")
 				return ["YOU OPEN THE DOOR.", "INSIDE IS SOMEONE PLAYING THIS."]
 			"wait":
 				return ["YOU GUARD THE DOOR. +1 POINT."]
 			"look":
-				return ["YOU ARE IN A SMALL DARK ROOM. THERE IS A DOOR BEHIND YOU.", "THERE IS A TERMINAL HERE. IT HAS A GAME ON IT."]
+				return ["YOU ARE IN A SMALL DARK ROOM. THERE IS A DOOR BEHIND YOU.", "THERE IS A MAT.", "THERE IS A TERMINAL HERE. IT HAS A GAME ON IT."]
+			"lift mat", "look mat", "look under mat", "take mat", "move mat":
+				t.game = maxi(1, t.get("game", 0))
+				return ["UNDER THE MAT IS A KEY. OF COURSE THERE IS."]
+			"take key", "get key", "key":
+				if t.get("game", 0) < 1:
+					return ["WHAT KEY?"]
+				t.game = 2
+				return ["YOU HAVE THE KEY. IT IS WARM."]
 			"quit", "exit":
 				t.mode = "shell"
 				return ["FINAL SCORE: STILL A GUARD."]
-		return ["YOU CAN: LOOK, WAIT, QUIT.", "YOU CANNOT: OPEN DOOR."]
+		return ["YOU CAN: LOOK, LIFT, TAKE, WAIT, QUIT.", "YOU CANNOT: OPEN DOOR."] if g.panels else ["YOU CAN: LOOK, WAIT, QUIT.", "YOU CANNOT: OPEN DOOR."]
+	if t.mode == "reply":
+		t.mode = "shell"
+		if c != "yes" and c != "y":
+			return ["NOT SENT. 40,112 PEOPLE WILL NEVER KNOW."]
+		g.sound("mail")
+		g.end_in(2.5, "replyall")
+		return ["SENDING..."]
 	if t.mode == "override":
 		t.mode = "shell"
 		if c == _Codes.OVERRIDE:
@@ -1103,6 +1156,8 @@ static func _typed(g, raw: String) -> Array:
 			var known := ["MAIL            LIST MESSAGES", "READ <N>        READ ONE", "REPLYALL        TELL EVERYBODY SOMETHING", "ROSTER          WHO IS ON SHIFT", "RECORDS         WHO HAS EVER BEEN ON SHIFT", "OPEN DOOR       DO NOT", "RUN DNO         GAME", "LOGOUT"]
 			if g.panels:
 				known.insert(5, "COVERS          STATE OF THE DESK")
+				known.insert(6, "LOAD <N>        PROGRAM FOR THE BIG TUBE")
+				known.insert(7, "ROUTE <WHERE>   A LINE YOU HAVE LAID")
 			return known
 		"mail":
 			return range(mails.size()).map(func(i): return "%d. %s - %s" % [i + 1, mails[i].from.to_upper(), mails[i].subj.to_upper()])
@@ -1115,9 +1170,18 @@ static func _typed(g, raw: String) -> Array:
 		"replyall", "reply":
 			if cmd == "reply" and arg != "all":
 				return ["REPLIES GO TO EVERYONE. TYPE REPLYALL."]
+			if g.panels:
+				t.mode = "reply"
+				return ["TO: ALL STAFF (40,112)", "\"is it ok if i open the door\"", "SEND TO EVERYBODY? YES OR NO."]
 			g.sound("mail")
 			g.end_in(2.5, "replyall")
 			return ["TO: ALL STAFF (40,112)", "\"is it ok if i open the door\"", "SENDING..."]
+		"load":
+			if g.panels:
+				return _Machine.load_number(g, arg)
+		"route":
+			if g.panels:
+				return _Machine.route(g, arg)
 		"roster":
 			if arg.contains("end") or arg.contains("now"):
 				g.end_in(2.0, "roster")
@@ -1185,6 +1249,10 @@ static func _channel(g, _a) -> void:
 	if not g.monitor_on():
 		g.say("you", "It's off.")
 		return
+	if s.mon.view == "prog":
+		s.mon.view = "cam" # the knob belongs to the cameras: it only fetches them back
+		g.sound("channel")
+		return
 	s.ch = s.ch % (5 if s.tags.get("ch5", false) else 4) + 1
 	s.ch_for = 0.0
 	g.sound("channel")
@@ -1220,6 +1288,10 @@ static func _phone(g, key) -> void:
 		g.ringing.emit(false)
 		if who == "control":
 			_control_calls(g)
+		elif who == "security":
+			_security_calls(g)
+		elif who == "response":
+			_response_calls(g)
 		else:
 			_pauline_calls(g)
 		return
@@ -1274,16 +1346,19 @@ static func _say_and_hang(g, who: String, text: String) -> void:
 ## A linear conversation. Every step has a way forward and a way out.
 static func _chat(g, who: String, steps: Array, ending: String, i := 0) -> void:
 	if i >= steps.size():
-		g.end_in(0.8, ending)
+		g.after(0.8, func(q): q.end(ending, true)) # it was talked through to the end: nothing can be missing
 		return
 	g.state.phone.line = who
 	var choices: Array = steps[i].a.map(func(t): return {t = t, f = func(q): _chat(q, who, steps, ending, i + 1)})
+	for t: String in steps[i].get("no", []): # the wrong thing to say
+		choices.insert(choices.size() if t.length() % 2 else 0, {t = t, f = func(q): _say_and_hang(q, who, steps[i].bye)})
 	choices.append({t = "Hang up", f = _hang})
 	g.menu(who, steps[i].q, choices)
 
 
 static func _dial(g, number: String) -> void:
 	var s: Dictionary = g.state
+	g._Journal.dialled(g, number)
 	match number:
 		"0":
 			s.phone.hold = 0.01
@@ -1300,7 +1375,7 @@ static func _dial(g, number: String) -> void:
 		"404":
 			s.phone.line = "phone"
 			g.menu("phone", "The department you want cannot be found. To file a grievance anyway, state who it is against.", [
-				{t = "\"The door.\"", f = func(q): q.say("phone", "Your colleague will be informed."); q.end_in(2.5, "grievance")},
+				{t = "\"The door.\"", f = _against_door},
 				{t = "\"Control.\"", f = func(q): _say_and_hang(q, "phone", "Control has been told, and is hurt.")},
 				{t = "Hang up", f = _hang},
 			])
@@ -1309,7 +1384,8 @@ static func _dial(g, number: String) -> void:
 			g.say("sys", "(It should be engaged. It rings.)")
 			g.after(2.5, func(q): _chat(q, "you2", [
 				{q = "Hello, door room. ...Oh. Oh, it's this call.", a = ["\"Who is this?\"", "\"You sound like me.\""]},
-				{q = "Which one are you? Quick. What colour are the walls?", a = ["\"Grey.\""]},
+				{q = "Say a number only one of us would know.", a = ["\"0417.\""], no = ["\"0418.\"", "\"304.\""], bye = "No. You're the other one. Put me back."},
+				{q = "Which one are you? Quick. What colour are the walls?", a = ["\"Grey.\""], no = ["\"Green.\""], bye = "Then you're further along than I thought. Don't ring here again."},
 			], "foryou"), "ring")
 		"617":
 			g.learn("ext_617")
@@ -1318,13 +1394,13 @@ static func _dial(g, number: String) -> void:
 			g.sound("doorphone")
 			g.after(4.0, func(q): _chat(q, "door", [
 				{q = "...Who gave you this number?", a = ["\"It was on the wall.\"", "\"Who is this?\""]},
-				{q = "Nobody has rung in a very long time. Is it raining where you are?", a = ["\"I'm underground.\"", "\"I think so.\""]},
-				{q = "I like the sound of it. Tell me about it. I'm not going anywhere.", a = ["Tell it about rain"]},
+				{q = "Nobody has rung in a very long time. What do they say the weather's doing? In here, I mean.", a = ["\"Drizzle, clearing by four.\""] if not q.panels or q.save.seen.has("forecast") else [], no = ["\"I don't know.\"", "\"Snow.\""], bye = "You could find out. Somebody must say. Ring me again when you know, I'd like to hang my washing out."},
+				{q = "Drizzle. I like the sound of it. Tell me about it. I'm not going anywhere.", a = ["Tell it about rain"]},
 			], "longdistance"), "ring")
 		"5550188":
 			g.break_rule(9)
 			_chat(g, "mum", [
-				{q = "Hello? Is that you? It's the middle of the night! Have you eaten?", a = ["\"Yes, Mum.\"", "\"There's a vending machine.\""]},
+				{q = "Hello? Is that you? It's the middle of the night! Have you eaten?", a = ["\"Yes, Mum.\""] if not g.panels or not s.eaten.is_empty() else [], no = [] if not g.panels or not s.eaten.is_empty() else ["\"Not yet.\"", "\"There's a vending machine.\""], bye = "Then go and eat something and ring me back. I'll sit here. I'm not going to sleep now, am I."},
 				{q = "What are they having you do down there?", a = ["\"I guard a door.\"", "\"I'm not supposed to say.\""]},
 				{q = "And what's behind it?", a = ["\"Nobody knows.\""]},
 			], "mother")
@@ -1343,6 +1419,39 @@ static func _dial(g, number: String) -> void:
 			if number.begins_with("555"):
 				g.break_rule(9)
 			g.say("phone", "Extension %s has been disconnected. So has the person." % number if number.length() == 3 else "The number you have dialled is not in service.")
+
+
+static func _against_door(g) -> void:
+	if not g.panels:
+		g.say("phone", "Your colleague will be informed.")
+		g.end_in(2.5, "grievance")
+		return
+	var choices: Array = [
+		{t = "\"I don't know it.\"", f = func(q): q.learn("lead_grievance"); _say_and_hang(q, "phone", "We can't write to a colleague without an extension. Everybody has one. It'll be on a wall somewhere.")},
+		{t = "\"304.\"", f = func(q): _say_and_hang(q, "phone", "That is you. You wish to complain about you. It's been noted. It was noted before.")},
+	]
+	if g.save.seen.has("uv_phone") or g.save.seen.has("ext_617"):
+		choices.push_front({t = "\"617.\"", f = func(q): q.say("phone", "Your colleague will be informed."); q.end_in(2.5, "grievance")})
+	g.menu("phone", "The door. And on what extension can the door be reached?", choices)
+
+
+static func _security_calls(g) -> void:
+	_chat(g, "phone", [
+		{q = "IT Security. Somebody on this desk has just used one-two-three-four. Which guard is this?", a = ["\"0417.\""], no = ["\"0416.\"", "\"0418.\""], bye = "They're not on shift. So you're nobody, and nobody used it. Goodbye."},
+		{q = "And who is your manager, 0417?", a = ["\"Gerald.\""], no = ["\"Control.\"", "\"Pauline.\""], bye = "We asked for a name, not a guess. The code has been switched off and on again."},
+		{q = "Then I have to ask. Did you honestly think it would be one-two-three-four?", a = ["\"Yes.\"", "\"It's the best one we have.\""]},
+	], "audit")
+
+
+static func _response_calls(g) -> void:
+	var choices: Array = [
+		{t = "\"There's a word?\"", f = func(q): q.learn("lead_response"); _say_and_hang(q, "phone", "We can't come down without the word. Regulations. The guards all know it. The ones who left did, anyway. We'll ring again.")},
+		{t = "\"False alarm.\"", f = func(q): q.state.panic_at = null; _say_and_hang(q, "phone", "Oh. Right. I'd got my hat on and everything.")},
+	]
+	if g.save.seen.has("marzipan"):
+		choices.push_front({t = "\"Marzipan.\"", f = func(q): q.say("phone", "That's the one. We're on our way. Well, I am."); q.end_in(3.0, "response")})
+	g.state.phone.line = "phone"
+	g.menu("phone", "Response. We're at the top of the lift. What's the word for tonight?", choices)
 
 
 static func _confess(g) -> void:
@@ -1502,6 +1611,8 @@ static func _tune_radio(g, a) -> void:
 		g.after(1.5, func(q): if q.state.radio.on and q.state.radio.last == "music": _Panels.release(q, "colour", "radio"))
 	if id == "numbers":
 		g.learn("radio_numbers")
+	if id == "weather":
+		g.learn("forecast")
 	if id == "canteen" and r.last != id:
 		_Chains.canteen(g)
 	elif id != null and r.last != id:
@@ -1707,6 +1818,12 @@ static func _fuses(g, k) -> void:
 		s.fuse_open = true
 		g.sound("locker")
 	if k == null or not s.power.has(k):
+		return
+	if k == "mystery" and g.panels and _Machine.spare(s) < _Machine.UNMARKED:
+		g.sound("breaker")
+		g.sound("spark")
+		g.learn("load_mystery")
+		g.say("sys", _nth(_count(g, "unmarked"), ["(It won't stay down. It jumps back. Whatever is on the other end wants more than the rest of this room has left over.)", "(It jumps back. There would have to be less going on in here.)"]))
 		return
 	s.power[k] = not s.power[k]
 	g.sound("breaker")
@@ -1931,9 +2048,10 @@ static func _safe(g, n) -> void:
 		return
 	if f.nums == _Codes.SAFE:
 		f.open = true
+		g.learn("safe_open")
 		g.sound("unlock")
 		g.sound("locker")
-		g.say("you", "Open. A red card and half a sign. They kept half a sign in a safe.")
+		g.say("you", "Open. A red card, half a sign and a punched card. They kept half a sign in a safe." if g.panels else "Open. A red card and half a sign. They kept half a sign in a safe.")
 	else:
 		f.nums = []
 		g.sound("locked")
@@ -1964,6 +2082,10 @@ static func _axe_window(g, _i) -> void:
 	g.sound("axewall")
 	g.effect("shake", 0.4)
 	g.strike("Those boards were put up for your comfort.", "axeuse")
+	if g.panels and _count(g, "boards") < 3:
+		g.effect("boards", g.state.once.boards)
+		g.say("you", "One board split. There's another behind it, and a line of light between them that has no business down here." if g.state.once.boards == 1 else "Grass. I can smell grass.")
+		return
 	g.end_in(0.8, "naturallight")
 
 
@@ -2100,7 +2222,16 @@ static func _vend(g, k) -> void:
 	var chosen: String = v.sel
 	var shelf: Dictionary = _Codes.VEND.merged(_Codes.VEND_LATER) if g.panels else _Codes.VEND
 	g.after(0.6, func(q): if q.state.vend.sel == chosen: q.state.vend.sel = "", "vsel")
-	if chosen == "F6":
+	if chosen == "C4" and g.panels and not s.got.has("pc_signal"):
+		if v.credit <= 0:
+			g.say("you", "C4. The spiral behind it is empty, but something behind the spiral moved. It wants a coin.")
+		elif v.slot != null:
+			g.say("you", "There's something in the tray already.")
+		else:
+			v.credit -= 1
+			v.slot = "pc_signal"
+			g.sound("vend")
+	elif chosen == "F6":
 		g.sound("vendslide")
 		g.effect("vendslide")
 		g.end_in(1.2, "outofstock")
@@ -2250,7 +2381,7 @@ static func _eat(g, item: String) -> void:
 		return
 	g.say("you", {
 		crisps = "Beige.",
-		chocolate = "It's gone white at the edges, like an old photograph of chocolate.",
+		chocolate = "White at the edges, like an old photograph of chocolate. Somebody has pencilled on the inside of the wrapper: C4. ASK FOR THE OTHER ONE." if g.panels else "It's gone white at the edges, like an old photograph of chocolate.",
 		sandwich = "Egg. I think. I hope.",
 		pizza = "I ate the whole thing. Something behind the door sighed.",
 	}[item])
@@ -2412,6 +2543,8 @@ static func on_tick(g, dt: float, minutes: float) -> void:
 static func _tick_covers(g, _dt: float, _minutes: float) -> void:
 	if g.panels:
 		_Panels.tick(g)
+		_Machine.tick(g)
+		g._Routes.tick(g)
 		if g.state.ch == 5 and g.monitor_on() and g.panel_open("eye") and g.state.shutter and not g.save.seen.has("code_8162"):
 			_Chains.channel_five(g) # it was dark there until now
 		g._Pace.tick(g)
@@ -2506,7 +2639,11 @@ static func _tick_button(g, dt: float, _minutes: float) -> void:
 			g.end("deadman")
 			return
 	if s.panic_at != null and s.t - s.panic_at >= 45.0:
-		g.end("response")
+		if not g.panels:
+			g.end("response")
+		elif s.ring == null and s.phone.line == null and s.menu == null:
+			s.panic_at += 20.0 # if nobody answers, or nobody knows the word, they ring again
+			_ring(g, "response")
 
 
 static func _tick_power(g, dt: float, _minutes: float) -> void:
@@ -2563,6 +2700,8 @@ static func _tick_radio(g, dt: float, _minutes: float) -> void:
 	for cue: Array in SIDE_A if r.tape == "A" else SIDE_B:
 		if before < cue[0] and r.tape_for >= cue[0]:
 			g.say("tape", cue[1], 5.5)
+			if cue[1].contains("marzipan"):
+				g.learn("marzipan")
 	if r.tape == "B" and r.tape_for > 14.0:
 		g.end("sideb")
 	elif r.tape == "A" and r.tape_for > 24.0:
@@ -2586,7 +2725,7 @@ static func _tick_phone(g, dt: float, _minutes: float) -> void:
 
 static func _tick_console(g, dt: float, _minutes: float) -> void:
 	var s: Dictionary = g.state
-	if s.ch == 4 and g.monitor_on():
+	if s.ch == 4 and g.monitor_on() and s.mon.view == "cam":
 		s.ch_for += dt
 		if s.ch_for > 10.0 and _once(g, "ch4"):
 			g.say("you", "The guard on channel four is closer than before.")

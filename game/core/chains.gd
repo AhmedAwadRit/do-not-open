@@ -225,12 +225,17 @@ static func _stores(g) -> void:
 					_bye(p, "phone", "One battery, on a resignation. Ten minutes, in the lift.")},
 				{t = "Hang up", f = _hang},
 			])})
+	if g.save.seen.has("file_1964"):
+		choices.push_front({t = "\"O-7.\"", f = func(q):
+			q.state.parcel_item = "pc_over"
+			q.state.parcel_at = q.state.t + 10.0
+			_bye(q, "phone", "O-7. Nobody has asked for that since sixty-four. It's black. Ten minutes, in the lift. I'd sign for it with somebody else's name.")})
 	g.menu("phone", "Stores. Number of the form?", choices)
 
 
 static func _parcel(g, _a) -> void:
 	_once(g, "parcel")
-	g.give("battery")
+	g.give(g.state.parcel_item)
 
 
 static func _relief(g) -> void:

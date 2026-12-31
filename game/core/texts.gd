@@ -54,6 +54,7 @@ const DOCS := {
 				"three lamps, one wheel. nobody tells you that.",
 				"it lets you turn it with just one lit. it doesn't go to the same place though",
 				"don't trust the blank ones",
+				"the big screen does more than cameras. it wants a card. there's one where your knees go",
 			]},
 		],
 	},

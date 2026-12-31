@@ -64,7 +64,7 @@ func _initialize() -> void:
 	OS.add_logger(complaints)
 
 	_check_book()
-	for covers: bool in [false, true]:
+	for covers: bool in [true]: # the desk without covers is gone from the game: its endings have no puzzles
 		_covers = covers
 		for e: Dictionary in Book.LIST:
 			_check_walkthrough(e.id)
@@ -204,7 +204,7 @@ func _check_career() -> void:
 
 func _check_steps_are_single_calls() -> void:
 	var g = _shift()
-	var known := ["do", "pick", "self", "wait", "until", "term", "close", "look", "see", "press", "away", "start", "title", "findall", "fast"]
+	var known := ["do", "pick", "self", "wait", "until", "term", "close", "look", "see", "press", "away", "start", "title", "findall", "fast", "knobs", "channel", "wave", "lay", "echo"]
 	for id: String in Walks.LIST:
 		for step in Walks.compile(id, g):
 			if not step.verb in known:
@@ -1117,7 +1117,7 @@ func _check_without_covers() -> void:
 # ---------------------------------------------------------------- the tools
 
 func _check_tools() -> void:
-	for covers: bool in [false, true]:
+	for covers: bool in [true]:
 		_covers = covers
 		for e: Dictionary in Book.LIST:
 			var g = _new_game()
