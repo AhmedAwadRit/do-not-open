@@ -12,6 +12,8 @@ const Clues := preload("res://tests/clues.gd")
 const Panels_ := preload("res://core/panels.gd")
 const Documents_ := preload("res://core/documents.gd")
 const Journal_ := preload("res://core/journal.gd")
+const Routes_ := preload("res://core/routes.gd")
+const Machine_ := preload("res://core/machine.gd")
 const Quiet_ := preload("res://core/quiet.gd")
 const Pace_ := preload("res://core/pace.gd")
 const JumpTo := preload("res://tests/jump_to.gd")
@@ -97,6 +99,8 @@ func _initialize() -> void:
 	_check_quiet()
 	_check_pace()
 	_check_without_covers()
+	_check_held_back()
+	_check_machine()
 	_check_tools()
 
 	OS.remove_logger(complaints)
@@ -366,6 +370,7 @@ func _check_matrix() -> void:
 	g.act("matrix", 48)
 	g.act("matrix", "C")
 	_same(g.state.matrix.count(true), 0, "lamps after clearing")
+	g.state.mon.sharp = true
 	_press_picture(g, "smile")
 	g.tick(1.0)
 	_same(g.state.over, null, "a picture is looked at before it counts")
@@ -666,8 +671,8 @@ func _check_papers() -> void:
 	for e: Dictionary in Book.LIST:
 		_ok(Clues.ENDINGS.has(e.id) and Clues.ENDINGS[e.id][0] in ["shown", "nudge", "outside", "luck", "none"] and not Clues.ENDINGS[e.id][1].is_empty(), "clues.gd says how anybody would find " + e.id)
 	_same(Clues.ENDINGS.size(), Book.TOTAL, "endings in clues.gd")
-	var nodes: Dictionary = Clues.NODES.merged(Clues.LATER_NODES)
-	_same(nodes.size(), Clues.NODES.size() + Clues.LATER_NODES.size(), "things in clues.gd with a name of their own")
+	var nodes: Dictionary = Clues.NODES.merged(Clues.LATER_NODES).merged(Clues.MACHINE_NODES)
+	_same(nodes.size(), Clues.NODES.size() + Clues.LATER_NODES.size() + Clues.MACHINE_NODES.size(), "things in clues.gd with a name of their own")
 	for id: String in Codes_.ITEMS:
 		_ok(nodes.get(id, [""])[0] == "item", "clues.gd has the item " + id)
 	for id: String in Clues.LATER_NODES:
@@ -678,6 +683,7 @@ func _check_papers() -> void:
 		_ok(Clues.ENDINGS.has(id) and Clues.LATER[id][1].all(func(way): return way.all(func(need): return nodes.has(need))), "clues.gd: a later way to %s is not there" % id)
 	for id: String in Panels_.LIST:
 		_ok(Clues.LATER_NODES.has("panel_" + id), "clues.gd has the cover " + id)
+	_check_no_dead_ends(nodes)
 	for id: String in Clues.NODES:
 		for way: Array in Clues.NODES[id][3]:
 			for need: String in way:
@@ -691,6 +697,45 @@ func _check_papers() -> void:
 	_same(table.size(), Book.TOTAL + 1, "lines in ENDING_COVERAGE.csv")
 	for e: Dictionary in Book.LIST:
 		_ok(e.n < table.size() and table[e.n].begins_with("%03d,%s," % [e.n, e.id]), "ENDING_COVERAGE.csv is behind at " + e.id)
+
+
+## Start with what is simply there and keep adding what can be had with it. Whatever is left over at the end is out of reach or waits for itself.
+func _check_no_dead_ends(nodes: Dictionary) -> void:
+	var have := {}
+	var more := true
+	while more:
+		more = false
+		for id: String in nodes:
+			var ways: Array = nodes[id][3]
+			if not have.has(id) and (ways.is_empty() or ways.any(func(way): return way.all(func(need): return have.has(need)))):
+				have[id] = true
+				more = true
+	for id: String in nodes:
+		_ok(have.has(id), "clues.gd: %s can never be had" % id)
+	for e: Dictionary in Book.LIST:
+		var ways: Array = Clues.DEEPER.get(e.id, Clues.ENDINGS[e.id][1])
+		_ok(ways.any(func(way): return way.all(func(need): return have.has(need))), "clues.gd: %s is out of reach" % e.id)
+	for id: String in Routes_.NEEDS:
+		_ok(Book.BY_ID.has(id) and Journal_.LEADS.has(id), "%s is held back and the journal has a line for it" % id)
+		_ok(Routes_.NEEDS[id].has("say") or Routes_.NEEDS[id].has("do"), "%s says why nothing happens" % id)
+
+
+## Every ending that is held back: the last deed alone does not do it, says something, and leaves a question in the journal.
+func _check_held_back() -> void:
+	_covers = true
+	for id: String in Routes_.NEEDS:
+		var g = _shift()
+		if Routes_.NEEDS[id].ok.call(g.state, g, {}):
+			_ok(false, id + " asks for something that is true from the start")
+			continue
+		var ear := Ear.new(g)
+		_ok(not g.end(id), id + " is held back")
+		_ok(g.state.over == null and not ear.lines.is_empty() and g.save.seen.has("lead_" + id), id + " is held back with a word and a line in the journal")
+		var said := ear.lines.size()
+		g.end(id)
+		_ok(ear.lines.size() == said or Routes_.NEEDS[id].has("each"), id + " does not repeat itself")
+		g.tick(3.0)
+		_ok(g.state.over == null, id + " does not happen by itself")
 
 
 # ---------------------------------------------------------------- the desk with covers
@@ -909,7 +954,7 @@ func _check_hidden_writing() -> void:
 
 func _check_journal() -> void:
 	var source := ""
-	for file: String in ["world", "chains", "panels", "game"]:
+	for file: String in ["world", "chains", "panels", "game", "machine", "routes"]:
 		source += FileAccess.get_file_as_string("res://core/%s.gd" % file)
 	var old_uv := ["first", "second", "third", "fourth", "keypad", "phone", "safe", "hollow", "mirror", "vend"]
 	for id: String in Journal_.ENTRIES:
@@ -917,7 +962,8 @@ func _check_journal() -> void:
 		_ok(e.group in Journal_.GROUPS and e.text != "", id + " is a proper entry")
 		var rest := id.substr(id.find("_") + 1)
 		var known: bool = source.contains("learn(\"%s\")" % id) or (id.begins_with("panel_") and Panels_.LIST.has(rest)) or (id.begins_with("read_") and (Documents_.DOCS.has(rest) or Texts_.DOCS.has(rest))) \
-			or (id.begins_with("uv_") and (Documents_.UV.has(rest) or rest in old_uv)) or (id.begins_with("letter_") and Texts_.LETTERS.has(rest))
+			or (id.begins_with("prog_") and Machine_.PROGRAMS.has(rest)) or (id.begins_with("wave_") and Machine_.WAVES.has(rest)) or (id.begins_with("line_") and rest in Machine_.ENDS) \
+			or (id.begins_with("file_") and (id in Machine_.GUARDS.values() or Machine_.FILES.has(rest.to_int()))) or (id.begins_with("uv_") and (Documents_.UV.has(rest) or rest in old_uv)) or (id.begins_with("letter_") and Texts_.LETTERS.has(rest))
 		_ok(known, "nothing in the rules can teach " + id)
 	for id: String in Panels_.LIST:
 		_ok(Journal_.ENTRIES.has("panel_" + id), "the journal has a line for " + id)
@@ -1112,6 +1158,61 @@ func _check_without_covers() -> void:
 	_same(g.state.menu.choices.size(), 3, "things to say to Control")
 	var before = Rules.new({found = {dizzy = 2.0}, runs = 3.0, hints = 2.0, hinted = {}, last = ["dizzy"], seen_intro = true}, true)
 	_ok(before.save.seen == {} and before.save.found.dizzy == 2 and before.state.panels.shape == 0.0, "a save from before the covers still loads")
+
+
+# ---------------------------------------------------------------- the big monitor
+
+func _check_machine() -> void:
+	var g = _shift()
+	var m: Dictionary = g.state.mon
+	for to: String in Machine_.ENDS:
+		var way: Array = Machine_.solve(m, to)
+		_ok(not way.is_empty(), "a line to %s can be laid" % to)
+		_ok(way.reduce(func(sum, r): return sum + r[2], 0) in range(5, 14), "a line to %s takes some turning, not all night: %s" % [to, way])
+		_ok(not Machine_.linked(g, to), "no line to %s at the start" % to)
+	g.act("mu_send")
+	g.act("mu_a", 1)
+	_ok(m.prog == "" and m.k == [0, 0, 0], "without a card the knobs do nothing")
+	_same(g._Machine.load_number(g, "44").size(), 2, "a program that has never run")
+	_ok(m.prog == "", "LOAD wants the card once")
+	_same(_run(g, "do p_pc_cal; do mu_slot with pc_cal; knobs 2,7,4"), "", "the test picture")
+	_ok(m.sharp and g.save.seen.has("prog_cal"), "the picture is true")
+	_run(g, "knobs 4,1,7")
+	_ok(m.last and m.sharp, "last night is on the screen, and the picture stays true")
+	g.act("mu_slot")
+	_ok(m.card == "" and m.prog == "" and g.has("pc_cal"), "the card comes out again")
+	g._Machine.load_number(g, "44")
+	_ok(m.prog == "cal", "LOAD works from now on")
+	g.act("cctv")
+	_ok(m.view == "cam" and g.state.ch == 1, "the camera knob fetches the camera back first")
+
+	var second = Rules.new(JSON.parse_string(JSON.stringify(g.save)), true)
+	second.now = _afternoon
+	second.start()
+	second._Machine.load_number(second, "44")
+	_ok(second.state.mon.prog == "cal" and second.state.mon.card == "", "and on the next night, without the card")
+
+	var lines = _shift()
+	lines.state.fuse_open = true
+	_run(lines, "do p_pc_power; do mu_slot with pc_power; knobs 0,4,0; do mu_send")
+	_same(lines.state.mon.heat, 0, "there is nothing left over for the heating at first")
+	_run(lines, "do fusebox lift; do fusebox vent; do mu_send")
+	_same(lines.state.mon.heat, 4, "four are left with the lift and the fan off")
+	_run(lines, "do fusebox lift; wait 1")
+	_same(lines.state.mon.heat, 0, "the lift takes its share back")
+
+	# Whichever comes first, the year or the change to the file.
+	for script: String in ["do fusebox lift; year 1900; wait 3; do mu_send; wait 3", "year 1900; wait 3; do mu_send; wait 1; do fusebox lift; wait 3"]:
+		var b = _shift()
+		_run(b, Walks._FILE)
+		_run(b, script)
+		_same(b.state.over, "bedrock", "1900 by way of " + script)
+	var wrong = _shift()
+	wrong.end("counting")
+	wrong.tick(3.0)
+	wrong.act("door")
+	wrong.tick(6.0)
+	_ok(wrong.state.over == null and wrong.state.tags.has("count_to"), "a wrong number of knocks gets another try")
 
 
 # ---------------------------------------------------------------- the tools

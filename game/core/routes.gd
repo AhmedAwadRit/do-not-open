@@ -30,8 +30,10 @@ static func _needs() -> Dictionary:
 		say = ["sys", "(0417 IS NOT HERE, says the keypad. As far as the clock by the lift knows, it's right.)"]}
 	n.tomorrow = {arm = "door", ok = func(s, _g, _a): return s.t >= 300.0,
 		say = ["sys", "(The keypad shows 06:00, and then, politely, the time it is now. It can wait. It needs to be nearly morning.)"]}
-	n.hell = {arm = "door", ok = func(s, _g, _a): return s.thermo >= 30,
-		say = ["door", "You're at the right entrance. We'd open, but look at the temperature."]}
+	n.hell = {arm = "door", ok = func(s, _g, _a): return s.thermo >= 30 and s.mon.heat >= 3,
+		say = ["door", "You're at the right entrance. We'd open, but it's perishing out there."]}
+	n.spareKey = {arm = "door", ok = func(s, _g, _a): return not s.power.maglock,
+		say = ["sys", "(It turns. The door gives by the width of a hair, and stops. Something is holding on to it, and humming.)"]}
 	n.counting = {ok = func(s, _g, _a): return s.tags.has("counted"), do = _count_back,
 		say = ["sys", "(The keypad goes dark. The door knocks. It wants to know if you can do it back.)"]}
 	n.reunion = {arm = "door", ok = func(_s, g, _a): return _Machine.GUARDS.values().all(func(f): return g.save.seen.has(f)),
@@ -92,6 +94,10 @@ static func _needs() -> Dictionary:
 	# ---- damage
 	n.highwater = {ok = func(s, _g, _a): return not s.power.lift, do = func(g): g.state.water = 0.25,
 		say = ["sys", "(The water finds the lift doors and goes down the shaft past the lift. It sounds like a long way.)"]}
+	n.longway = {ok = func(s, _g, _a): return not s.power.lights,
+		say = ["sys", "(A blue flash. The axe hums in your hands. Behind the plaster runs the cable for the light, and it's awake.)"]}
+	n.asleep = {ok = func(s, _g, _a): return not s.power.vent,
+		say = ["you", "Dark enough. But the fan isn't tired. It goes on, and on, about air."]}
 	n.freshcoat = {arm = "any", ok = func(s, _g, _a): return s.mon.heat >= 4 and not s.power.vent and s.hot_for >= 30.0,
 		say = ["you", "The dial says %d. The room doesn't. The pipes get what the rest of the desk leaves them, and the fan blows that away."]}
 	n.coldstorage = {arm = "any", ok = func(s, _g, _a): return s.mon.heat >= 3 and s.power.vent and s.cold_for >= 30.0,
@@ -124,7 +130,7 @@ static func _needs() -> Dictionary:
 		}[y[0]]]}
 	n["signal"] = {each = true, ok = func(s, _g, _a): return s.tags.has("flashed_back"), do = _answer_flashes,
 		say = ["sys", "(There's a gap under the door. In the gap, a light. It is flashing back.)"]}
-	n.lookedaway = {ok = func(s, _g, _a): return s.gaze_at == "door"}
+	n.lookedaway = {ok = func(s, _g, _a): return s.gaze_at == "door", say = ["you", "Back again. Nothing's changed. I wasn't watching anything when I left, so how would I know."]}
 	return n
 
 

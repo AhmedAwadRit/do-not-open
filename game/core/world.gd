@@ -135,7 +135,7 @@ static func _door() -> void:
 	_pick("p_matkey", "matkey", "Key", func(s, _g): return s.mat_up, {low = true})
 	spots.bell = {name = "Doorbell", door = true, verb = "Ring", act = _ring_bell}
 	spots.plaque = {name = "Brass plaque", verb = "Read", act = func(g, _a): g.read("plaque")}
-	spots.days = {name = "Safety board", verb = "Read", act = _days}
+	spots.days = {name = "Safety board", verb = "Read", act = _days, more = {screwdriver = _turn_days}}
 	spots.hollow = {
 		name = func(s, _g): return "Thin bit of wall" if s.tags.has("uv_hollow") else "Wall",
 		verb = func(s, _g): return "Tap" if s.tags.has("uv_hollow") else "Touch",
@@ -146,15 +146,22 @@ static func _door() -> void:
 	}
 
 
+static func _turn_days(g, _i) -> void:
+	if not g.state.armed.has("zerodays"):
+		g.say("you", "I could change it. I'd need a reason. A big one.")
+		return
+	g.state.tags.days0 = true
+	g.sound("screw")
+	g.effect("days0")
+	g.say("you", "Four screws, four tiles. 8395 to nought. I've ruined somebody's year.")
+
+
 static func _days(g, _a) -> void:
 	g.learn("seen_days")
 	if g.state.tags.has("days0"):
 		g.say("you", "DAYS SINCE LAST OPENING: 0. It's only slightly early.")
 	elif g.state.armed.has("zerodays"):
-		g.state.tags.days0 = true
-		g.sound("tick")
-		g.effect("days0")
-		g.say("you", "The tiles turn over. 8395 to nought. I've ruined somebody's year.")
+		g.say("you", "8395. It'll have to say nought. The tiles are behind a little window with four screws in it.")
 	else:
 		g.say("you", "DAYS SINCE LAST OPENING: 8395. That's twenty-three years. So it has been opened before.")
 
@@ -2545,7 +2552,7 @@ static func _tick_covers(g, _dt: float, _minutes: float) -> void:
 		_Panels.tick(g)
 		_Machine.tick(g)
 		g._Routes.tick(g)
-		if g.state.ch == 5 and g.monitor_on() and g.panel_open("eye") and g.state.shutter and not g.save.seen.has("code_8162"):
+		if g.state.ch == 5 and g.monitor_on() and g.state.mon.view == "cam" and g.panel_open("eye") and g.state.shutter and not g.save.seen.has("code_8162"):
 			_Chains.channel_five(g) # it was dark there until now
 		g._Pace.tick(g)
 		if g._Pace.calm(g):
@@ -2616,7 +2623,9 @@ static func _tick_night(g, _dt: float, _minutes: float) -> void:
 		g.effect("relief")
 		g.attention(20.0)
 		g.say("control", "Six o'clock. Your relief is in the lift. Go home.")
-	if s.t >= 420.0:
+	if _at(g, 420) and g.panels and not s.sitting and s.idle < 15.0:
+		g.say("control", "Seven. You're still here. Finish what you're doing, then. We'll leave the light on.")
+	if s.t >= 420.0 and (not g.panels or s.sitting or s.hiding or s.idle >= 15.0): # nobody is sent home in the middle of something
 		g.end("overtime")
 
 
@@ -2801,7 +2810,7 @@ static func _tick_figure(g, dt: float, _minutes: float) -> void:
 		return
 	if s.figure == 0:
 		# Nobody comes for a guard who has never touched the monitor.
-		if g.monitor_on() and s.monitor_touched and s.t >= s.figure_at:
+		if g.monitor_on() and s.mon.view == "cam" and s.monitor_touched and s.t >= s.figure_at:
 			_set_figure(g, 1)
 			if _once(g, "figure_done"):
 				g.say("sys", "(On the monitor, there is somebody standing by the door.)")
@@ -2811,6 +2820,8 @@ static func _tick_figure(g, dt: float, _minutes: float) -> void:
 		if s.off_for >= 30.0:
 			_set_figure(g, 0)
 			g.end("offscreen")
+	elif s.mon.view == "prog":
+		return # nobody can see them come: they wait until somebody can
 	elif s.gaze_at == "monitor":
 		s.figure_watch += dt
 		if s.figure_watch >= FIGURE_BACK:

@@ -107,7 +107,7 @@ static func _build() -> Dictionary:
 	w.overtime = "sit; until 360; sit; until 420"
 	w.letgo = "do redbutton; do redbutton; do redbutton; do fireaxe; do smoke; wait 4"
 	w.promotion = _SAFE + "; do p_redcard; " + _NET + "; lay lift; do lift with redcard"
-	w.betweenfloors = _AXE + "; do fusebox lift; do lift with axe; wait 2"
+	w.betweenfloors = _AXE + "; do fusebox; do fusebox lift; do lift with axe; wait 2"
 	w.stolecat = _CAT + "; do lift with none; pick Take"
 	w.stolefish = _FOOD + "; do p_mug; do tank with fishfood; do tank with mug; do lift with none; pick Take"
 	w.fasthands = _times(6, "do clock; pick Wind")
@@ -122,9 +122,9 @@ static func _build() -> Dictionary:
 	w.geraldsroom = _FISH + "; key 0314; wait 2"
 	w.personal = "do punch; key 0417; wait 2"
 	w.tomorrow = "key 0600; until 301; wait 3"
-	w.hell = _times(11, "do thermostat 1") + "; key 7734; wait 2"
+	w.hell = _POWER + "; do fusebox lift; knobs 0,3,0; do mu_send; " + _times(11, "do thermostat 1") + "; key 7734; wait 2"
 	w.reunion = _FILE + "; year 1961; knobs 1,0,0; wait 1; year 1971; wait 1; year 1974; wait 1; year 1985; wait 1; key 9361; wait 2"
-	w.zerodays = "key 8395; wait 2; do days; wait 3"
+	w.zerodays = _SCREWDRIVER + "; key 8395; wait 2; do days with screwdriver; wait 3"
 	w.rollover = "key 9999; wait 2; key 0001; wait 3"
 	w.numberslady = _WAVE + "; do radio 97.3; wave numbers; key 6209; wait 2"
 	w.counting = "until 120; wait 12; key 3142; echo knocks; wait 2"
@@ -143,9 +143,9 @@ static func _build() -> Dictionary:
 	w.bothsides = "; ".join([_LETTERS, _LAMP, "see keypad; wait 25; do letterbox with none; pick 7258; wait 14; do letterbox with none; pick Fold; key 7258", _S, _IRON, _KEY_IN, "look monitor; until 301", _TURN])
 	w.upperbody = _times(10, "do wheel")
 	w.wrongkey = _BRASS + "; do keyhole with brasskey; wait 2"
-	w.spareKey = "do mat; do p_matkey; do keyhole with matkey; wait 2"
+	w.spareKey = "do mat; do p_matkey; do fusebox; do fusebox maglock; do keyhole with matkey; wait 3"
 	w.unhinged = _SCREWDRIVER + "; " + _times(3, "do hinge with screwdriver") + "; wait 2"
-	w.naproom = "do fusebox vent; draw 1235789; wait 2"
+	w.naproom = "do fusebox; do fusebox vent; draw 1235789; wait 2"
 	w.itsyou = "draw 1478963; wait 2; channel 4; wait 3"
 	w.inward = "draw 123698745; wait 2; " + _times(3, "do chair; pick Spin") + "; wait 3"
 	w.planetarium = "draw 42685; wait 2; do screen; do flashlight; wait 3"
@@ -213,15 +213,15 @@ static func _build() -> Dictionary:
 
 	# Damage to Property
 	w.ow = _AXE + "; " + _times(5, "do door with axe")
-	w.longway = _AXE + "; " + _times(3, "do hollow with axe")
+	w.longway = _AXE + "; do fusebox; do fusebox lights; " + _times(3, "do hollow with axe")
 	w.evacuation = "do alarm; do lift; pick Take"
-	w.highwater = "do fusebox lift; do alarm; wait 61"
-	w.failsafe = "do fusebox lights; do fusebox maglock; wait 4"
-	w.unlabelled = "do fusebox lift; do fusebox maglock; do fusebox mystery; wait 1"
+	w.highwater = "do fusebox; do fusebox lift; do alarm; wait 61"
+	w.failsafe = "do fusebox; do fusebox lights; do fusebox maglock; wait 4"
+	w.unlabelled = "do fusebox; do fusebox lift; do fusebox maglock; do fusebox mystery; wait 1"
 	w.eyesadjusted = "do screen; do flashlight; wait 61"
 	w.freshcoat = _POWER + "; do fusebox lift; do fusebox vent; knobs 0,4,0; do mu_send; " + _times(19, "do thermostat 1") + "; wait 65"
 	w.coldstorage = _POWER + "; do fusebox lift; knobs 0,3,0; do mu_send; " + _times(15, "do thermostat -1") + "; wait 65"
-	w.stuffy = "do fusebox vent; sit; wait 60; do chair; pick Sit; wait 40"
+	w.stuffy = "do fusebox; do fusebox vent; sit; wait 60; do chair; pick Sit; wait 40"
 	w.naturallight = _AXE + "; " + _times(3, "do window with axe") + "; wait 1"
 	w.conductivity = _TEA + "; do fusebox with mug_tea; wait 1"
 	w.looting = _AXE + "; do vending with axe; wait 1"
@@ -229,7 +229,7 @@ static func _build() -> Dictionary:
 
 	# Around the Room
 	w.dizzy = _times(10, "do chair; pick Spin")
-	w.asleep = "do screen; sit; do flashlight; wait 6"
+	w.asleep = "do fusebox; do fusebox vent; do screen; sit; do flashlight; wait 6"
 	w.beanstalk = "; ".join([_TEA, _TOP_UP, "wait 45", _TOP_UP, "wait 45", _TOP_UP, "do plant"])
 	w.review = _FOOD + "; do tank with fishfood; until 61; do tank with fishfood; until 121; do tank with fishfood; wait 2"
 	w.pleaseopen = "do rug; do hatch"

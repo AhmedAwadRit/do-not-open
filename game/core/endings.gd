@@ -66,7 +66,7 @@ static func _build() -> Array:
 		{cam = "lift", fx = "alarm"})
 	_add(out, d, b, "promotion", "Promotion",
 		"The red card goes to a floor that isn't on the panel. There is a desk with a microphone, a screen showing a small dark room covered in paper, and a note: SAY AS LITTLE AS POSSIBLE. On the screen, the lift opens and somebody new steps out. \"Welcome,\" you say, \"to your first shift.\"",
-		"Management keeps its keycard somewhere with a dial on it.",
+		"Management keeps its keycard somewhere with a dial on it. The floor it's for isn't connected. Lines can be laid.",
 		{cam = "lift", fade = "#c9a24b"})
 	_add(out, d, b, "betweenfloors", "Between Floors",
 		"You kill the lift, then take an axe to its doors. Behind them is a shaft, a ladder, and forty years of guards who also did not want to use the phone. They budge up to make room.",
@@ -94,31 +94,31 @@ static func _build() -> Array:
 	b = "It is less a lock than an address book."
 	_add(out, d, b, "factory", "Factory Settings",
 		"Nobody ever changed it. The door swings open on polystyrene, cable ties and a second door, still in its wrapping, with a leaflet taped on: CONGRATULATIONS ON YOUR NEW DOOR. Whatever this was meant to contain has never been delivered.",
-		"There is a manual in the desk. Somebody never read it.",
+		"There is a manual in the desk. After the code it says SET, and there's one thing on the desk that sets.",
 		{door = "boxes"})
 	_add(out, d, b, "audit", "Security Audit",
 		"There is a man in there on a folding chair with a clipboard. He has been waiting since they fitted the keypad for somebody to try one-two-three-four. \"I had a whole speech,\" he says, and starts to cry.",
-		"No one would be that stupid. IT sent an email about it.",
+		"No one would be that stupid. Somebody will ring to ask. Know who you are and who you work for.",
 		{door = "audit"})
 	_add(out, d, b, "ribbon", "Ribbon-Cutting",
 		"The opening ceremony never finished. They are all still in there in good suits, holding their applause, with the scissors a centimetre from the ribbon. Twenty-six years of smiling. One of them moves only her eyes, and looks at the sandwiches, and then at you: don't.",
-		"The plaque remembers a year.",
+		"The plaque remembers a year. Last time, the desk and the door couldn't agree on it.",
 		{door = "party"})
 	_add(out, d, b, "geraldsroom", "Birthday Boy",
 		"The water stands up in the doorway like a wall and does not fall. Behind it is a very large, very well-kept office for something with fins. The chair is enormous. There is a mug: REGIONAL MANAGER OF THE MONTH (EVERY MONTH).",
-		"Someone in this room has a birthday, and his own tank.",
+		"Someone in this room has a birthday, and his own tank. It would be rude to go without him.",
 		{door = "water"})
 	_add(out, d, b, "personal", "Personal Effects",
 		"It opens on the bedroom you had when you were nine. The bed is made. Your school bag is where you dropped it. Someone has been dusting. They filed all of this under your number long before you applied.",
-		"You are wearing a four-digit number.",
+		"You are wearing a four-digit number. It only counts while you're officially here.",
 		{door = "bedroom"})
 	_add(out, d, b, "tomorrow", "Tomorrow Morning",
 		"It is six o'clock in there. You can see yourself signing out, laughing at something the relief said. You look rested. You also look straight at the open door, put a finger to your lips, and shut it from the other side.",
-		"What time does the shift end? Try telling the door.",
+		"What time does the shift end? Tell the door, and give it until nearly then.",
 		{door = "morning"})
 	_add(out, d, b, "hell", "Upside Down",
 		"Reception is carpeted. A woman with very good nails asks if you have an appointment, sees that you came in through the guard's entrance, and says \"Oh, you're staff,\" with what you will later understand was pity.",
-		"Lift the memo on the noticeboard. Then stand on your head.",
+		"Lift the memo on the noticeboard and stand on your head. Then see to the heating. Properly, from the desk.",
 		{door = "hell"})
 	_add(out, d, b, "wronggame", "Wrong Game",
 		"It works, because it always works. Behind the door is a vent, a stack of crates, a flashlight, and a dead scientist with an audio log about how the code is always the same. None of this belongs here. You close it again, embarrassed for everybody.",
@@ -126,27 +126,27 @@ static func _build() -> Array:
 		{door = "vent"})
 	_add(out, d, b, "counting", "Somebody Was Counting",
 		"You knock its own rhythm back at it, in numbers. The room behind is bare and its walls are covered in tally marks, floor to ceiling: every knock it ever made that no one answered. The last one is circled. It was tonight.",
-		"At two in the morning, listen. Then write down what you heard.",
+		"At two in the morning, listen. Write down what you heard. After that it's your turn to be listened to.",
 		{door = "tally"})
 	_add(out, d, b, "reunion", "The Reunion",
 		"Four chairs in a circle, four guards, a fifth chair. They look up. They had each been given one digit so none of them could ever do it alone, and each of them wrote it on a wall in case. \"Nine, three, six, one,\" says the oldest, checking you off. \"Took your time.\"",
-		"Four guards came before you. Each left one number where only the right light would find it. They were careful to say who came first.",
+		"Four guards came before you. Each left one number where only the right light would find it. The files have the rest of them.",
 		{door = "guards"})
 	_add(out, d, b, "zerodays", "Zero Days",
 		"Behind the door is a man on a stepladder with a box of number tiles. He sighs, reaches through past you to the board on the wall, and turns it to 0000. \"Every time,\" he says. \"Every single time somebody gets to about eight thousand.\"",
-		"The Company is very proud of a number and has hung it on the wall.",
+		"The Company is very proud of a number and has hung it on the wall. It can't stay up if you're going to do this.",
 		{door = "ladder"})
 	_add(out, d, b, "punctual", "Punctual",
 		"You gave it the time. Not the time down here: the time where you actually are, in the room with the screen in it. The door opens politely, the way you would for someone you had been watching for a while and were glad to finally be introduced to.",
-		"The door doesn't keep the clock on the wall. It keeps yours. The real one, near you, now.",
+		"The door doesn't keep the clock on the wall. It keeps yours, near you, now. It needs you to be at work.",
 		{door = "clocks"})
 	_add(out, d, b, "rollover", "Rollover",
 		"The keypad adds one to 9999 and runs out of digits. The door opens on the smallest number there is. It's not dark or bright in there. You try to count the walls and get none, and then you try to count yourself.",
-		"The manual says never to enter the maximum value.",
+		"The manual says never to enter the maximum value. Then add one.",
 		{door = "void"})
 	_add(out, d, b, "numberslady", "The Numbers",
 		"It is a radio booth. A tired woman leans into a microphone: \"Six. Two. Zero. Nine.\" She sees you, takes her headphones off and hangs them round your neck. \"Finally,\" she says. \"It was only ever a job advert.\"",
-		"Somewhere above ninety-seven megahertz a woman is reading out your future.",
+		"Somewhere above ninety-seven megahertz a woman is reading out your future. Answer her before you use it.",
 		{door = "booth"})
 	_add(out, d, b, "bruteforce", "Brute Force",
 		"After the tenth wrong code the keypad rearranges its keys to spell PLEASE STOP. The door unlocks, swings open two centimetres, says \"Honestly,\" in a voice like a filing cabinet, and slams so hard you both have to sit down.",
@@ -202,7 +202,7 @@ static func _build() -> Array:
 		{fx = "snap", cam = "turn", fade = "#c9a24b"})
 	_add(out, d, b, "spareKey", "Under the Mat",
 		"Of course it was. It opens on a hallway: coats, a bowl of keys, a light left on. It smells of toast. \"You're late,\" someone calls from the kitchen, not crossly. You wipe your feet. It is, after all, what the mat is for.",
-		"Where does anyone keep the spare?",
+		"Where does anyone keep the spare? A key only undoes a lock. The magnet is on another circuit.",
 		{door = "hallway"})
 	_add(out, d, b, "unhinged", "Unhinged",
 		"You take out the last hinge pin and the door leans, thinks about it, and falls flat on top of you. You are standing exactly where the letterbox lands. Not a scratch. Behind it, where the door was, there is a door.",
@@ -210,15 +210,15 @@ static func _build() -> Array:
 		{fx = "doorfall", door = "nested", fade = "#f3efe2"})
 	_add(out, d, b, "naproom", "Do Not Disturb",
 		"Zed. Rows and rows of beds with a guard tucked up in each, breathing in time. One bed is empty and turned down. The card on the pillow has your number on it and the words YOU'VE EARNED IT.",
-		"There is a poster of the door asleep. Look at what it is snoring.",
+		"There is a poster of the door asleep. Look at what it is snoring. Then turn off whatever hums.",
 		{door = "beds"})
 	_add(out, d, b, "itsyou", "It's U",
 		"You draw the letter and the door opens on you. It isn't a mirror: the other one is half a second slow. You lift your hand. So does it. You put yours down. It keeps its hand up. It would like to ask you something.",
-		"The mirror has an answer written on it in the wrong sort of ink.",
+		"The mirror has an answer written on it in the wrong sort of ink. There are two of you, and one is on television.",
 		{door = "mirror"})
 	_add(out, d, b, "inward", "Inward",
 		"A corridor that turns left, and left, and left, and gets a little shorter each time. You walk it, then stoop, then crawl. At the middle there is a light and a door the size of a stamp. It says DO NOT OPEN. You'd need tweezers.",
-		"Someone in the locked drawer doodles in circles.",
+		"Someone in the locked drawer doodles in circles. Don't only draw it.",
 		{door = "spiral"})
 	_add(out, d, b, "planetarium", "Planetarium",
 		"The door opens on the actual sky. No floor. The stars from the ceiling are in there, full size, in the same crooked kite. One of the stars notices you. You hear it get to its feet.",
@@ -226,11 +226,11 @@ static func _build() -> Array:
 		{door = "stars"})
 	_add(out, d, b, "miso", "Miso's Room",
 		"It's a warm little room with forty-one cats in it, all of them called Miso. They look up with mild annoyance. It was never the door they minded you opening. It was the draught.",
-		"Whose name is on the cat flap? Draw how it starts.",
+		"Whose name is on the cat flap? Draw how it starts. It's her room, so ask her in first.",
 		{door = "cats"})
 	_add(out, d, b, "smallest", "The Smallest Possible Secret",
 		"You press one dot and lift your finger. The door opens, one time, exactly wide enough for one word to get out. It was a good one. You'll spend the rest of your life nearly remembering it.",
-		"What is the least you can draw?",
+		"What is the least you can draw? Be the right size for what it opens.",
 		{door = "dot"})
 
 	# --------------------------------------------------------------------
@@ -282,11 +282,11 @@ static func _build() -> Array:
 		{fx = "smash", cam = "pedestal", fade = "#c1121f"})
 	_add(out, d, b, "followwire", "Follow the Wire",
 		"With the side panel off you can see that the button has one wire. It goes down through the floor and up through the wall and into the back of a small brass bell on the other side of the door. Someone is woken by it every time. They'd like it if you stopped.",
-		"The panel beside the red button has four screws and nothing to hide.",
+		"The panel beside the red button has four screws and one wire behind it. The wire goes somewhere. So can you.",
 		{fx = "bell", cam = "pedestal"})
 	_add(out, d, b, "response", "Response Time",
 		"Forty-five minutes after you press the silent alarm, the lift opens on the whole response team: one man, Keith, out of breath. He looks at the door. He looks at you. \"Is it open?\" It isn't. \"Then why,\" says Keith, \"am I wearing the hat?\"",
-		"There is a button under the desk for emergencies. Emergencies take a while.",
+		"There is a button under the desk for emergencies. They take a while, and they'll want tonight's word.",
 		{fx = "visitor", cam = "turn"})
 
 	# --------------------------------------------------------------------
@@ -302,23 +302,23 @@ static func _build() -> Array:
 		{fx = "police", cam = "turn"})
 	_add(out, d, b, "longdistance", "Long Distance",
 		"You can hear it ringing behind the door. You can hear it stop. \"Who gave you this number?\" says a voice, in the phone and also, slightly later, through forty centimetres of steel. You talk until morning. Neither of you mentions it afterwards.",
-		"The door has an extension. Someone wrote it where an ordinary torch won't show it.",
+		"The door has an extension. Someone wrote it where an ordinary torch won't show it. It'll ask about the weather. So listen to the weather.",
 		{cam = "doorstare", fade = "#2e4a43"})
 	_add(out, d, b, "foryou", "It's For You",
 		"The line should be engaged. It rings. You answer, sounding older. \"Oh, it's *this* call,\" you say. \"Right. Don't open it. No, wait. Which one are you? What colour are the walls?\" You tell yourself. There's a long silence. \"Oh, no,\" you say.",
-		"Ring the phone you are ringing from. The number is on the label.",
+		"Ring the phone you are ringing from. The number is on the label. Prove that it's you.",
 		{fx = "blue", cam = "spin", fade = "#8fb4ea"})
 	_add(out, d, b, "mother", "Call Your Mother",
 		"She picks up on the first ring. It is the middle of the night and she wants to know if you've eaten. You talk about the garden. You don't mention the door. \"Well, whatever it is,\" she says, \"you don't have to be the one who sits there.\" You had not thought of that.",
-		"You brought one personal thing to work. Turn it over.",
+		"You brought one personal thing to work. Turn it over. Don't lie to her about supper.",
 		{cam = "sit", fade = "#e8b25a"})
 	_add(out, d, b, "press", "Press Coverage",
 		"By dawn there are helicopters. By noon there's a gift shop. The door is on every screen in the country and forty million people are shouting at it to open. It holds out for nine days, then asks for an agent.",
-		"The noticeboard has a number for people who can't keep quiet.",
+		"The noticeboard has a number for people who can't keep quiet. Be on the air first, or bring a file.",
 		{fx = "flashes", cam = "step", fade = "#ffffff"})
 	_add(out, d, b, "grievance", "Grievance",
 		"Personnel can't be found, but your complaint can be filed, and it is, and it is upheld. The door is ordered to attend mediation. It arrives by lift, on a trolley. It has brought notes.",
-		"Personnel is on extension 404. Complain about a colleague.",
+		"Personnel is on extension 404. A complaint about a colleague needs the colleague's extension.",
 		{fx = "trolley", cam = "turn"})
 	_add(out, d, b, "employee", "Employee of the Month",
 		"You report the letters. Control thanks you in a warm new voice. An hour later there is a short noise from the other side, like a chair being put away. They hang your photograph. The letterbox has been papered over by the time you next look, and it is very quiet, and you are very good at your job.",
@@ -330,7 +330,7 @@ static func _build() -> Array:
 		{cam = "lift", fade = "#b98bb0"})
 	_add(out, d, b, "confession", "False Confession",
 		"You tell Control you've opened it. You hear a chair go over. Then sirens, then boots, then a man in a rubber suit asking what you saw. You make something up. He goes grey. \"How,\" he says, \"could you possibly know that?\"",
-		"Tell Control you've done the one thing you haven't done.",
+		"Tell Control you've done the one thing you haven't done. They can see you, though. Something could be done about that.",
 		{fx = "police", cam = "turn"})
 
 	# --------------------------------------------------------------------
@@ -338,27 +338,27 @@ static func _build() -> Array:
 	b = "Terminal, camera feed, radio, tape."
 	_add(out, d, b, "sudo", "Asked Nicely, With Privileges",
 		"ACCESS GRANTED, says the screen, and then, one letter at a time, WHY DIDN'T YOU JUST SAY. The door opens the ordinary way, on hinges. Behind it is the other half of the computer. It has been trying to finish the same sentence since 1983.",
-		"The terminal can open the door. The override word is on a tape.",
+		"The terminal can open the door. The override word is on a tape. The word needs a wire to go down.",
 		{door = "server"})
 	_add(out, d, b, "deleted", "Record Not Found",
 		"You delete Guard 0417. Your torch notices first: your hand stops having a shadow. Then the chair. You wave at the camera and the little red lamp stays off. On the desk a new card is already printing: GUARD 0418.",
-		"The terminal keeps a record of every guard. Records can be tidied.",
+		"The terminal keeps a record of every guard. Records can be tidied, once there's a line to Records.",
 		{cam = "fadeaway", fade = "#e9a0ad"})
 	_add(out, d, b, "nestedgame", "Nested",
 		"In the game inside the terminal you type OPEN DOOR. The little door opens. Inside it is a person at a screen, playing a game about a guard, about to do something. They've gone very still. Behind you, your door clicks.",
-		"There's a game installed on the terminal. You already know how to lose it.",
+		"There's a game installed on the terminal, with a door in it. People keep the spare in the same place everywhere.",
 		{door = "screenroom"})
 	_add(out, d, b, "replyall", "Reply All",
 		"Forty thousand people receive \"is it ok if I open the door\". The first reply arrives in nine seconds: \"Please remove me from this list.\" By dawn the list is the only thing the Company does. The door is entirely forgotten. It opens, a bit, to see if anyone will say anything.",
-		"There is a worse button than the red one, and it is in your mail.",
+		"There is a worse button than the red one, and it is in your mail. It will ask if you're sure.",
 		{fx = "mail", cam = "step"})
 	_add(out, d, b, "roster", "Creative Accounting",
 		"You edit the roster so your shift ends now. It ends now. The relief is in the lift, blinking, sure that they were asleep a second ago. You've also accidentally given everyone else in the building 1987 again, from the start.",
-		"If the shift ends at six because the roster says so, talk to the roster.",
+		"If the shift ends at six because the roster says so, talk to the roster. It has to be able to hear you.",
 		{cam = "lift"})
 	_add(out, d, b, "channelfour", "Channel Four",
 		"On channel four a guard stands watching a door, closer every time you look. Then the guard on the screen turns round, walks to the camera and says something with no sound. You read the lips: *it isn't showing you the room. It's showing the room to me.*",
-		"The monitor has four channels. One of them is not this room. Keep watching.",
+		"The monitor has four channels. One of them is not this room. Get the picture to stand still, and keep watching.",
 		{fx = "static", cam = "cctv"})
 	_add(out, d, b, "nothinghappens", "Nothing Happens",
 		"You type an old magic word. NOTHING HAPPENS, says the terminal. You look up. You're on the inside. The door is shut. From this side the sign reads DO NOT OPEN too, and, under it, smaller: *they hate it when you do that.*",
@@ -366,11 +366,11 @@ static func _build() -> Array:
 		{door = "inside"})
 	_add(out, d, b, "disco", "Night Shift Disco",
 		"The bass starts on their side. Yours answers. Between the light cord and the radio you've got something going, and at two minutes past the hour the whole door is moving in its frame, on the beat. Control comes over the speaker to shut it down and stays for three songs.",
-		"Find some music. Then work the light.",
+		"Find some music. Show it that you can dance. Then work the light.",
 		{fx = "disco", cam = "spin"})
 	_add(out, d, b, "goodlistener", "Good Listener",
 		"If you listen to static long enough you start hearing words in it. If you listen longer than that, you start hearing which words are yours. It has been talking this whole time. It mostly wanted to know what your day was like.",
-		"Near the top of the dial there's nothing on. Give it your full attention.",
+		"Near the top of the dial there's nothing on. Nothing has a shape. Make the same shape back, then give it your full attention.",
 		{cam = "doorstare", fx = "static"})
 	_add(out, d, b, "sideb", "Side B",
 		"Side B is a recording of this room. You hear the lift, footsteps, a drawer. You hear someone put in a tape and press play. You hear the breath you are taking now. Then the tape carries on, about four seconds ahead of you, and you hear yourself scream.",
@@ -382,7 +382,7 @@ static func _build() -> Array:
 	b = "Manners, correspondence and things posted through the door."
 	_add(out, d, b, "handshake", "Handshake",
 		"You reach through. A hand takes yours. It is dry and firm and it shakes twice, like the end of an interview. \"Welcome aboard,\" someone says. When you pull your arm out there is a lanyard round your wrist. It isn't for this side.",
-		"It is a letterbox. You have arms.",
+		"It is a letterbox. You have arms. Write first.",
 		{cam = "letterbox", fade = "#2e4a43"})
 	_add(out, d, b, "theirturn", "Their Turn",
 		"You post them the key. There's a long, long silence. Then, from the other side, in a lock you've never seen, a key turns. You've never wondered what they had been told about *you*.",
@@ -394,11 +394,11 @@ static func _build() -> Array:
 		{door = "outside", enter = true})
 	_add(out, d, b, "policy", "Company Policy",
 		"They read the whole handbook in the time it takes you to sit down. Then the notes begin. *Rule 2: what red button? Rule 6: what rug?* By four they've formed a union. By six you're both on strike.",
-		"They have never been told the rules. Lend them your copy.",
+		"They have never been told the rules. Lend them your copy, all of it. The last page is stuck, and you have a kettle.",
 		{cam = "letterbox", fade = "#e8b25a"})
 	_add(out, d, b, "identity", "Identity Theft",
 		"You post your keycard. A minute later, the lift arrives, and you get out of it. You look good. You nod to yourself, sit in your chair, and wait, politely, for the stranger by the door to explain what they're doing here.",
-		"Your keycard says who you are. Give it away.",
+		"Your keycard says who you are. Give it away, once it has been to work.",
 		{fx = "visitor", cam = "turn"})
 	_add(out, d, b, "mixtape", "Mixtape",
 		"You post the tape. A machine clunks. Then your own voice comes through the door, reading the handbook, badly, to a slow drum. They've been sampling you. It's good. It's annoyingly good.",
@@ -430,7 +430,7 @@ static func _build() -> Array:
 		{door = "nook"})
 	_add(out, d, b, "staring", "Staring Contest",
 		"The dark in the peephole turns out to be a pupil. You don't look away. It doesn't look away. Your eyes stream. At last there is a huge wet click, and the whole door blinks. You win. You're not told what.",
-		"Look through the peephole. Do not be the first to stop.",
+		"Ring first, so that somebody comes. Then look through the peephole and don't be the first to stop.",
 		{fx = "eye", cam = "peep"})
 	_add(out, d, b, "extralarge", "Extra Large",
 		"You slide the pizza through the flap a slice at a time. There's chewing, then a pause, then a crust comes back. You eat on your side and they eat on theirs. It isn't in the handbook. It should be the first page.",
@@ -446,7 +446,7 @@ static func _build() -> Array:
 		{door = "bluegiant", cam = "flap"})
 	_add(out, d, b, "watchedpot", "Watched Pot",
 		"You turn round and watch it. You don't blink, you don't fidget, you do exactly what guards do. And as long as you're watching, it cannot open. You feel it lean on your attention like a hand on a gate. You're going to have to sneeze eventually.",
-		"Guard the door. Really guard it. Turn round, look at it, and do nothing else.",
+		"Guard the door. Really guard it. And put the kettle on, so that there are two of them.",
 		{cam = "doorstare", fade = "#e9a0ad"})
 	_add(out, d, b, "delegation", "Delegation",
 		"The inspector has never actually seen it up close. \"You know,\" you say, \"you could have a look.\" He laughs. He looks at the camera. He opens it a crack and slips in sideways, and it closes after him. You wait the rest of the shift. You sign his name on the form.",
@@ -462,7 +462,7 @@ static func _build() -> Array:
 		{cam = "doorstare", fx = "thud"})
 	_add(out, d, b, "longway", "The Long Way Round",
 		"You dig through the wall beside the door and come out behind it. There's no chamber. There is soil, some roots, and the back of a door standing in the dirt. You walk all the way round it. From the back there's a light under it.",
-		"If a door won't open, there is wall on both sides of it. One bit is thin. X marks it, faintly.",
+		"If a door won't open, there is wall on both sides of it. One bit is thin. X marks it, faintly. Mind the cable.",
 		{fx = "hole", cam = "hollow", fade = "#4a3426"})
 	_add(out, d, b, "evacuation", "Evacuation Drill",
 		"Everyone is at the assembly point on the pavement, in the rain, being counted. Accounts, Legal, the canteen. Right at the end of the line, holding a clipboard over its head to keep dry, is something you've never seen before and know at once. It ticks its own name.",
@@ -470,7 +470,7 @@ static func _build() -> Array:
 		{cam = "lift", fx = "alarm"})
 	_add(out, d, b, "highwater", "High Water",
 		"The sprinklers don't stop. The water lifts the rug, then the chair, then you. Gerald swims out of the top of his tank, does one slow lap of the room he has managed for nineteen years, and heads for the door. For him, it opens.",
-		"Pull the alarm, then ignore what the sign says.",
+		"Pull the alarm, then ignore what the sign says. The water needs to have nowhere else to go.",
 		{fx = "flood", cam = "float", fade = "#3f86b5"})
 	_add(out, d, b, "failsafe", "Fail-Safe",
 		"Lights off, magnets off. You'd assumed the lock held it shut. Behind you, you hear it swing open, and something goes past you, close enough to move your sleeve. It presses the lift button. It waits. It says, \"Going up?\"",
@@ -486,11 +486,11 @@ static func _build() -> Array:
 		{fx = "darkguards", cam = "spin"})
 	_add(out, d, b, "freshcoat", "Loose Leaf",
 		"At thirty-eight degrees the paste gives up. The paper comes off the walls in sheets, and under it is more paper: the six layers in the works order, then forty that are not, all of it written on, and each time the room is a little bigger than the last one. You end up in a hangar, ankle-deep in other people's handwriting, next to a very small door.",
-		"The walls have been papered a great many times. See what heat does to paste.",
+		"The walls have been papered a great many times. See what real heat does to paste. The desk has it all, so take some off the desk.",
 		{fx = "melt", cam = "spin", fade = "#e9a0ad"})
 	_add(out, d, b, "coldstorage", "Cold Storage",
 		"Steel shrinks. At five degrees there's a gap round the door you could slide a letter through, and at four there's a gap you could slide a guard through. Inside it's twenty-two degrees and somebody has put a blanket out.",
-		"Metal shrinks when it's unhappy.",
+		"Metal shrinks when it's unhappy. The fan can do that, if the heating gets nothing better to do and the lift gives up its share.",
 		{fx = "frost", door = "cosy"})
 	_add(out, d, b, "stuffy", "Stuffy",
 		"With the fan off the air gets thick and sweet. You sit down for a second. You have the best idea anyone has ever had about the door and you say it out loud so you won't forget. The tape of the room, when they play it, is eleven minutes of you snoring and one voice taking notes.",
@@ -522,7 +522,7 @@ static func _build() -> Array:
 		{cam = "spinfast"})
 	_add(out, d, b, "asleep", "Asleep at the Door",
 		"You sleep. You dream about a warm pink room with a door in it, and in the dream you're very good at your job. You wake because someone is tucking your coat in round you. The door is closing, softly, so as not to wake you.",
-		"Comfortable chair. Not one light on, not even the monitor. Long night.",
+		"Comfortable chair. Not one light on, not even the monitor, and nothing humming. Long night.",
 		{cam = "sleep"})
 	_add(out, d, b, "beanstalk", "Beanstalk",
 		"Three drinks and it's through the ceiling. You climb. There are eleven floors of offices and the plant has been in all of them: it has a desk on six, and a pension. At the top there's a hatch. It says PLEASE DO NOT CLOSE.",
@@ -538,7 +538,7 @@ static func _build() -> Array:
 		{fx = "hatch", cam = "hatch"})
 	_add(out, d, b, "afteryou", "After You",
 		"Your reflection straightens its collar, looks past you at the room, and seems to come to a decision. It steps to the left. You find that you step to the left as well. It turns off the light and goes home. You wait there, in the glass, for someone to need a shave.",
-		"Look yourself in the eye. Keep doing it.",
+		"Look yourself in the eye. Keep doing it. It behaves better in good light.",
 		{fx = "mirror", cam = "mirror"})
 	_add(out, d, b, "likely", "Statistically Likely",
 		"Vending machines kill more people each year than sharks. You've now helped with that. It comes down slowly, like a tired friend. The last thing you see is that it was going to give you the crisps.",
@@ -546,7 +546,7 @@ static func _build() -> Array:
 		{cam = "fall", fx = "thud"})
 	_add(out, d, b, "outofstock", "Out of Stock",
 		"F6. The machine hums, thinks, and rolls aside. Behind it is a perfectly ordinary door marked OPEN, with a bell on it, and the bell rings, and a voice says, \"Sorry, love, we're closed.\"",
-		"Someone found a slot on the machine that isn't on the machine. It glows if you ask it right.",
+		"Someone found a slot on the machine that isn't on the machine. It will only move over once there is less in the way.",
 		{fx = "vendslide", cam = "vend"})
 	_add(out, d, b, "ductwork", "Ductwork",
 		"You crawl for what your knees say is a mile. There's a grille with light behind it. You look down into a bright pink room. A guard sits facing a door. They've got the same mug. You knock on the grille, and they look at the door, and go pale.",
@@ -590,19 +590,19 @@ static func _build() -> Array:
 	b = "Eleven modules. The manual covers four."
 	_add(out, d, b, "allon", "Lit Up Like A Building",
 		"Forty-nine lamps, all lit. Eleven floors up, in the rain, a woman waiting for the night bus watches forty-nine windows come on in a building that has been dark since 1961. There is somebody standing at every one of them. When the bus comes she doesn't get on.",
-		"Forty-nine small lamps. Don't leave any of them out.",
+		"Forty-nine small lamps. Don't leave any of them out. Then have a look at them on the big screen, if it's fit to look at.",
 		{cam = "console", fx = "matrix", fade = "#0b0d0c"})
 	_add(out, d, b, "drawadoor", "Draughtsman",
 		"You draw a door in lamps, with a handle, because a door ought to have one. Behind you, the big one copies it. The way in is seven lamps wide, which is about the width of your hand, and you fit. It's better not to look down while you're fitting.",
-		"Forty-nine lamps is enough to draw with. What would anyone draw, down here? Give it a handle.",
+		"Forty-nine lamps is enough to draw with. Give it a handle. It's only a drawing until it is sent somewhere.",
 		{door = "lampdoor", fx = "matrix"})
 	_add(out, d, b, "smile", "It Smiled First",
 		"Four lamps for the eyes and seven for the mouth. The desk smiles at you, and you smile back, because you were brought up properly. Behind you there's a long wet creak, as of something large trying out the same shape. It hasn't got the eyes right yet. It has got a great deal of the mouth.",
-		"Give the lamps a face. A friendly one.",
+		"Give the lamps a face. A friendly one. See that the door can see it.",
 		{door = "grin", fx = "matrix"})
 	_add(out, d, b, "xmarks", "X",
 		"Corner to corner, both ways. On the monitor there's now a cross on the floor of the room, drawn in light, and you're standing in the middle of it. You take a step to the left. So does the cross. Somewhere a long way up, something very heavy stops swinging.",
-		"Corner to corner, then corner to corner. Try not to stand on it.",
+		"Corner to corner, then corner to corner. It can only mark a spot on a picture that stands still.",
 		{cam = "cctv", fx = "xmark", fade = "#0b0d0c"})
 	_add(out, d, b, "goodpupil", "Good Pupil",
 		"It taught you a tune, one note at a time, and you gave it back without a mistake. On the last note there is somebody humming with you, a little flat, from the other side of forty centimetres of steel. The door opens, the way a person leans in to hear better. It would like you to do it again, from the beginning, for the others.",
@@ -614,31 +614,31 @@ static func _build() -> Array:
 		{cam = "console", fx = "puppet"})
 	_add(out, d, b, "liftoff", "Three, Two, One",
 		"Three, two, one. The floor pushes up against your shoes and goes on pushing. The boards drop off the window, and in the window is the night, and the ground, which is leaving. They told you that you were eleven floors under it. The room was never under anything. It was waiting for somebody to count.",
-		"Three keys with numbers on. Count the way people count when something is about to leave.",
+		"Three keys with numbers on. Count the way people count when something is about to leave. Somebody locked them in 1964, and Stores still has the card.",
 		{cam = "window", fx = "liftoff", fade = "#0b0d0c"})
 	_add(out, d, b, "drill", "This Is A Drill",
 		"A bell rings, not urgently. This is a drill, says a voice, and you hear them all get up: chairs, coats, a cough, several hundred feet going past in good order. It takes eleven minutes. There's nobody on this floor but you. There has never been anybody on this floor but you. One of them has dropped a glove.",
-		"Three keys with numbers on. Take the last one first, then carry on as normal.",
+		"Three keys with numbers on. Take the last one first, then carry on as normal. It isn't a drill until something rings.",
 		{cam = "turn", fx = "drill"})
 	_add(out, d, b, "bedrock", "Before The Hole",
 		"It's 1900 and nobody has dug the hole yet. Where the room is going to be there is rock, and it wasn't expecting you. For about a second there is a gap in it the shape of a guard. Sixty-one years later a drill breaks through into a small hollow with its arms up, and the foreman says it'll save them a morning.",
-		"The year on the desk goes down as well as up. Go down until there isn't any more down.",
+		"The year on the desk goes down until there isn't any more down. The files say what there wasn't yet.",
 		{fx = "blackout", cam = "fall", fade = "#1b1a19"})
 	_add(out, d, b, "delivery", "Delivery",
 		"It's 1960 and the doorway is only a doorway. Four men come out of the lift with the door between them, upright, in blankets, walking in step so that it doesn't swing. \"Mind,\" says the one in front. \"It's asleep.\" There's a docket for you to sign. Under COLLECTED FROM, somebody has written: here.",
-		"The plaque went up in 1961 and says the door was already there. So go and meet it.",
+		"The plaque went up in 1961 and says the door was already there. Somebody never signed for it.",
 		{door = "delivery", fx = "trolley"})
 	_add(out, d, b, "rolledover", "Rolled Over",
 		"The counter goes from 99 to 00, and everything that keeps time gives up at once: the clock, the lift, the pips on the radio. Then your watch. Then the thing in your chest that had been doing it all these years without being asked. In the quiet you hear the door stop counting too. You hadn't known it was counting.",
-		"There's a year that all the computers were afraid of.",
+		"There's a year that all the computers were afraid of. Two clocks in the room disagree about it. Settle that, and tell the files.",
 		{fx = "off", cam = "fall", fade = "#0b0d0c"})
 	_add(out, d, b, "yourtime", "Hello From Here",
 		"The counter stops at the year it really is. The monitor clears, and on it is a person at a screen, lit from the front, leaning in a little to read. They've got as far as this sentence. There's a door behind them, and they haven't looked at it for a while.",
-		"Every year on the counter is somewhere. Try the one you're in. No. You.",
+		"Every year on the counter is somewhere. Try the one you're in. No. You. The file will want to know what time it is there.",
 		{cam = "cctv", fx = "reader"})
 	_add(out, d, b, "museumpiece", "Please Do Not Touch The Guard",
 		"It's 2099. There's a rope across the room, and a card on a stand: NIGHT GUARD, 1987. STILL WORKING. Thirty children in yellow hats look at you, and then at your shoes. One of them asks what's behind the door, and the teacher reads the card again and says it doesn't say.",
-		"Wind the year on as far as it goes, and hold still for the visitors.",
+		"Wind the year on as far as it goes, put it in the files, and hold still for the visitors.",
 		{cam = "museum", fade = "#f3efe2"})
 	_add(out, d, b, "wesaid", "We Did Say",
 		"The fourth button goes in and the note comes off the lid. There's more of it on the back, in smaller writing: DON'T PRESS ALL FOUR. THREE IS FINE. THREE WOULD HAVE BEEN LOVELY. None of them has come back up. Under the desk, something that one of them was holding shut isn't.",
@@ -662,7 +662,7 @@ static func _build() -> Array:
 		{cam = "cctv", fx = "reflection", fade = "#0b0d0c"})
 	_add(out, d, b, "signal", "Signal",
 		"You flash the torch at the door, on and off, nine times. There's a gap under it about as deep as a finger, and after a moment there's a light in the gap: on and off, nine times, at exactly your speed. Then once more. That one wasn't an answer.",
-		"You have a torch and the torch has a button. The door has a gap under it. Keep looking at it, and be quick.",
+		"You have a torch and the torch has a button. The door has a gap under it. Keep looking at it, and be quick. If it answers, give it its answer back.",
 		{cam = "doorstare", fx = "signal"})
 
 	# --------------------------------------------------------------------
@@ -678,7 +678,7 @@ static func _build() -> Array:
 		{cam = "statue"})
 	_add(out, d, b, "lookedaway", "You Looked Away",
 		"You went to another window. It's all right. Everyone does. But you had one job, and it was to watch it, and the door is open now, and there are wet footprints going past your chair, toward the glass, toward the side you're on.",
-		"This only works if you are guarding. Go and look at something else for a bit.",
+		"This only works if you are guarding. Look at the door, then go and look at something else for a bit.",
 		{door = "dark", fx = "footprints"})
 	_add(out, d, b, "donotquit", "Do Not Quit",
 		"You pressed the button that said Quit. The Company accepts. Your chair is wheeled away. This isn't the menu, it is Personnel, and they would like the lanyard back.",

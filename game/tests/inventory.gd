@@ -303,7 +303,7 @@ func _loose_ends(used: Dictionary) -> String:
 # ---------------------------------------------------------------- the desk with covers
 
 func _node(id: String) -> Array:
-	return Clues.NODES[id] if Clues.NODES.has(id) else Clues.LATER_NODES[id]
+	return Clues.NODES[id] if Clues.NODES.has(id) else Clues.LATER_NODES[id] if Clues.LATER_NODES.has(id) else Clues.MACHINE_NODES[id]
 
 
 ## The covers that a walkthrough has to open.
@@ -321,6 +321,8 @@ static func _covers_on(id: String) -> Array:
 static func _later_ways(id: String) -> Array:
 	var covers := _covers_on(id)
 	var ways: Array = Clues.ENDINGS[id][1] if Clues.ENDINGS[id][0] not in ["none", "outside", "luck"] or not Clues.LATER.has(id) else []
+	if Clues.DEEPER.has(id):
+		return Clues.DEEPER[id].map(func(way): return way + covers.filter(func(c): return c not in way))
 	return (ways + (Clues.LATER[id][1] if Clues.LATER.has(id) else [])).map(func(way): return way + covers.filter(func(c): return c not in way))
 
 
