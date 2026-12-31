@@ -141,7 +141,7 @@ static func mat(n: String, c: Dictionary, d: int) -> Material:
 		"p_lash":
 			var s := StandardMaterial3D.new(); s.albedo_color = Color("#120d0a"); s.albedo_texture = tex("lash.png"); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.roughness = 0.8; s.metallic_specular = 0.1; m = s
 		"p_teeth":
-			var s := StandardMaterial3D.new(); s.albedo_color = Color("#8d8068"); s.roughness = 0.35; m = s
+			var s := StandardMaterial3D.new(); s.albedo_color = Color("#6b6150"); s.roughness = 0.8; s.metallic_specular = 0.1; m = s
 		"p_hair", "p_curl":
 			var s := ShaderMaterial.new(); s.shader = load(DIR + ("hair" if n == "p_hair" else "curl") + ".gdshader"); s.set_shader_parameter("tint", Color(LOOK[h][0])); s.set_shader_parameter("grey", LOOK[h][1]); s.set_shader_parameter("strand_tex" if n == "p_hair" else "curl_tex", tex("hair_col.png" if n == "p_hair" else "curl_col.png"))
 			if n == "p_hair": s.set_shader_parameter("wet", wet)
@@ -312,12 +312,13 @@ func cap_to_hand(hand := "r") -> void:
 ## how high the top of the head is, standing straight
 func crown() -> float:
 	var y := 0.0; for m in meshes: if m.name.begins_with("Skin") or m.name.begins_with("Head"): y = maxf(y, m.mesh.get_aabb().end.y)
-	return y * model.scale.y * (sk.motion_scale if sk.motion_scale > 0.0 else 1.0) if y > 0.5 else 1.74 * model.scale.y
-## a hat, a helmet: the node's own middle comes `sink` below the top of the head and stays with it
+	return (y if y > 0.5 else 1.70) * model.scale.y
+## a hat, a helmet: the node's own middle comes `sink` below the top of the head, over the middle of the skull (5 cm before the body's axis), and stays with it.
+## Made for a grown-up's head; smaller people get it smaller
 func put_on(node: Node3D, sink := 0.03) -> void:
 	if node.get_parent() and node.get_parent() != self: node.get_parent().remove_child(node)
 	if node.get_parent() == null: add_child(node)
-	node.position = Vector3(node.position.x, crown() - sink, node.position.z); pin_to(node, "head")
+	var s := model.scale.y; node.position = Vector3(node.position.x * s, crown() - sink * s, (node.position.z + 0.05) * s); node.scale *= s; pin_to(node, "head")
 ## stands still for ever, as a picture or a figure does: no breath, no blink, no work for the computer
 func freeze() -> void: auto = false; halt(); tick(0.0)
 ## of stone, of wax, of anything: every part gets the material, the hair keeps its shape and takes the colour
