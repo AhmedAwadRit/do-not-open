@@ -218,7 +218,7 @@ func letgo() -> void:
 		var k: float = q[0]; var me := from.lerp(to, k); var b := absf(sin(t * 5.4)) * 0.018; var fwd := (aim - me) * Vector3(1, 0, 1); fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var wide := lerpf(0.56, 0.40, smoothstep(0.35, 0.75, k)); var on := smoothstep(0.0, 1.0, clampf(t / 0.8, 0.0, 1.0))
 		for i in 2: var s := -1.0 if i == 0 else 1.0; g[i].position = Vector3(me.x, 0, me.z) + fwd * lerpf(0.20, 0.72, on) + side * s * (wide + 0.5 * (1.0 - on)); g[i].position.z = maxf(g[i].position.z, 0.50) if g[i].position.x < -1.9 else g[i].position.z
 		st.base = Stage.look(me + Vector3(0, b, 0.012 * sin(t * 5.4)), aim - Vector3(0, 0.10, 0), 0.035 * sin(t * 2.7)))
-	await st.wait(0.4); st.mark("reveal"); await st.wait(0.5); st.mark("key"); await st.tw(4.3, func(k: float) -> void: q[0] = k, Stage.LIN); st.mark("peak"); st.room.lift_force = 0.55; await st.wait(1.4)
+	await st.wait(0.4); st.mark("reveal"); await st.wait(0.5); st.mark("key"); await st.tw(4.3, func(k: float) -> void: q[0] = k, Stage.LIN); st.mark("peak"); st.room.lift_force = 0.55; await st.wait(2.2)
 
 ## A floor that is not on the panel. The room is on the screen now, and somebody steps out of the lift.
 func promotion() -> void:
