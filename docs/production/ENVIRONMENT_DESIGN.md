@@ -31,7 +31,7 @@ The camera stands in the same places. Torch, exposure and hands were changed by 
 | One smoke detector screw missing | It has been taken down often. |
 | Boots with tied laces in the locker | The former guard left without them. |
 | Coat with one button gone, thread still there | It has not been worn since. |
-| Reams of paper beside the locker | One delivery a year. Nobody ordered it. |
+| Reams of paper under the extinguisher | One delivery a year. Nobody ordered it. |
 | Tape over the cable by the desk | Somebody fell. |
 | A saucer by the door | Officially there is no cat. |
 | Gas bottle beside the lift | For a heater that was taken away in 1983. |
@@ -77,6 +77,7 @@ Small corrections to old faults:
 - The mop stood in front of the newspaper. It now leans beside it.
 - Two of the thirty wall papers were empty sheets. They are gone. Square repair patches in the wall paint, which looked like paper too, now have uneven, trowelled edges.
 - The door turned about its old edge when a place behind it opened. It now turns about the hinge pin everywhere.
+- After the desk was rebuilt, the bin stood up to 6 cm inside its foot. The bin moved to the left. The reams stood in the way of the locker's door, a box went through the locker's floor, two boxes cut into a pipe on the east wall. They were moved, the box in the locker is gone.
 
 ## Hidden faces
 
@@ -86,6 +87,8 @@ Before a wall is baked, faces that nobody can see are removed, so that the sheet
 - What lies behind a wall is only seen through the lift, the vent, the safe and the door (`GAPS`).
 - A part that moves is asked from all around, and loses the layers inside itself.
 - Flat rings, such as frames and flanges, are cut at their corners along edges they already have. As one piece they wrapped an empty middle and wasted the sheet.
+
+- The game draws a face from its front only. Sheet metal and hollow turned parts that were one skin vanished from behind: shelf boards from below, the locker's roof, the ceiling fitting, the lamp above the door. `_sides` finds open surfaces that can be seen from behind and turns them over, or gives them an inner skin 1 mm behind the first.
 
 On the east wall the old test had removed 3,393 faces, 0.57 square metres, that can be seen.
 
@@ -103,8 +106,8 @@ On the east wall the old test had removed 3,393 faces, 0.57 square metres, that 
 | `cabinet` | 6,668 | 18,934 | 60,000 with `north` | 2048 | 475 |
 | `east` | 16,462 (with the vending machine) | 39,361 | 60,000 | 2048 | 610 |
 | `west` | 13,278 | 53,835 | 60,000 | 2048 | 247 |
-| `bits` | 12,712 | 36,084 | 60,000 | 2048 | 378 |
-| together | 99,513 | 362,109 | | | |
+| `bits` | 12,712 | 35,502 | 60,000 | 2048 | 383 |
+| together | 99,513 | 361,527 | | | |
 <!-- /numbers -->
 
 Holes were tested without the clean-up's own rule: a million random rays from eye heights all over the floor. A ray that meets the back of a face looks through a hole or at a skin with one side.
@@ -114,6 +117,8 @@ Holes were tested without the clean-up's own rule: a million random rays from ey
 - **West wall and door are the coarsest.** They carry the most surface on one 2048 sheet, see the table. The game lays real-size detail over every sheet, so it does not look blurred at 30 cm, but stains and chips have soft edges there. Remedy: give the lift car a sheet of its own.
 - **The shell's sheet is a third empty.** Long pipes and conduits pack badly. Cutting them into lengths would give the walls about a fifth more pixels.
 - **The coat is nearly black** when only the bulb is on. Its folds need the torch.
+- **The bar that links the three bolts passes through the key.** It slides 85 mm. When the key is in the lock, the bar crosses its shaft on the way and stands close beside it at the end, in front of the lock's plate. Remedy: a bend in the bar around the lock, and one bake of the door.
+- **Things on the floor were tested for overlap only at the end**, and only for `bits`. The other models were looked at, not measured against each other.
 - **Close behind objects** the torch lights very little: it is held beside the eye and its beam passes the thing you lean over. That is the torch's design, not the room's.
 - **Pictures so far were taken with the fast texture compression** of daily work. It shows small blocks on dark, smooth metal. The release import (`tools/textures.py fine`) has not been looked at with these models.
 - **The coat's sleeve** has its own joint, but the value for a hand in its pocket is calculated, not seen.
