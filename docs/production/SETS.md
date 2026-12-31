@@ -92,3 +92,77 @@ Rules for all of them: first read within one second, a second thing after three,
 | stores | boxes vent mops signs decorator delivery dark slam final pinkwall | `setstore`, block, concrete, plate |
 | this room again | morning selfroom mirror inside nested spiral blue* pink* | the room's own models, `room.item`, the door |
 | elsewhere | outside stars void colours lampdoor devgrid choir comedy mouth grin tally dot | `setwild`, sky shader, stone, brick |
+
+## How it stays fast
+
+- **Built in small steps.** While the door is shut a place is built over several pictures (`Chamber.build_slowly`, called by `stage.load_set`). Places call `await c.rest()` between two pieces of work. `res://view/sets/slow.gd` measures every step without a window.
+- **Read ahead.** `sets/warm.gd` reads models, pictures and people in the background once the menu stands.
+- **Rehearsal: switched off.** The graphics card has to prepare every kind of material once. On a PC that has never run the game this stops the first door that shows a new kind, once: one to five seconds in most places, 20 and 22 seconds measured for `beach` and `selfroom`. **This is open.** `sets/rehearse.gd` collects every different material, dust system and shader text in `sets/rehearse.scn`, and `Chamber.rehearse` can draw them behind the loading screen. That removes the stops, but took three minutes when the driver had nothing prepared, so `Chamber.rehearsing` is false. The scene stays in the project so that the export can bake its shaders; what that gains has not been measured in an exported game.
+- **Memory of the graphics card** at Medium: all places together keep 147 MB, the largest single one adds 108 MB (`look.tscn -- --fresh mem=1 q=1`).
+- **Layers** change only through `Mats.relayer`.
+- **Limits.** `res://view/sets/check.gd` counts: 250k triangles and eight lights, 120k triangles on Low. Lamps with shadows: one on Low, two on Medium, as built on High and Ultra.
+- **In the real game.** `res://view/sets/look.tscn -- --fresh slow=1` builds each place behind the shut door, opens it, prints the longest picture beside what the PC needs with nothing happening, and names what was new in a long one.
+
+## What was built
+
+Triangles as drawn from the door, High and Low; longest: the longest single piece of building work, in ms. From `res://view/sets/check.gd`.
+
+| place | built | picture | triangles High / Low | longest | still weak |
+|---|---|---|---|---|---|
+| boxes | store of painted block with a wrapped door on a pallet, leaflet, straps, more doors behind, foam pieces | `build/sets/final/boxes.jpg` | 239k / 86k | 33 | - |
+| audit | green tiled interview room, man on a folding chair, flip chart, boxes, mugs | `build/sets/final/audit.jpg` | 47k / 14k | 21 | - |
+| party | function room 1961, ribbon with bow, scissors in the air, bunting, guests, table | `build/sets/final/party.jpg` | 223k / 52k | 31 | - |
+| water | flooded office at twice human size: desk, name plate, mug, books, goldfish, light from above | `build/sets/final/water.jpg` | 71k / 58k | 18 | writing on the mug now runs round it; not seen close up since |
+| bedroom | child's room with rocket paper, bed, lamp, desk, window at night, everything tagged | `build/sets/final/bedroom.jpg` | 32k / 15k | 22 | - |
+| morning | your own room at six with a window it does not have: sun shaft, you signing out, the relief beside you | `build/sets/final/morning.jpg` | 206k / 94k | 50 | - |
+| hell | carpeted reception with desk, pigeonholes, number board, ticket machine, bright door | `build/sets/final/hell.jpg` | 51k / 31k | 29 | three bright spots on the door frame |
+| vent | steel bay with crates up to an open vent, somebody in a white coat on the floor, recorder, torch, 0451 | `build/sets/final/vent.jpg` | 35k / 21k | 23 | the torch on the floor is small |
+| tally | bare plaster room, tally marks from floor to ceiling, one group ringed in red, bulb, chair to the wall, stool with nails | `build/sets/final/tally.jpg` | 4k / 2k | 13 | - |
+| guards | drill hall with parquet, circle of chairs, guards, the fifth chair with a cushion | `build/sets/final/guards.jpg` | 128k / 27k | 33 | - |
+| ladder | locker room from inside: pigeonholes with the digits, box of tiles, a guard on a stepladder | `build/sets/final/ladder.jpg` | 55k / 18k | 37 | seen straight on here; its ending shows only the counter |
+| clocks | study full of clocks, long-case clocks, chair, lamp, window onto a lit screen | `build/sets/final/clocks.jpg` | 26k / 11k | 19 | a little dark from the door |
+| void | even grey without walls or horizon, one counter far away | `build/sets/final/void.jpg` | 20k / 20k | 3 | as empty as the text wants it |
+| booth | radio booth with microphone, tape recorder, ON AIR, the same advert many times | `build/sets/final/booth.jpg` | 55k / 26k | 50 | the speaker wears a guard's uniform |
+| slam | the door opens a crack and hits back: a hall of brick, chain and lamp behind it | `build/sets/final/slam.jpg` | 2k / 2k | 1 | its ending shows the door falling, not the hall |
+| flicker | places change behind the door: reception, beach, bathroom and more; here the beach | `build/sets/final/flicker.jpg` | 13k / 10k | 12 | the sand is plain |
+| nested | a papered room with a smaller door, behind it another, and another | `build/sets/final/nested.jpg` | 174k / 89k | 12 | - |
+| mops | broom cupboard with shelf, bucket and five mops that fall out | `build/sets/final/mops.jpg` | 31k / 24k | 11 | - |
+| pinkwall | wet pink wall behind the door: runs, drips, your hand and the other one | `build/sets/final/pinkwall.jpg` | 34k / 31k | 7 | - |
+| selfroom | your own room, you from behind at the desk, and on the monitor the same again | `build/sets/final/selfroom.jpg` | 208k / 103k | 31 | grain in the soft shadow on the floor; slow to appear the first time on a PC |
+| signs | store of signs: shelves and a stack of DO NOT OPEN as tall as the door, which then falls out | `build/sets/final/signs.jpg` | 56k / 46k | 13 | - |
+| mouth | nose, lips and teeth fill the doorway, breath in the light | `build/sets/final/mouth.jpg` | 7k / 7k | 72 | the torch burns one tooth white from close by; the flesh is the specialist's |
+| blueempty | the pink room without anybody, the chair still turning, steam over the mug | `build/sets/final/blueempty.jpg` | 130k / 64k | 19 | bright spots on the door frame |
+| bluemeet | the guard room in pink, somebody in the door with a mug | `build/sets/final/bluemeet.jpg` | 166k / 82k | 52 | a little haze over the face |
+| bluefear | the pink room gone violet, chair overturned, the guard against the far wall with key and torch | `build/sets/final/bluefear.jpg` | 168k / 81k | 67 | - |
+| bluegiant | the pink room seven times larger, seen from the floor; the guard bends down with a saucer | `build/sets/final/bluegiant.jpg` | 172k / 94k | 33 | - |
+| pinkroom | the pink room as the camera in the air vent sees it; the scene adds somebody with a mug and the grille | `build/sets/final/pinkroom.jpg` | 188k / 91k | 35 | two bright reflections on the floor |
+| hallway | hall of a small house: stairs, coats, lamp, tiled floor, bowl of keys | `build/sets/final/hallway.jpg` | 34k / 16k | 16 | - |
+| hallwayman | the hall of the small house with somebody standing in it | `build/sets/final/hallwayman.jpg` | 67k / 24k | 53 | its ending shows only their legs through the slats of the locker |
+| beds | ward with two rows of iron beds, sleepers in them, one bed turned down with its card | `build/sets/final/beds.jpg` | 154k / 71k | 30 | the sleepers are seen mostly as blankets |
+| mirror | your own room mirrored with you in the door, half a second late | `build/sets/final/mirror.jpg` | 184k / 99k | 30 | - |
+| spiral | papered corridor that turns and shrinks, wall lamps, panelling | `build/sets/final/spiral.jpg` | 19k / 9k | 14 | the last small door was put right by calculation; no picture of it since |
+| stars | space: nebula, ringed planet, moon, small earth, the kite of round stars | `build/sets/final/stars.jpg` | 18k / 18k | 12 | - |
+| cats | small warm room with 41 cats on shelves, chair and carpet, bowls marked MISO | `build/sets/final/cats.jpg` | 179k / 48k | 16 | cats far away have no fur |
+| dot | a gap as wide as one word with a blade of light and dust | `build/sets/final/dot.jpg` | 0k / 0k | 28 | the room behind it is hardly seen |
+| lab | laboratory with bench, board of odds, a crowd in white coats with notes in their hands | `build/sets/final/lab.jpg` | 191k / 50k | 53 | not forty people but as many as fit |
+| choir | stone chapel, singers in robes on steps, candles, music stand, one robe hangs empty | `build/sets/final/choir.jpg` | 227k / 81k | 56 | - |
+| server | aisle of racks and tape drives, metres of printer paper, a terminal at the end | `build/sets/final/server.jpg` | 95k / 44k | 25 | - |
+| screenroom | dark bedroom of today, somebody at a desk seen from behind, your room on their screen | `build/sets/final/screenroom.jpg` | 53k / 27k | 28 | - |
+| inside | the other side: bare blue concrete, your door from behind, tally marks, a lamp | `build/sets/final/inside.jpg` | 65k / 21k | 31 | - |
+| outside | spring meadow with oaks, fence, pond, path, flagpole, a post with a box | `build/sets/final/outside.jpg` | 226k / 93k | 30 | seen again as a rainy yard at the end of the same ending |
+| comedy | comedy club: brick, curtains, stage with microphone and stool, tables with candles, a reserved seat | `build/sets/final/comedy.jpg` | 54k / 21k | 73 | - |
+| nook | alcove with stool, candles, coat, "thank you" on the wall | `build/sets/final/nook.jpg` | 9k / 4k | 20 | - |
+| decorator | half-papered room, stepladder with note and flask, trestle table, dust sheet | `build/sets/final/decorator.jpg` | 12k / 4k | 16 | - |
+| light | white corridor with far too many lamps and nothing but this door on both sides, somebody small in the middle | `build/sets/final/light.jpg` | 17k / 8k | 18 | - |
+| dark | wet concrete passage without a lamp, coat on a peg, bare wet footprints up to you | `build/sets/final/dark.jpg` | 57k / 29k | 11 | hardly seen in its endings |
+| cosy | small red sitting room with fire, armchair, blanket, books, cat in its basket | `build/sets/final/cosy.jpg` | 93k / 29k | 19 | a round hot spot over the flames in this picture; the firelight moved since |
+| colours | tunnel of tea in wet, shining colours, seen past the warped door | `build/sets/final/colours.jpg` | 14k / 9k | 23 | mostly seen from the side |
+| checklist | blue awards room: board WELL DONE with ten ticks, bunting, balloons, cake, podium; the director adds a man with a pen | `build/sets/final/checklist.jpg` | 14k / 5k | 38 | - |
+| lampdoor | wall of lamps, the door drawn in lit ones, more far below | `build/sets/final/lampdoor.jpg` | 90k / 46k | 46 | - |
+| grin | one face as large as the doorway in fog, its smile grows | `build/sets/final/grin.jpg` | 69k / 69k | 298 | the torch leaves a small bright spot under it |
+| delivery | half-built room of raw block with props, planks, work lamp, the men of 1960 | `build/sets/final/delivery.jpg` | 13k / 8k | 19 | - |
+| devgrid | unfinished room: measuring grid, the sticky note TODO, grey blocks | `build/sets/final/devgrid.jpg` | 137k / 86k | 64 | mostly seen close up |
+| record | finish line: banner, chequered line, podium, board with the time, stop watch on the chair | `build/sets/final/record.jpg` | 14k / 6k | 12 | - |
+| final | pink room with an easel and a blank sign, wet brush, small picture | `build/sets/final/final.jpg` | 16k / 7k | 20 | - |
+
+55 of 55 places looked at in a picture. Seen straight on and not in their ending, because the ending hardly shows them or they were changed last: ladder, slam, hallwayman, selfroom, light, tally, morning, stars, boxes, hell, beds, blueempty, pinkroom, beach, spiral.

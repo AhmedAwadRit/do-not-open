@@ -208,7 +208,7 @@ static func kinds() -> Array:
 ## and that took up to five seconds when it happened behind an opening door. sets/rehearse.gd makes the file.
 ## Afterwards the pieces wait far below the floor, where no camera sees them: when a setting changes, the card prepares them again by itself, in the background.
 ## OFF: on a PC where the driver has prepared nothing yet it took three minutes (31 December, Radeon Pro 5500M, shaders already there), with one picture of 55 seconds. Without it the first door
-## with a new kind of material stops for one to five seconds, once on each PC. The file stays: the export bakes the shaders in it. look.tscn rehearse=1 turns it on for measuring.
+## with a new kind of material stops, once on each PC: for one to five seconds in most places, 20 and 22 seconds were measured for beach and selfroom. The file stays: the export bakes the shaders in it. look.tscn rehearse=1 turns it on for measuring.
 static var rehearsing := false
 static func rehearse(under: Node, cam: Camera3D) -> void:
 	if not rehearsing: return
