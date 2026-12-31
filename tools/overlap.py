@@ -21,9 +21,13 @@ coil_.*|pr_.*
 vending|coil_.*
 eye_socket|desk_eye|ev_.*
 console|desk_eye|colour_.|pn_colour|i_handbook
-P_p_(redcard|pc_archive)|east
+P_p_redcard|east
+P_p_pc_archive|east
 P_fireaxe|south
-P_p_pc_cal|P_p_pc_cal
+vending|east
+bits|desk_under|rug|P_p_ext
+axe_shards|south
+P_p_torch|west
 west|lift_.
 monitor|console
 """.split() if x]

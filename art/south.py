@@ -53,7 +53,7 @@ def south():
         # what holds the extinguisher
         b.box('iron', (.062, .004, .420), (X, -.002, .500), bev=.0015); hexb(b, X, -.004, .685, .0062); hexb(b, X, -.004, .330, .0062, m='iron'); b.box('iron', (.024, .045, .005), (X, -.026, .655), bev=.0015); b.box('iron', (.024, .005, .022), (X, -.047, .664), bev=.0015)
         b.tube('iron', [(X + math.sin(a) * .0905, -.130 + math.cos(a) * .0905, .420) for a in np.linspace(-2.25, 2.25, 22)], .0030, 6); b.box('iron', (.018, .034, .016), (X, -.020, .420), bev=.002)
-        if has('exttag'): b.tube('coir', [(X + .060, -.045, .662), (X + .095, -.030, .640), (X + .110, -.020, .600)], .0011, 4, smooth=3); b.decal('exttag', .050, loc=(X + .112, -.016, .556), rot=(.05, .10, 0))
+        if has('exttag'): b.tube('coir', [(X + .010, -.0505, .660), (X + .0135, -.044, .6585), (X + .034, -.047, .668), (X + .060, -.045, .662), (X + .095, -.030, .640), (X + .110, -.020, .600)], .0011, 4, smooth=3); b.decal('exttag', .050, loc=(X + .112, -.016, .556), rot=(.05, .10, 0))
         # a window that has no business being here
         window(b, -1.64, 1.72)
         # days without anything opening: an enamel sign with turned edges
