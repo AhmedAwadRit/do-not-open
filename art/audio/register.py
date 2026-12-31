@@ -24,6 +24,7 @@ for page in sorted(G, key=lambda p: -len(G[p])):
 rest = [r for p in G for r in G[p] if p != 'commons' and not (len(G[p]) > 3 or 'designers' in p or 'opengameart' in p)]
 L += ['### Voices and music', '', '| Recording | By | Page | Licence | Used in |', '|---|---|---|---|---|'] + [f"| {name(r)} | {src[r]['by']} | {src[r]['page']} | {src[r]['licence']} | {', '.join(use[r])} |" for r in rest] + ['']
 L += ['### Wikimedia Commons', '', '| Recording | By | Page | Licence | Used in |', '|---|---|---|---|---|'] + [f"| {name(r)} | {src[r]['by']} | {src[r]['page'].replace(' ', '_')} | {src[r]['licence']} | {', '.join(use[r])} |" for r in G['commons']] + ['']
+import leads_table; L += ['## The leading sound of every ending, by drawer', '', 'When and where each one plays: `AUDIO_DIRECTION.md`.', leads_table.names(), '']
 L += ['## The families', '', '| Family | Files | Seconds | LUFS | How |', '|---|---|---|---|---|'] + [f"| `{k}` | {len(v['files'])} | {min(f['s'] for f in v['files']):.1f}–{max(f['s'] for f in v['files']):.1f} | {sum(f['lufs'] for f in v['files']) / len(v['files']):.0f} | {v['kind']}{', loop' if v['bed'] else ''} |" for k, v in sorted(man.items())] + ['']
 open(ROOT + '/docs/production/AUDIO_ASSET_REGISTER.md', 'w', encoding='utf8', newline='\n').write('\n'.join(L)); print(L[4])
 idle = [r for r in src if r not in use and os.path.exists(SRC + r)]; print(len(use), 'used,', len(idle), 'not used,', sum(os.path.getsize(SRC + r) for r in idle) // 1048576, 'MB of them')

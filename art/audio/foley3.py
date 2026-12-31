@@ -87,7 +87,7 @@ def _(i): return cc('chains_Chains_Rattling_Rustling', .5 + 1.7 * i, 1.5, 120, 1
 @fam('wallpaper', 3, -27)
 def _(i):
     # lining paper whose paste has gone soft: it lets go a hand's width at a time and rolls up on itself
-    d = (2.4, 3.0, 2.0)[i]; t = T(d); r = np.interp(t, [0, d * .3, d * .34, d * .7, d * .74, d], [14, 60, 6, 90, 9, 30]); x = bp(slip(d, r, .7), 350, 7500) * curve(d, (0, .3), (.3, 1), (.75, .8), (1, 0)); c_ = cc('paper_Paper_Slow', .3 + i * .8, d * .9, 180, 10, sp=.9); return mix((0, 0, unit(x)), (.05, -3, unit(c_)), (d * .82, -7, unit(cc(PG[i], .1, .7, 160, 10, sp=.8))))
+    d = (2.4, 3.0, 2.0)[i]; t = T(d); r = np.interp(t, [0, d * .3, d * .34, d * .7, d * .74, d], [14, 60, 6, 90, 9, 30]); x = bp(slip(d, r, .7), 350, 7500) * curve(d, (0, .3), (.3, 1), (.75, .8), (1, 0)); c_ = cc('paper_Paper_Slow', .12 * i, 1.4, 180, 10, sp=(.72, .6, .84)[i]); return mix((0, 0, unit(x)), (.05, -3, unit(c_)), (d * .82, -7, unit(cc(PG[i], .1, .7, 160, 10, sp=.8))))
 @fam('paperbreath', 2, -38)
 def _(i): d = 2.8 + .4 * i; return mix((0, 0, unit(bp(slip(d, 9, .8), 300, 5000) * curve(d, (0, 0), (.3, 1), (.5, .1), (.8, .8), (1, 0)))), (0, -4, unit(lp(rub(d, 200, 3000, 260, env=curve(d, (0, 0), (.3, 1), (.5, .2), (.8, .8), (1, 0))), 2600))))
 @fam('binder', 5, -25)
@@ -105,3 +105,40 @@ def _(i):
     # somewhere, not here, something large is switched on: a far contactor, and the mains of the whole house bends
     d = 1.3; f = 100 * (1 - .012 * np.exp(-((T(d) - .22) / .12) ** 2)); ph = 2 * np.pi * np.cumsum(f) / SR; h = (np.sin(ph) + .5 * np.sin(2 * ph) + .3 * np.sin(3 * ph)) * np.interp(T(d), [0, .1, .25, .6, d], [0, .5, 1, .5, 0]); return mix((0, 0, into(lp(mix((0, 0, hit('contactor', i)), (0, -3, body(48, .1, .4))), 900), 'hall', 0, -8, tail=1.)), (.03, -7, unit(h)))
 def hit(n, k): v = foley.FAM.get(n) or foley2.FAM.get(n); return unit(v['f'](k % v['n']))
+
+# ================================================================ the desk, to the moment (desk.gd tells when); all of it under the main sound of the cover
+@fam('desk_slat', 8, -37)
+def _(i): return steel_top(mix((0, 0, unit(at(WM % ('wood_hit_0%d' % (i % 6 + 1)), 0, 1, .09, sp=1.35 + .04 * i))), (.002, -8, tickn(1.2, 1800, 9000))), -12)
+@fam('desk_key', 6, -36)
+def _(i): return steel_top(mix((0, 0, unit(at(TOG, i * 2, 12, .12, sp=.9 + .03 * i))), (.001, -8, body(210 + 9 * i, .012, .08))), -11)
+@fam('desk_screw', 3, -34)
+def _(i): return steel_top(mix((0, 0, unit(cc('foley_Lightbulb_Unscrew_Screw', 1.4 + i * 1.9, .26, 260, 12, sp=.84))), (.2, -8, tickn(2, 900, 6000))), -11)
+@fam('desk_start', 4, -40)
+def _(i): return steel_top(unit(rub(.22, 240, 2600, 900, env=curve(.22, (0, 0), (.2, 1), (1, 0)))), -9)
+@fam('desk_stop', 6, -33)
+def _(i): return stop(i, 92 + 7 * i)
+@fam('desk_settle', 5, -43)
+def _(i): return steel_top(mix((0, 0, tickn(1.5, 800, 5000)), (.018 + .004 * i, -5, tickn(1.2, 900, 5000)), (.0, -4, body(120 + 11 * i, .012, .09))), -8)
+
+# ================================================================ the drinks machine in parts (vending.gd tells when)
+CANS = ('objects_Aluminum_Can_Pick_Up_Put_Down', (1.29, 4.16, 9.77, 12.33, 14.75)); PAIL = ('metal_Bucket_Pick_Up_Put_Down', (1.37, 4.12, 6.64, 9.31, 12.3))
+@fam('vend_turn', 4, -27)
+def _(i):
+    # one turn of a wire spiral, 0.86 s: the motor, the wire creeping along the shelf, what stands in it shuffling forward
+    d = .95; m = unit(gearmotor(.86, i, .95, .5)); s = scatter(.8, 9, lambda: strike(ring(tube_modes(u(500, 900), 5), .1, 'sheet', k=3), .3), 1, -18, -8); return cabinet(mix((0, 0, m), (.04, -9, unit(s)), (.1, -11, unit(c('foley_Floor_Slide', .1 + .2 * i, .6, hpf=200)))), -9)
+@fam('vend_halt', 4, -32)
+def _(i): return cabinet(mix((0, 0, unit(at(TOG, i * 2 + 1, 12, .1, sp=.8))), (.004, -4, body(120, .018, .1)), (.03, -10, tickn(1, 900, 5000))), -10)
+@fam('vend_tip', 5, -35)
+def _(i): return cabinet(mix((0, 0, unit(rub(.16, 400, 5200, 1500, env=curve(.16, (0, 0), (.3, 1), (1, .2))))), (.05, -4, unit(cc('paper_Paper_Slow', .15 + .2 * i, .18, 300, 10, sp=1.2)))), -14)
+@fam('vend_can', 5, -20)
+def _(i): return cabinet(mix((0, 0, unit(c(CANS[0], CANS[1][i], .33, sp=.8))), (0, 0, body(78, .06, .35)), (0, -3, unit(c(PAIL[0], PAIL[1][i], .4, sp=.8))), (.17, -8, unit(c(CANS[0], CANS[1][(i + 1) % 5], .28, sp=1.02))), (.27, -14, unit(c(CANS[0], CANS[1][(i + 2) % 5], .2, sp=1.1)))), -6)
+@fam('vend_box', 5, -23)
+def _(i): return cabinet(mix((0, 0, unit(cc('paper_Cardboard_Assorted', (.07, 1.89, .07, 1.89, 3.2)[i], .3, 70, 8, sp=.8))), (0, -1, body(92, .045, .3)), (.002, -7, unit(c(PAIL[0], PAIL[1][i], .3, sp=.7))), (.18, -10, body(130, .02, .12))), -8)
+@fam('vend_bag', 4, -28)
+def _(i): return cabinet(mix((0, 0, unit(cc('paper_Paper_Slow', .1 + .3 * i, .3, 300, 10, sp=1.5))), (.005, -5, body(140, .02, .12)), (.17, -8, unit(cc('paper_Paper_Slow', .5 + .2 * i, .15, 300, 10, sp=1.6)))), -12)
+@fam('vend_flap', 5, -28)
+def _(i): return cabinet(mix((0, 0, unit(c('doors_Pet_Open' if i % 2 else 'doors_Pet_Close', .02, .5, sp=.86 * jig(i, .05)))), (.0, -8, unit(rub(.2, 300, 2600, 900)))), -9)
+@fam('vend_feet', 5, -22)
+def _(i): return cabinet(mix((0, 0, body(58 + 3 * i, .07, .4)), (0, -3, unit(c('metal_Air_Conditioner_Hit', .0, .5, sp=(.62, .7, .56, .66, .74)[i]))), (.012, -7, body(84, .03, .2)), (.03, -13, unit(c('chains_Chains_Rattling_Rustling', 3 + i * 2, .6, hpf=700)))), -7)
+@fam('vend_cup', 3, -28)
+def _(i): return cabinet(mix((0, 0, unit(c('objects_Quarter_Drop_Spin_0%d' % (3, 5, 8)[i], .0, .5, hpf=400))), (0, -6, unit(c(PAIL[0], PAIL[1][i], .25, sp=1.5)))), -10)

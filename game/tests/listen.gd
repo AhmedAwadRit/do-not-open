@@ -1,33 +1,44 @@
 extends Node
 ## Plays short pieces of a night and records what comes out of the last bus, exactly as a player would get it.
 ## bash tools/gd.sh --headless res://tests/listen.tscn -- out=DIR calm door end:breathesin …      (no name: all of them)
+## "ends" stands for all endings, "ends:20:40" for number 20 up to 39. For endings the voices are recorded a second time by themselves, and
+## NAME.json says when the leading sound came, so that art/audio/listen.py can tell whether something is buried.
 ## Nothing is sent to the loudspeakers: --headless has no sound card.
 const ENDS := ["breathesin", "smile", "throughflap", "geraldsroom", "rollover", "hell", "inorder", "ribbon", "sudo", "miso", "handshake", "endofshift", "highwater", "backwards"]
 const ALL := ["title", "calm", "desk", "covers", "door", "telephone", "voices", "radio", "vending", "steps", "small", "wrong", "alarm"]
 var m: Node
 var rec := AudioEffectRecord.new()
+var voice := AudioEffectRecord.new()
 var out := "user://listening"
+var note := {}
 
 func _ready() -> void:
 	Store.ephemeral = true; var todo := []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): out = a.substr(4)
+		elif a == "ends" or a.begins_with("ends:"):
+			var c := a.split(":"); var to := int(c[2]) if c.size() > 2 else Endings.LIST.size()
+			for i in range(int(c[1]) if c.size() > 1 else 0, mini(to, Endings.LIST.size())): todo.append("end:" + Endings.LIST[i].id)
 		elif not a.begins_with("--"): todo.append(a)
 	if todo.is_empty(): todo = ALL + ENDS.map(func(e): return "end:" + e)
 	DirAccess.make_dir_recursive_absolute(out); seed(1987)
 	m = load("res://main.tscn").instantiate(); m.testing = true; add_child(m)
 	while m.mode == m.LOADING: await get_tree().process_frame
-	m.tuning = false; AudioServer.add_bus_effect(0, rec); m.snd.volumes({volume = 1.0})
+	m.tuning = false; AudioServer.add_bus_effect(0, rec); AudioServer.add_bus_effect(AudioServer.get_bus_index("Voice"), voice); m.snd.volumes({volume = 1.0})
 	while not m.snd.queue.is_empty(): await get_tree().process_frame
 	for name: String in todo:
 		var t0 := Time.get_ticks_msec()
 		if name != "title": _night()
 		if name != "title": await _s(1.5)
-		rec.set_recording_active(true)
+		note = {}; rec.set_recording_active(true); voice.set_recording_active(name.begins_with("end:"))
 		if name.begins_with("end:"): await _end(name.substr(4))
 		else: await call("_" + name)
-		await _s(0.4); rec.set_recording_active(false); var w := rec.get_recording(); var file := name.replace(":", "_")
+		await _s(0.4); rec.set_recording_active(false); voice.set_recording_active(false); var w := rec.get_recording(); var file := name.replace(":", "_")
 		if w: w.save_to_wav("%s/%s.wav" % [out, file])
+		if name.begins_with("end:"):
+			var v := voice.get_recording()
+			if v: v.save_to_wav("%s/%s.voice" % [out, file])
+			FileAccess.open("%s/%s.json" % [out, file], FileAccess.WRITE).store_string(JSON.stringify(note))
 		print("HEARD %s  %.1f s in %.1f s" % [file, w.get_length() if w else 0.0, (Time.get_ticks_msec() - t0) / 1000.0])
 	print("NO RECORDING FOR: ", m.snd.missing.keys()); print("LISTEN done"); get_tree().quit()
 
@@ -92,6 +103,9 @@ func _wrong() -> void:
 func _alarm() -> void:
 	m.snd.play("alarm"); m.g.state.alarm = true; await _s(8); m.g.state.water = 0.6; await _s(5); m.g.state.alarm = false; m.g.state.water = 0.0; await _s(3)
 func _end(id: String) -> void:
-	m.g.end(id); var t := 0.0
-	while t < 13.0 and m.mode != m.CARD: await get_tree().process_frame; t += get_process_delta_time()
-	await _s(3.0)
+	m.g.end(id); var t := 0.0; note = {id = id, lead = -1.0, by_itself = false, directed = false, scene = -1.0, card = -1.0}
+	while t < 22.0 and m.mode != m.CARD:
+		await get_tree().process_frame; t += get_process_delta_time()
+		if m.stage.active and note.scene < 0.0: note.scene = t; note.directed = Stage.directors.get(id) != null
+		if m.snd.led and note.lead < 0.0: note.lead = t; note.by_itself = m.snd.led_auto
+	note.card = t; await _s(2.5)

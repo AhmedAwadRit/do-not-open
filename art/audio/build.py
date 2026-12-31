@@ -22,8 +22,10 @@ def finish(x, lv, bed=False, ceil=-1.2, hpf=22, head=.0012, tail=.012, prompt=Fa
     if p > ceil: # hold single peaks back a little before turning the whole thing down
         over = min(p - ceil, 5.); k = db(ceil); a = np.abs(y); e = np.maximum.reduceat(a if a.ndim == 1 else a.max(1), np.arange(0, len(y), 24)); e = np.repeat(e, 24)[:len(y)]; w = np.minimum(1, k * db(-.2) / (e + 1e-9)); w = np.maximum(w, db(-over)); h = np.hanning(145); w = -np.convolve(np.pad(-np.minimum.reduce([np.roll(w, s) for s in range(-72, 73, 12)]), 72, 'edge'), h / h.sum(), 'valid'); y = y * (w if y.ndim == 1 else w[:, None]); p = true_peak(y); y = y * db(min(0, ceil - p))
     return y
+HARD = ('knock', 'doorknock', 'punch', 'stampdown', 'dtmf', 'beep', 'note', 'tone', 'tock') # stay as they are: the blow is the sound, or it is a clue
+def packed(p, x, bed=False): return bed or (len(x) > .6 * SR and not os.path.basename(p).rstrip('0123456789').rstrip('_') in HARD)
 def save(p, x, bed=False, q=.55):
-    long = bed or len(x) > 1.25 * SR
+    long = packed(p, x, bed)
     for e in ('.wav', '.ogg'):
         for go in range(20):
             try:
@@ -45,13 +47,26 @@ def note(k, v):
             t = f'{MAN}.{os.getpid()}'; open(t, 'w', encoding='utf8').write(json.dumps(m, indent=1, ensure_ascii=False, sort_keys=True)); os.replace(t, MAN); return
         except (OSError, ValueError): time.sleep(.05 * (go + 1))
     print('could not note', k)
+def repack():
+    """what was written before the rule in packed() changed"""
+    man = json.load(open(MAN, encoding='utf8')); n = was = now = 0
+    for k, v in man.items():
+        for f in v['files']:
+            p = OUT + f['file']
+            if not p.endswith('.wav') or not os.path.exists(p): continue
+            x, sr = sf.read(p)
+            if sr != SR or not packed(p[:-4], x, v.get('bed', False)): continue
+            was += os.path.getsize(p); q = save(p[:-4], x, v.get('bed', False)); now += os.path.getsize(q); f['file'] = os.path.basename(q); n += 1
+    json.dump(man, open(MAN, 'w', encoding='utf8'), indent=1, ensure_ascii=False, sort_keys=True); print(n, 'files packed,', was // 1048576, 'MB ->', now // 1048576, 'MB')
 def main(a):
+    if a == ['repack']: return repack()
     import importlib
     os.makedirs(OUT, exist_ok=True); F = {}
     for m in MODS: F.update({k: dict(v, mod=m) for k, v in importlib.import_module(m).FAM.items()})
     man = json.load(open(MAN, encoding='utf8')) if os.path.exists(MAN) else {}; have = {f.rsplit('.', 1)[0] for f in os.listdir(OUT) if f.endswith(('.wav', '.ogg'))}
     fn = lambda k, i, v: k if v['n'] == 1 else f'{k}_{i + 1}'
     want = [k for k in F if 'all' in a or (('new' in a or 'new:' + F[k]['mod'] in a) and (k not in man or not all(fn(k, i, F[k]) in have for i in range(F[k]['n'])))) or any(fnmatch.fnmatch(k, p) or p == '@' + F[k]['mod'] for p in a)]
+    if 'list' in a: print(' '.join(want)); return
     bad = []
     for k in want:
         v = F[k]; t = time.time(); CUR[0] = k; USED.pop(k, None); L = []
