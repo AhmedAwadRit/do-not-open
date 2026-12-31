@@ -322,25 +322,30 @@ def monitor():
         for z in (1.172, 1.215): b.lathe('steel', [(.0085, 0), (.0085, .0015), (.0060, .0015), (.0060, .0050), (.0050, .0058), (0, .0058)], (x + sx * .0025, 1.826, z), (0, sx * PI / 2, 0), seg=6)
         mesh(b, 'desk2', [(x + sx * e, y, z) for y in (1.8265, 1.8245) for e, z in ((.0024, 1.0274), (.034, 1.0274), (.0024, 1.075))], [(0, 1, 2), (5, 4, 3), (1, 4, 5, 2), (0, 3, 4, 1), (2, 5, 3, 0)] if sx > 0 else [(2, 1, 0), (3, 4, 5), (2, 5, 4, 1), (1, 4, 3, 0), (0, 3, 5, 2)])
     # ---- the service unit in its front: a slot for a card, a lamp, three dials, SEND
-    at = lambda q, z=0.: (q[0] / 1000 - .186, .040 - q[1] / 1000, z); top_ = .0040
+    at = lambda q, z=0.: ((q[0] - U['wide'] / 2) / 1000, .040 - q[1] / 1000, z); top_ = .0040
     with b.at(FACE):
-        solid(b, 'dark', sq(.3765, .0830, .004, 4), -.001, top_, .0012, 3); on(b, 'front', .372, None, lambda x, y: top_ + .0002, None, 1, 'S', 'S_unit'); screws(b, [(sx * .180, sy * .034) for sx in (-1, 1) for sy in (-1, 1)], top_ + .0002, r=.0034)
+        solid(b, 'dark', sq(U['wide'] / 1000 + .0045, .0830, .004, 4), -.001, top_, .0012, 3); on(b, 'front', U['wide'] / 1000, None, lambda x, y: top_ + .0002, None, 1, 'S', 'S_unit'); screws(b, [(sx * (U['wide'] / 2000 - .006), sy * .034) for sx in (-1, 1) for sy in (-1, 1)], top_ + .0002, r=.0034)
         x, y, _ = at((U['slot'], U['mid'])); mesh(b, 'm_void', [(x + u * .049, y + v * .0068, top_ + .0005) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 2, 3)])
         with b.at(T(x, y, top_) @ R(math.radians(40), 0, 0)): frame(b, 'black', sq(.0930, .0062, .0015, 2), .0052, -.012, .0070, .0016, 3)
         x, y, _ = at(U['lamp']); b.lathe('steel', [(.0082, top_), (.0082, top_ + .0020), (.0070, top_ + .0032), (.0060, top_ + .0032), (.0056, top_ + .0012), (0, top_ + .0012)], (x, y, 0), seg=22)
-        x, y, _ = at(U['send']); solid(b, 'black', sq(.0350, .0350, .003, 3, x, y), top_, top_ + .0012, .0005, 1); frame(b, 'steel', sq(.0318, .0318, .003, 3, x, y), .0022, top_, top_ + .0050, .0010, 2)
+        x, y, _ = at(U['send']); solid(b, 'black', sq(.0430, .0350, .003, 3, x, y), top_, top_ + .0012, .0005, 1); frame(b, 'steel', sq(.0398, .0318, .003, 3, x, y), .0022, top_, top_ + .0050, .0010, 2)
         for q in U['knob']: x, y, _ = at((q, U['mid'])); b.lathe('steel', [(.0192, top_), (.0192, top_ + .0010), (.0180, top_ + .0014), (0, top_ + .0014)], (x, y, 0), seg=30)
         # left of it slots for the warm air, right of it who made this
-        for i in range(12): solid(b, 'm_void', sq(.0100, .046, .005, 3, -.4300 + i * .0180, .0), -.0010, .0004, 0, 1); frame(b, 'desk2', sq(.0100, .046, .005, 3, -.4300 + i * .0180, .0), .0020, -.001, .0012, .0006, 1)
-        screws(b, [(-.462, -.030), (-.462, .030), (-.206, -.030), (-.206, .030), (.462, -.030), (.462, .030)], 0, r=.0036)
+        for i in range(12): solid(b, 'm_void', sq(.0100, .046, .005, 3, -.4400 + i * .0180, .0), -.0010, .0004, 0, 1); frame(b, 'desk2', sq(.0100, .046, .005, 3, -.4400 + i * .0180, .0), .0020, -.001, .0012, .0006, 1)
+        screws(b, [(-.462, -.030), (-.462, .030), (.462, -.030), (.462, .030)], 0, r=.0036)
         solid(b, 'steel', sq(.0985, .0545, .003, 3, .285, 0), 0, .0012, .0004, 1); drawn(b, 'maker', .096, .285, 0, .0014); tag(b, 'l_view', .398, .0, .0, .95)
+    # a strip lamp under the lip of the casting, for whoever has to read the dials: a bent shade on two screws, the tube looks down and back
+    with b.at(C @ T(0, -.066, -.3683)):
+        mesh(b, 'desk2', [(sx * .212, y, z) for sx in (-1, 1) for y, z in ((.016, 0), (-.0125, 0), (-.0150, -.0125), (-.0138, -.0125), (-.0113, -.0012), (.016, -.0012))], [(0, 1, 7, 6), (1, 2, 8, 7), (2, 3, 9, 8), (3, 4, 10, 9), (4, 5, 11, 10)])
+        for sx in (-1, 1): b.box('desk2', (.0012, .0270, .0115), (sx * .2120, .0010, -.0062), bev=0); b.cyl('white', .0052, .008, (sx * .2065, -.0030, -.0075), (0, PI / 2, 0), seg=12, bev=.001)
+        b.tube('m_unitlamp', [(-.203, -.0030, -.0075), (.203, -.0030, -.0075)], .0040, 10)
     A.part('mu_slot', at((U['slot'], U['mid']), top_), (math.radians(40), 0, 0), FACE).box('m_hit', (.104, .024, .020), (0, 0, .004), bev=0)
     A.part('mu_card', (0, 0, 0), (-PI / 2, 0, 0), FACE @ T(*at((U['slot'], U['mid']), top_)) @ R(math.radians(40), 0, 0) @ T(0, 0, -.003))
     p = A.part('mu_lamp', at(U['lamp'], top_), None, FACE); p.lathe('m_lamp', [(.0056, .0016), (.0052, .0040), (.0036, .0058), (.0016, .0064), (0, .0065)], seg=20)
     for n, q in zip('abc', U['knob']):
         p = A.part('mu_' + n, at((q, U['mid']), top_ + .0014), None, FACE); p.lathe('black', [(.0168, 0), (.0168, .0024), (.0160, .0036), (.0128, .0044)], seg=36); knurled(p, 'black', .0128, .004, .0205, 22, .0011); p.lathe('steel', [(.0092, .0204), (.0090, .0212), (0, .0214)], seg=24)
-        p.box('white', (.0017, .0060, .0004), (0, .0143, .0040), (-.5, 0, 0), bev=0); p.box('white', (.0017, .0106, .0004), (0, .0066, .02155), bev=0)
-    p = A.part('mu_send', at(U['send'], top_), None, FACE); f = lambda d, z: lift(sq(.0310 - 2 * d, .0310 - 2 * d, .0026, 3)(), z); loft(p, 'cream', [f(0, .001), f(0, .0082), f(.0005, .0092), f(.0016, .0096)]); on(p, 'send', .0276, None, lambda x, y: .0098, None, 1, 'S', 'S_unit')
+        p.box('white', (.0030, .0060, .0004), (0, .0143, .0040), (-.5, 0, 0), bev=0); p.box('white', (.0032, .0112, .0004), (0, .0063, .02155), bev=0)
+    p = A.part('mu_send', at(U['send'], top_), None, FACE); f = lambda d, z: lift(sq(.0390 - 2 * d, .0310 - 2 * d, .0026, 3)(), z); loft(p, 'cream', [f(0, .001), f(0, .0082), f(.0005, .0092), f(.0016, .0096)]); on(p, 'send', .0356, None, lambda x, y: .0098, None, 1, 'S', 'S_unit')
     # cables: down through the deck, and up the wall to the cameras
     for i, (x, r) in enumerate(((.655, .0085), (.672, .0065), (.640, .0085))): b.tube('rubber', [(.52 - i * .05, 1.935, 1.20 + i * .06), (.60, 1.965, 1.19 + i * .05), (x + .004, 1.95 - i * .012, 1.12), (x, 1.90 - i * .008, 1.03), (x, 1.895 - i * .008, .99)], r, 9, smooth=5); b.lathe('black', [(r + .006, 0), (r + .006, .020), (r + .002, .032), (r, .034)], (.52 - i * .05, 1.932, 1.20 + i * .06), (0, .4, 0), seg=12)
     b.tube('rubber', [(.452, 1.885, 1.062), (.520, 1.885, 1.062), (.590, 1.882, 1.060), (.632, 1.877, 1.048), (.640, 1.874, 1.020), (.640, 1.874, .99)], .0070, 9, smooth=5); b.lathe('steel', [(.0135, 0), (.0135, .008), (.0105, .010), (.0105, .018), (.0075, .021)], (.450, 1.885, 1.062), (0, PI / 2, 0), seg=6)

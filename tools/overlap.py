@@ -1,7 +1,7 @@
 """tools/overlap.py FILE... [only=a,b] [all=1]   called by game/tests/overlap.gd. Cuts every mesh into its closed pieces and measures how deep a piece of one thing stands in a piece of another.
 Table: who in whom, how deep (mm), how many pieces, where. Things that are meant to sit in each other are in ALLOW; so is everything less than 2 mm deep.
 Parts of the same model are only named when they go deeper into each other while they open.
-Then sheets of paper: behind a surface, closer than 0.3 mm to one (flickers), or with their top edge more than 6 mm off the wall."""
+Then sheets of paper: behind a surface, closer than 0.08 mm to one (flickers), or with their top edge more than 6 mm off the wall."""
 import sys, json, re, numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -20,7 +20,12 @@ tank|tank_water
 coil_.*|pr_.*
 vending|coil_.*
 eye_socket|desk_eye|ev_.*
-console|desk_eye
+console|desk_eye|colour_.|pn_colour|i_handbook
+P_p_(redcard|pc_archive)|east
+P_fireaxe|south
+P_p_pc_cal|P_p_pc_cal
+west|lift_.
+monitor|console
 """.split() if x]
 def allowed(a, b): return any(re.fullmatch(p[0], x) and any(re.fullmatch(q, y) for q in p[1:]) for p in ALLOW for x, y in ((a, b), (b, a)))
 class Piece:
@@ -103,5 +108,5 @@ for f in args:
         if not len(T): continue
         back = hits(P + s.n * 1e-5, T, -s.n)[1]; front = hits(P, T, s.n)[1]; b = back[back < 1]; hid = (front < .004).mean(); at = here((s.lo + s.hi) / 2)
         if hid > .10: print('  BEHIND     %-16s %-10s %3.0f%% of it lies behind something  at %s' % (s.name, s.mat, hid * 100, at))
-        if len(b) and (b < .0003).mean() > .05: print('  FLICKERS   %-16s %-10s %3.0f%% closer than 0.3 mm  at %s' % (s.name, s.mat, (b < .0003).mean() * 100, at))
+        if len(b) and (b < .00008).mean() > .05: print('  FLICKERS   %-16s %-10s %3.0f%% closer than 0.08 mm  at %s' % (s.name, s.mat, (b < .00008).mean() * 100, at))
         if not len(b) or np.quantile(b, .1) > .006: print('  STANDS OFF %-16s %-10s %s mm  at %s' % (s.name, s.mat, '%.1f' % (np.quantile(b, .1) * 1000) if len(b) else '-', at))

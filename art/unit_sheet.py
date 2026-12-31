@@ -13,24 +13,24 @@ def S(name, w, h, k, rough=.6, metal=0.):
     return go
 
 # ---------------------------------------------------------------- the unit
-KNOB, SPAN, MID, SLOT, LAMP, SEND = (160, 225, 290), 300 / 9, 37, 57, (116.5, 37), (345, 37)   # console.py puts the real parts on these places
+WIDE = 430; KNOB, SPAN, MID, SLOT, LAMP, SEND = (166, 239, 312), 300 / 9, 37, 57, (116.5, 37), (384, 37)   # console.py puts the real parts on these places
 def soft(s, x, y, rx, ry): return blur(s.ell(x, y, rx, ry), .35 * min(rx, ry) * s.k)
-@S('front', 372, 80, 4.9, .5)
+@S('front', WIDE, 80, 4.6, .5)
 def _(s):
-    """the whole face of the unit as one engraved plate: slot at the left, three dials, SEND"""
+    """the whole face of the unit as one engraved plate: slot at the left, three dials, SEND. Leaning in, a millimetre is less than a pixel of a small screen: nothing that matters is less than 10 mm high"""
     s.plate((58, 66, 66), wear=.45, r=3, edge=(120, 126, 122), t=.7); c = 'gorton'
-    s.ink(s.text(SLOT, 13, 'PROGRAM', c, 8.2, 'cm', track=.7), WHITE, 'engraved'); s.ink(s.lines([[(13, 21), (13, 18), (31, 18)], [(101, 21), (101, 18), (83, 18)]], .5), WHITE, 'engraved'); s.ink(s.text(SLOT, 64, 'PRINT SIDE UP', 'gortonn', 5.4, 'cm', track=.3), WHITE, 'engraved', .8)
+    s.ink(s.text(SLOT, 12, 'PROGRAM', 'helvcb', 14, 'cm', track=1.2), WHITE, 'engraved'); s.ink(s.lines([[(9, 25), (9, 21), (105, 21), (105, 25)]], .7), WHITE, 'engraved'); s.ink(s.text(SLOT, 65, 'PRINT SIDE UP', 'helvcb', 9.5, 'cm', track=.5), WHITE, 'engraved', .8)
     for cx, t in zip(KNOB, 'ABC'):
-        s.ink(s.text(cx, 69.5, t, c, 10, 'cm'), WHITE, 'engraved')
+        s.ink(s.text(cx, 68.5, t, 'helvcb', 15, 'cm'), (232, 190, 92), 'engraved')
         for d in range(10):
-            a = math.radians(-150 + d * SPAN); q, n = math.sin(a), -math.cos(a); s.ink(s.lines([[(cx + q * 20.6, MID + n * 20.6), (cx + q * 23.2, MID + n * 23.2)]], .8), WHITE, 'engraved'); s.ink(s.text(cx + q * 28, MID + n * 28, str(d), 'helvcb', 7.4, 'cm'), WHITE, 'engraved')
-    for x in (6, 366):
+            a = math.radians(-150 + d * SPAN); q, n = math.sin(a), -math.cos(a); s.ink(s.lines([[(cx + q * 20.4, MID + n * 20.4), (cx + q * 22.8, MID + n * 22.8)]], 1.1), WHITE, 'engraved'); s.ink(s.text(cx + q * 29.5, MID + n * 29, str(d), 'helvcb', 13.4, 'cm'), WHITE, 'engraved')
+    for x in (6, WIDE - 6):
         for y in (6, 74): s.shade(1 - .35 * s.ell(x, y, 3.6))
     s.scuff(.5); s.dirt(.35)
-    for x in KNOB: s.stain(np.clip(soft(s, x, 46, 34, 26) * blur(s.noise(12, 3), 2), 0, 1), (30, 30, 26), .3)
-@S('send', 34, 34, 9, .45)
+    for x in KNOB: s.stain(np.clip(soft(s, x, 46, 34, 26) * blur(s.noise(12, 3), 2), 0, 1), (30, 30, 26), .18)
+@S('send', 42, 34, 8, .45)
 def _(s):
-    s.plate((150, 142, 118), wear=.3, r=3); s.ink(s.text(17, 17.4, 'SEND', 'gorton', 7.6, 'cm', track=.4), INK, 'engraved'); s.stain(soft(s, 18, 20, 13, 11), (96, 84, 58), .4); s.dirt(.3)
+    s.plate((168, 158, 130), wear=.3, r=3); s.ink(s.text(21, 17.2, 'SEND', 'helvcb', 15.5, 'cm', track=.6, maxw=36), INK, 'engraved'); s.stain(soft(s, 22, 20, 16, 11), (96, 84, 58), .22); s.dirt(.3)
 
 # ---------------------------------------------------------------- the cards: thick fibre board, a band of colour on the edge that stays outside
 CARDS = dict(cal=('TEST', 'TS', (196, 190, 168), INK, 'steps'), power=('LOAD', 'LD', (176, 58, 40), WHITE, 'bars'), signal=('WAVE', 'WV', (44, 96, 108), WHITE, 'wave'), archive=('FILE', 'FL', (182, 138, 44), INK, 'lines'), net=('PLAN', 'PL', (70, 104, 62), WHITE, 'net'))
@@ -89,7 +89,7 @@ def main():
         out[n] = dict(u0=x / SIDE, u1=(x + s.W) / SIDE, v0=1 - (y + s.H) / SIDE, v1=1 - y / SIDE, w=s.w, h=s.h)
     os.makedirs(OUT, exist_ok=True)
     for k, a in (('col', A), ('nrm', N), ('orm', O)): f = 'S_unit_%s.png' % k; Image.fromarray(a).save(os.path.join(OUT, f)); shutil.copy(os.path.join(OUT, f), os.path.join(GAME, f))
-    print(len(out), 'pictures, used down to line', used); out['places'] = dict(knob=KNOB, mid=MID, slot=SLOT, lamp=LAMP, send=SEND)
+    print(len(out), 'pictures, used down to line', used); out['places'] = dict(wide=WIDE, knob=KNOB, mid=MID, slot=SLOT, lamp=LAMP, send=SEND)
     json.dump(out, open(os.path.join(OUT, 'S_unit.json'), 'w'), indent=0)
     if '--look' in sys.argv: o = os.path.join(HERE, '..', 'build', 'shots', 'unit'); os.makedirs(o, exist_ok=True); g = Image.new('RGB', (SIDE, SIDE), (90, 60, 90)); i = Image.fromarray(A); g.paste(i, (0, 0), i); g.crop((0, 0, SIDE, min(SIDE, used))).save(os.path.join(o, 'sheet.png'))
 if __name__ == '__main__': main()
