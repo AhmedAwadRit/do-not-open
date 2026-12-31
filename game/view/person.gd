@@ -10,22 +10,22 @@ const V_BODY := 2
 ## head, clothes, height, colours: shirt or suit, trousers. Everybody here is made up.
 const CAST := {
 	"guard": {"head": "a", "wear": "uniform", "shirt": "#a9bfd6", "legs": "#1d222d"},
-	"other": {"head": "b", "wear": "uniform", "shirt": "#e0b4b6", "legs": "#4a1c26", "size": 0.985},
+	"other": {"tape": 5, "head": "b", "wear": "uniform", "shirt": "#e0b4b6", "legs": "#4a1c26", "size": 0.985},
 	"figure": {"head": "t", "wear": "tall", "suit": "#17181b", "legs": "#131416", "wet": 0.85, "still": true},
 	"founder": {"head": "e", "wear": "suit", "suit": "#2b2724", "legs": "#26231f", "size": 1.02},
 	"auditor": {"head": "f", "wear": "suit", "suit": "#4b4f55", "legs": "#43474d", "size": 1.0},
 	"inspector": {"head": "c", "wear": "suit", "suit": "#1f2836", "legs": "#1c2430", "size": 1.05},
-	"relief": {"head": "g", "wear": "uniform", "shirt": "#a9bfd6", "legs": "#1d222d", "size": 0.98},
-	"guard_1961": {"head": "c", "wear": "tunic", "suit": "#26302f", "legs": "#222b2a", "size": 1.04, "cap": true},
-	"guard_1974": {"head": "f", "wear": "uniform", "shirt": "#c9bd9a", "legs": "#3a3226", "size": 1.03, "cap": true},
+	"relief": {"tape": 3, "head": "g", "wear": "uniform", "shirt": "#a9bfd6", "legs": "#1d222d", "size": 0.98},
+	"guard_1961": {"tape": 0, "head": "c", "wear": "tunic", "suit": "#26302f", "legs": "#222b2a", "size": 1.04, "cap": true},
+	"guard_1974": {"tape": 1, "head": "f", "wear": "uniform", "shirt": "#c9bd9a", "legs": "#3a3226", "size": 1.03, "cap": true},
 	"cleaner": {"head": "d", "wear": "lab", "suit": "#6c8ba6", "legs": "#35383d", "size": 0.95},
 	"lab": {"head": "d", "wear": "lab", "suit": "#e6e8e4", "legs": "#2b2e36", "size": 0.97},
 	"robe": {"head": "c", "wear": "lab", "suit": "#5a1520", "legs": "#1a1012"},
-	"officer": {"head": "f", "wear": "tunic", "suit": "#141d36", "legs": "#121a30", "size": 1.02, "cap": true},
-	"officer_2": {"head": "c", "wear": "tunic", "suit": "#141d36", "legs": "#121a30", "size": 1.04, "cap": true},
-	"soldier": {"head": "c", "wear": "tunic", "suit": "#4a5632", "legs": "#3e4829"},
-	"keith": {"head": "e", "wear": "uniform", "shirt": "#d08a4e", "legs": "#2a2d33", "size": 0.98},
-	"starter": {"head": "b", "wear": "uniform", "shirt": "#b4c9df", "legs": "#1d222d", "size": 0.985},
+	"officer": {"tape": 7, "head": "f", "wear": "tunic", "suit": "#141d36", "legs": "#121a30", "size": 1.02, "cap": true},
+	"officer_2": {"tape": 7, "head": "c", "wear": "tunic", "suit": "#141d36", "legs": "#121a30", "size": 1.04, "cap": true},
+	"soldier": {"tape": 7, "head": "c", "wear": "tunic", "suit": "#4a5632", "legs": "#3e4829"},
+	"keith": {"tape": 6, "head": "e", "wear": "uniform", "shirt": "#d08a4e", "legs": "#2a2d33", "size": 0.98},
+	"starter": {"tape": 4, "head": "b", "wear": "uniform", "shirt": "#b4c9df", "legs": "#1d222d", "size": 0.985},
 	"pyjamas": {"head": "g", "wear": "lab", "suit": "#56688c", "legs": "#8c9cb6", "size": 0.98},
 	"workman": {"head": "f", "wear": "lab", "suit": "#776744", "legs": "#3a3833"},
 	"workman_2": {"head": "g", "wear": "lab", "suit": "#776744", "legs": "#2f3238", "size": 0.98},
@@ -124,7 +124,7 @@ static func tinted(k: String, tint: Color, sc := 1.0) -> Dictionary:
 static func one_of(i: int) -> String: return ["guard", "inspector", "guest_1", "auditor", "relief", "guest_2", "guest_3", "founder", "guard_1974", "cleaner", "guest_4", "guard_1961", "other"][i % 13]
 static func tex(n: String) -> Texture2D: return load(DIR + n) if ResourceLoader.exists(DIR + n) else null
 static func mat(n: String, c: Dictionary, d: int) -> Material:
-	var h: String = c.head; var key := "%s|%s|%s|%s|%d" % [n, h, c.get("suit", c.get("shirt", "")), c.get("legs", ""), mini(d, 1)]
+	var h: String = c.head; var key := "%s|%s|%s|%s|%d|%d" % [n, h, c.get("suit", c.get("shirt", "")), c.get("legs", ""), mini(d, 1), int(c.get("tape", -1)) if n == "p_black" else int(c.has("child"))]
 	if mats.has(key): return mats[key]
 	var m: Material; var wet: float = c.get("wet", 0.0)
 	match n:
@@ -150,7 +150,8 @@ static func mat(n: String, c: Dictionary, d: int) -> Material:
 			var s := ShaderMaterial.new(); s.shader = load(DIR + "cloth.gdshader"); var sheet: String = {"p_shirt": "top", "p_trouser": "legs", "p_black": "legs", "p_suit": "suit", "p_linen": "suit", "p_coat": "coat"}.get(n, "legs")
 			for q in ["col", "nrm", "orm"]: s.set_shader_parameter(q + "_tex", tex("%s_%s.jpg" % [sheet, q]))
 			s.set_shader_parameter("tint", Color({"p_shirt": c.get("shirt", "#dcdcd8"), "p_trouser": c.get("legs", "#1d222d"), "p_suit": c.get("suit", "#222222"), "p_coat": c.get("shirt", "#7d95a8"), "p_apron": c.get("apron", "#3f6b78")}.get(n, "#ffffff"))); s.set_shader_parameter("wet", wet)
-			if n == "p_black": s.set_shader_parameter("weave", 0.0)
+			if n == "p_linen": s.set_shader_parameter("plain", c.has("child"))
+			if n == "p_black": s.set_shader_parameter("weave", 0.0); s.set_shader_parameter("tape_tex", tex("tapes.png")); s.set_shader_parameter("tape", float(c.get("tape", -1)))
 			m = s
 	mats[key] = m; return m
 

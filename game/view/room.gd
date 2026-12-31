@@ -74,6 +74,8 @@ var mir_vp: SubViewport
 var mir_cam: Camera3D
 var mir_mid := Vector3.ZERO
 var mir_size := Vector2.ONE
+var mir_new := true ## not drawn yet at this size
+var mir_at := 0
 var col_lit := [0.0, 0.0, 0.0, 0.0]
 var puffs := []
 var desk := Desk.new() ## the covers and everything on the console that is not one straight line
@@ -182,7 +184,7 @@ func quality(q: int, refl: int, fx := -1) -> void:
 	if q >= 2 and gi == null: _voxels()
 	if gi: gi.visible = q >= 2
 	if motes == null: _motes()
-	if mir_vp: var pm: float = [460.0, 700.0, 1000.0, 1400.0][clampi(refl, 0, 3)]; mir_vp.size = Vector2i(int(mir_size.x * pm), int(mir_size.y * pm)); mir_vp.msaa_3d = Viewport.MSAA_2X if refl >= 2 else Viewport.MSAA_DISABLED
+	if mir_vp: var pm: float = [460.0, 700.0, 1000.0, 1400.0][clampi(refl, 0, 3)]; mir_vp.size = Vector2i(int(mir_size.x * pm), int(mir_size.y * pm)); mir_new = true; mir_vp.msaa_3d = Viewport.MSAA_2X if refl >= 2 else Viewport.MSAA_DISABLED
 	motes.visible = fx >= 1; motes.amount_ratio = [0.0, 0.4, 0.8, 1.0][fx]
 	env.ambient_light_energy = 0.10 if not passes_light() else 0.055
 func _voxels() -> void:
@@ -518,9 +520,12 @@ func _mirror() -> void:
 	var q := QuadMesh.new(); q.size = mir_size; var mi := MeshInstance3D.new(); mi.mesh = q; mi.material_override = m; mi.name = "Glass"; add_child(mi); mi.position = mir_mid; mi.rotation.y = PI / 2; n.mirror_glass = mi
 func _reflect(cam: Camera3D) -> void:
 	if mir_vp == null or cam == null: return
-	var e := cam.global_position; var to := mir_mid - e; var near: bool = visible and to.length() < 3.2 and e.x > mir_mid.x + 0.03 and to.normalized().dot(-cam.global_basis.z) > 0.25
-	mir_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if near else SubViewport.UPDATE_DISABLED
-	if not near: return
+	var e := cam.global_position; var to := mir_mid - e; var ahead: bool = visible and e.x > mir_mid.x + 0.03 and to.normalized().dot(-cam.global_basis.z) > 0.25; var near := ahead and to.length() < 3.2
+	# from across the room twice a second is enough. A picture that was never drawn shows whatever lay in the card's memory: coloured noise
+	var now := Time.get_ticks_msec(); var once: bool = not near and (ahead or mir_new and visible and e.x > mir_mid.x + 0.03) and (mir_new or now - mir_at > 500)
+	mir_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if near else SubViewport.UPDATE_ONCE if once else SubViewport.UPDATE_DISABLED
+	if not near and not once: return
+	mir_new = false; mir_at = now
 	var d := e.x - mir_mid.x; mir_cam.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(mir_mid.x - d, e.y, e.z)); mir_cam.set_frustum(mir_size.y, Vector2(mir_mid.z - e.z, mir_mid.y - e.y), d, 12.0)
 
 # ------------------------------------------------------------------ foam, and people who come down in the lift
