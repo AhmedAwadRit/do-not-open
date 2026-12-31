@@ -18,7 +18,7 @@ const CAST := {
 	"relief": {"head": "g", "wear": "uniform", "shirt": "#a9bfd6", "legs": "#1d222d", "size": 0.98},
 	"guard_1961": {"head": "c", "wear": "tunic", "suit": "#26302f", "legs": "#222b2a", "size": 1.04, "cap": true},
 	"guard_1974": {"head": "f", "wear": "uniform", "shirt": "#c9bd9a", "legs": "#3a3226", "size": 1.03, "cap": true},
-	"cleaner": {"head": "d", "wear": "coat", "shirt": "#7d95a8", "apron": "#3f6b78", "legs": "#35383d", "size": 0.95},
+	"cleaner": {"head": "d", "wear": "lab", "suit": "#6c8ba6", "legs": "#35383d", "size": 0.95},
 	"lab": {"head": "d", "wear": "lab", "suit": "#e6e8e4", "legs": "#2b2e36", "size": 0.97},
 	"robe": {"head": "c", "wear": "lab", "suit": "#5a1520", "legs": "#1a1012"},
 	"officer": {"head": "f", "wear": "tunic", "suit": "#141d36", "legs": "#121a30", "size": 1.02, "cap": true},
@@ -94,7 +94,8 @@ func build(k: Variant, d := 2) -> Person:
 	if not k is String and c.get("wear") == "coat" and not c.has("apron"): c = c.duplicate(); c["wear"] = "lab"; c["suit"] = c.get("shirt", "#e6e8e4") # a plain coat: without the tabard
 	model = (load(DIR + "head_%s.glb" % c.head) as PackedScene).instantiate(); add_child(model); sk = model.find_children("*", "Skeleton3D", true, false)[0]
 	for f: String in [c.wear] + (["cap_" + c.head] if c.get("cap", false) else []):
-		var w: Node = (load(DIR + "wear_%s.glb" % f) as PackedScene).instantiate()
+		var g: PackedScene = load(DIR + "wear_%s.glb" % f); if g == null: g = load(DIR + "wear_suit.glb") # better a suit than nobody
+		var w: Node = g.instantiate()
 		for mi: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false): mi.owner = null; mi.get_parent().remove_child(mi); sk.add_child(mi); mi.skeleton = NodePath(".."); if f.begins_with("cap"): caps.append(mi)
 		w.free()
 	model.scale = Vector3.ONE * float(c.get("size", 1.0))
@@ -134,7 +135,7 @@ static func mat(n: String, c: Dictionary, d: int) -> Material:
 			if h == "t": s.albedo_color = Color(0.62, 0.66, 0.68)
 			m = s
 		"p_eye":
-			var s := StandardMaterial3D.new(); s.albedo_texture = tex("eye_%s.png" % LOOK[h][2]); s.roughness = 0.35; s.metallic_specular = 0.4; s.albedo_color = Color(0.80, 0.80, 0.80) if h != "t" else Color(0.5, 0.52, 0.52); m = s
+			var s := StandardMaterial3D.new(); s.albedo_texture = tex("eye_%s.png" % LOOK[h][2]); s.roughness = 0.35; s.metallic_specular = 0.4; s.albedo_color = Color(0.56, 0.55, 0.54) if h != "t" else Color(0.5, 0.52, 0.52); m = s
 		"p_cornea":
 			var s := StandardMaterial3D.new(); s.albedo_color = Color(0, 0, 0, 1); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.roughness = 0.06; s.metallic_specular = 0.5; s.render_priority = 1; m = s
 		"p_lash":
@@ -204,9 +205,9 @@ func drive(velocity: Vector3, yaw: float, pitch: float, dt: float) -> void:
 func walk_to(target: Vector3, speed := 1.2, end := INF, how := "", seconds := 0.0) -> Signal:
 	if sk == null: return arrived
 	var d := target - global_position; var far := Vector2(d.x, d.z).length(); auto = true; sit(false)
-	if how == "" and far < 0.45: how = "keep"
+	if how == "" and far < 0.45: how = "keep"; speed = minf(speed, 0.5)
 	if seconds > 0.0:
-		var yaw := rotation.y; var t := seconds; var to := atan2(d.x, d.z)
+		var yaw := global_rotation.y; var t := seconds; var to := atan2(d.x, d.z)
 		if how != "keep": t -= maxf(absf(wrapf(to + (PI if how == "back" else 0.0) - yaw, -PI, PI)) - 0.8, 0.0) / 2.4; yaw = to
 		if end < INF: t -= maxf(absf(wrapf(end - yaw, -PI, PI)) - 0.3, 0.0) / 2.4 + 0.2
 		t = maxf(t, 0.4); speed = clampf((t - sqrt(maxf(t * t - 2.45 * far, 0.0))) / 1.225, 0.25, 2.7)

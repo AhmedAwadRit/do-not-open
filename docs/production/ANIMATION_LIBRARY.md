@@ -116,7 +116,7 @@ From `STAGING.md`. "Nearest" means there is no clip of its own.
 | letgo, emergency | under the elbows, in step | `pose("escort_r")` left of you, `pose("escort_l")` right of you, both `walk_to` |
 | betweenfloors, pleaseopen, beanstalk | on the ladder | `loop("climb", speed)`; hanging on: `loop("climb", 0.01)`; one rung is 28 cm |
 | stolefish | caps come off | `act("cap_off")`; only heads with a cap: guard_1961, guard_1974, officer |
-| fasthands | looks at the watch, toast in the mouth | `watch`, toast with `put_on(toast, 0.222)`. One arm in a sleeve: no clip, nearest `carry` with the coat over the arm |
+| fasthands | looks at the watch, toast in the mouth | `watch`, toast with `put_on(toast, 0.186)`. One arm in a sleeve: no clip, nearest `carry` with the coat over the arm |
 | audit, everyrule | gets up, begins, sits, ticks | `sit(false)`, `talk`, `sit(true)`, `write`. A stamp: nearest `put_down` |
 | ribbon, naproom | only the eyes | `clasped`, `look_at_point`; the eyes go first, the head follows |
 | tomorrow | laughs, signs, finger to the lips | `laugh`, `sign`, `hush` kept |
