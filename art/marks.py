@@ -193,14 +193,15 @@ def _(s):
     s.ghost(-.735, 1.17, .015, 2.03, .22); s.ghost(-1.23, 1.10, -.87, 1.76, .25); s.hands(-.88, 1.40, .07, .16, .6); s.hands(-1.05, 1.80, .10, .04, .35)
     # numbers pencilled by the telephone, and heights by the machine: everybody is measured when they start. One of them was tall
     P = '#23262c'; g = np.random.RandomState(3)
-    def scrawl(u, v, t, h=.030, a=0.):
+    def scrawl(u, v, t, h=.030, k=.75, worn=.30):
         from PIL import ImageFont
         def f(d, q, Q): im = ImageFont.truetype(os.path.join(HERE, '..', 'game', 'assets', 'fonts', 'h_quick.ttf'), int(h * 1.6 * q)); d.text(Q(u, v + h), t, font=im, fill=255)
-        s.paint(s.draw(f) * smooth(.30, .50, fine) * .75, P, .05, -.04)
+        s.paint(s.draw(f) * smooth(worn, worn + .20, fine) * k, P, .05, -.04)
     for u, v, t in ((-.865, 1.62, '0 for out'), (-.862, 1.575, '304 = us'), (-.86, 1.53, 'NOT 340'), (-.868, 1.33, 'wipe it after')): scrawl(u, v, t)
     for v, t in ((1.62, 'P.'), (1.655, 'Ines'), (1.71, 'R.'), (1.742, 'me'), (1.79, 'Old T.'), (1.835, 'R. (boots)'), (2.305, 'night shift')): s.paint(s.lines([[(1.170, v), (1.215 + g.uniform(-.01, .02), v + g.uniform(-.001, .001))]], .0014) * .8, P, .05, -.05); scrawl(1.220, v - .008, t, .022)
     s.paint(s.lines([[(1.170, 1.58), (1.171, 2.33)]], .0011) * .5, P, .05); crack(s, .06, 2.03, .5, .7, seed=5); crack(s, 1.25, .62, .4, 1.4, seed=9); filler(s, 1.28, .70, 1.46, .86); s.ghost(1.28, 1.86, 1.49, 2.15, .3, .02); s.ghost(-1.46, 1.82, -1.25, 2.09, .28, -.02); s.smears((1.12, .3, 1.24, 1.2), 14, (.02, .06), k=.6)
     s.stain(s.blob(1.30, 2.45, .30, .14, 3), k=.7)
+    was = s.rs.get_state(); scrawl(-.874, 1.664, 'no', .040, .95, .05); s.rs.set_state(was)   # later, by somebody who had tried it; the rest of the wall is painted as if it had not been
 @sheet('S', 4.4, 2.6, 560, -2.2, 0)
 def _(s):
     n, fine = wall(s, ((-.80, 1.3, .10, 1.2, .13), (-1.64, 1.1, .5, .12, .10), (.83, .2, .1, .3, .08), (2.1, .2, .2, .3, .05)), 3)
