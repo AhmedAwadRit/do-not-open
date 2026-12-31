@@ -30,7 +30,20 @@ func _ready() -> void:
 	ui.ticking = false; var t1 := 0.0
 	while t1 < 14.0 and not told.all(func(t): return seen.has(t)): press(["window", "plant", "calendar", "clock"][int(t1 * 5.0) % 4]); await wait(0.2); t1 += 0.2; both = maxi(both, ui.on_glass().filter(func(l): return not l.sound).size())
 	ok("three lines of Control, all shown (%.1f s)" % t1, told.all(func(t): return seen.has(t))); ok("one voice at a time (%d)" % both, both <= 1)
+	# keys: another one for the torch, crouching by pressing and by holding, a key asked for by the form
+	m.g.close_read(); m.begin(); m.intro = 0.0; await wait(0.5); ui.clear(); m.set_opt("keys", {torch = [KEY_G, 0]}); var lit: bool = m.g.state.flash; key(KEY_F); await wait(0.1); ok("the old key does nothing", m.g.state.flash == lit); key(KEY_G); await wait(0.1); ok("the new key is the torch", m.g.state.flash != lit)
+	key(KEY_C); await wait(0.1); var a: bool = m.low; key(KEY_C); await wait(0.1); ok("pressed once: down, pressed again: up", a and not m.low)
+	m.set_opt("crouch_hold", true); key(KEY_C, 1); await wait(0.1); a = m.low; key(KEY_C, 0); await wait(0.1); ok("held: down only as long as it is held (needs a real key: %s)" % a, not m.low); m.set_opt("crouch_hold", false)
+	m.pause(); await wait(0.3); m.show_settings(); m.forms.part = 5; await wait(0.8); m.forms.asking = ["run", 1]; key(KEY_H); await wait(0.1); ok("the form takes the key", Keys.now.run[1] == KEY_H and m.sett.keys.has("run")); m.forms.asking = ["run", 1]; key(KEY_ESCAPE); await wait(0.1); ok("Esc leaves it and does not close the form", Keys.now.run[1] == KEY_H and m.paper.shown and m.mode == m.PAUSE); m.set_opt("keys", {}); m.resume()
+	# writing in the back of the journal: letters are letters, not commands
+	m.notebook(); await wait(0.8); var b: Notebook = m.forms.book; b.to_part(b.notes_part()); await wait(0.6); key(KEY_ENTER); for q: Array in [[KEY_J, "j"], [KEY_F, "f"], [KEY_BACKSPACE, ""], [KEY_1, "1"], [KEY_ENTER, ""], [KEY_E, "e"]]: key(q[0], 2, q[1])
+	ok("written: %s" % b.own().c_escape(), b.own() == "j1\ne" and m.paper.shown); key(KEY_ESCAPE); ok("Esc puts the pencil away first", not b.writing and m.paper.shown); key(KEY_ESCAPE); await wait(0.3); ok("and then shuts the journal; you are back in the room", not m.paper.shown and m.mode == m.PLAY); ok("the notes are kept", m.g.save.own_notes == "j1\ne")
 	print("TALK %s" % ("PASS" if bad == 0 else "FAIL %d" % bad)); get_tree().quit(bad)
+## down: 1 only down, 0 only up, 2 both
+func key(c: int, down := 2, letter := "") -> void:
+	for d: int in [1, 0]:
+		if down != 2 and down != d: continue
+		var e := InputEventKey.new(); e.physical_keycode = c as Key; e.keycode = c as Key; e.unicode = letter.unicode_at(0) if letter else 0; e.pressed = d == 1; e.set_meta("test", true); m._input(e)
 func press(id: String) -> void: m.g.act(id)
 func count(ui: UI, words: String) -> int: return ui.lines.filter(func(l): return words in l.whole).size()
 func wait(t: float) -> void: await get_tree().create_timer(t).timeout

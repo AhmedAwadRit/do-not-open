@@ -185,7 +185,7 @@ func _line(p: Paper, o: Dictionary, i: int, x: float, y: float, w: float, said: 
 			p.hand("h_neat", 31, Vector2(x + 4, y), t, Color(0.10, 0.09, 0.11))
 			var n := 0; while n < t.length() and t[n] in "0123456789.-": n += 1
 			while n > 0 and t[n - 1] in ".-": n -= 1
-			if o.first and n > 1: p.ring(Rect2(x + 2, y - 20, Paper.width("h_neat", 31, t.left(n)) + 4, 18), Color(CRAYON, 0.62), 1.8) # the figures are what one looks for
+			if o.first and n > 1: p.ring(Rect2(x + 6, y - 20, Paper.width("h_neat", 31, t.left(n)) - 8, 18), Color(CRAYON, 0.62), 1.8) # the figures are what one looks for
 		"now":
 			if o.first: p.curve(PackedVector2Array([Vector2(x - 26, y - 9), Vector2(x - 8, y - 9), Vector2(x - 14, y - 15), Vector2(x - 8, y - 9), Vector2(x - 14, y - 3)]), LEAD, 2.0)
 			p.hand(HAND, 31, Vector2(x, y), t, Color(LEAD, 0.86))
@@ -212,7 +212,7 @@ func _edge(p: Paper) -> void:
 		if not p.dry:
 			var b := StyleBoxFlat.new(); b.bg_color = c; b.corner_radius_top_right = 9; b.corner_radius_bottom_right = 9; b.shadow_color = Color(0, 0, 0, 0.35); b.shadow_size = 4; b.shadow_offset = Vector2(1, 2); p.pad.draw_style_box(b, r)
 			for k in 7: p.pad.draw_rect(Rect2(1282.0 + k, r.position.y, 1, r.size.y), Color(0, 0, 0, (0.10 if on else 0.30) * (1.0 - k / 7.0)))
-		var rows: PackedStringArray = String(all[i]).split(" "); var y := r.get_center().y + 7.5 - (rows.size() - 1) * 12.0
+		var rows: PackedStringArray = String("Observed" if all[i] == "Observations" else all[i]).split(" "); var y := r.get_center().y + 7.5 - (rows.size() - 1) * 12.0
 		for q in rows: p.text("helvcb", minf(23.0, 23.0 * 99.0 / Paper.width("helvcb", 23, q)), Vector2(1289.0, y), q, Color(0.15, 0.11, 0.08) if on else Color(0.15, 0.11, 0.08, 0.86)); y += 24.0
 		if data.get(i, []).any(func(e): return e.get("fresh", false)): p.disc(Vector2(r.end.x - 11, r.position.y + 12), 5.4, CRAYON)
 		p.hit(r.grow(-6), func(): to_part(i), "press", false)
