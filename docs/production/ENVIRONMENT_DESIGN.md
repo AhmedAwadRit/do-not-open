@@ -112,6 +112,8 @@ On the east wall the old test had removed 3,393 faces, 0.57 square metres, that 
 
 Holes were tested without the clean-up's own rule: a million random rays from eye heights all over the floor. A ray that meets the back of a face looks through a hole or at a skin with one side.
 
+Hits from behind, final state: shell 0.00 %, door 0.03 %, south 0.13 %, north 0.11 % (21.6 % while the shelf boards had one skin), cabinet 0.06 %, east 0.04 %, west 0.05 %, bits 0.38 %. One ray of a million met nothing at all. The rule tests passed 4846 of 4846 with these models.
+
 ## Still weak
 
 - **West wall and door are the coarsest.** They carry the most surface on one 2048 sheet, see the table. The game lays real-size detail over every sheet, so it does not look blurred at 30 cm, but stains and chips have soft edges there. Remedy: give the lift car a sheet of its own.
