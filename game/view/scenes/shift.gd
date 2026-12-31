@@ -27,7 +27,7 @@ static func _view(s: Stage, size: Vector2i, xf: Transform3D, fov := 50.0, amb :=
 static func _glass(v: SubViewport, tone := Color.WHITE) -> StandardMaterial3D: var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = v.get_texture(); m.albedo_color = tone; return m
 ## The same on a small green tube
 static func _green(v: SubViewport, power := 1.5) -> ShaderMaterial:
-	var sh := Shader.new(); sh.code = "shader_type spatial; render_mode unshaded; uniform sampler2D pic : source_color, filter_linear; uniform float power = 1.5; void fragment() { vec2 u = UV - 0.5; u *= 1.0 + 0.10 * dot(u, u); vec2 q = u + 0.5; float l = 0.0; for (int i = -1; i < 2; i++) { l += dot(texture(pic, q + vec2(float(i) * 0.0022, 0.0)).rgb, vec3(0.33, 0.56, 0.11)) / 3.0; } l = pow(l, 0.85) * power + 0.025; l *= 0.84 + 0.16 * sin(q.y * 620.0); l *= 0.96 + 0.04 * sin(q.y * 9.0 - TIME * 3.0); l *= 1.0 - 1.3 * dot(u, u); l *= step(abs(u.x), 0.5) * step(abs(u.y), 0.5); ALBEDO = vec3(0.10, 0.92, 0.38) * l + vec3(0.6, 0.5, 0.5) * max(0.0, l - 0.9); }"
+	var sh: Shader = load("res://shaders/scene_green.gdshader")
 	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("pic", v.get_texture()); m.set_shader_parameter("power", power); return m
 static func _quad(s: Stage, m: Material, size: Vector2, at: Vector3, rot := Vector3.ZERO, into: Node3D = null) -> MeshInstance3D: var q := QuadMesh.new(); q.size = size; var o := s.D._mesh(q, m, at, rot, into); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return o
 ## Sharp at one distance only
@@ -88,7 +88,7 @@ static func _cord(s: Stage, from: Callable, to: Callable, q: Dictionary, n := 38
 	return o
 ## Dust that settles on a thing: mostly on what looks up. q[0]: how much
 static func _dusty(o: Node3D, q: Array, s: Stage, col := Color(0.55, 0.53, 0.49)) -> void:
-	var sh := Shader.new(); sh.code = "shader_type spatial; render_mode blend_mix, depth_draw_never; uniform float k = 0.0; uniform vec3 col : source_color; uniform sampler2D cloud : repeat_enable; varying vec3 n; varying vec3 p; void vertex() { n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; } void fragment() { float g = texture(cloud, p.xz * 9.0 + p.y * 5.0).r; ALBEDO = col * (0.75 + 0.5 * g); ROUGHNESS = 1.0; SPECULAR = 0.05; ALPHA = clamp(k * (0.35 + 0.9 * n.y + 0.5 * (g - 0.5)) * 1.3, 0.0, 0.96); }"
+	var sh: Shader = load("res://shaders/scene_dusty.gdshader")
 	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("col", col); m.set_shader_parameter("cloud", load(Mats.TEX + "w_noise.webp")); var all := o.find_children("*", "MeshInstance3D", true, false); if o is MeshInstance3D: all.append(o)
 	for mi: MeshInstance3D in all: mi.material_overlay = m
 	s.every(func(_t: float, _d: float) -> void: m.set_shader_parameter("k", q[0]))
@@ -307,7 +307,7 @@ func longestshift() -> void:
 		st.room.n.clock_s.transform = hand * Transform3D(Basis(Vector3.BACK, -sec[0] / 60.0 * TAU), Vector3.ZERO))
 	st.undo.append(func() -> void: st.room.n.clock_s.transform = hand)
 	# the fan on the shelf: a disc of blurred blades in front of the still ones
-	var sh := Shader.new(); sh.code = "shader_type spatial; render_mode blend_mix, cull_disabled, depth_draw_never; uniform float ph = 0.0; uniform float blur = 1.0; uniform float vis = 1.0; void fragment() { vec2 p = UV * 2.0 - 1.0; float r = length(p); float a = atan(p.y, p.x) + r * 0.25; float lobe = smoothstep(-0.25, 0.35, cos(4.0 * (a - ph))); float ring = smoothstep(0.10, 0.16, r) * smoothstep(1.0, 0.93, r); ALBEDO = vec3(0.30, 0.31, 0.32); ROUGHNESS = 0.5; ALPHA = ring * vis * mix(lobe * 0.92, 0.55 + 0.12 * cos(2.0 * a - ph * 0.21), blur); }"
+	var sh: Shader = load("res://shaders/scene_longestshift.gdshader")
 	var fm := ShaderMaterial.new(); fm.shader = sh; var fan := _quad(st, fm, Vector2(0.236, 0.236), Vector3.ZERO); fan.transform = Transform3D(Basis(Vector3.UP, 0.35), Vector3(-1.455, 1.9115, -1.735)) * Transform3D(Basis(Vector3.RIGHT, -0.12), Vector3(0, 0.205, -0.015)) * Transform3D(Basis(), Vector3(0, 0, 0.046)); var f := [22.0, 0.0]
 	st.every(func(_t: float, d: float) -> void: f[1] += f[0] * d; fm.set_shader_parameter("ph", f[1]); fm.set_shader_parameter("blur", smoothstep(5.0, 15.0, f[0])))
 	var eye := Vector3(-0.98, 1.58, -0.52); var aim := Vector3(-1.32, 1.62, -1.80); await st.move(eye, aim, 0.95); st.mark("reveal")

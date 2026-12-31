@@ -10,16 +10,6 @@ const SLY := ["chair_turned", "sleeve", "mug_turned", "day_more", "watch_now", "
 const STAY := ["chair_turned", "sleeve", "mug_turned", "stars_moved"] ## until the night is over, or until somebody uses it
 const FOURTH := Vector3(1.0785, 0.255, 0.0140) ## on the desk: one lamp further than the third, in the steel of its cheek
 const THIRTEENTH := Rect2(0.822, -0.0065, 0.206, 0.073) ## on the desk: the blank strip between the lamps and the book
-const LINE := """shader_type spatial;
-render_mode cull_disabled, shadows_disabled;
-uniform vec2 size; uniform float gap;
-float box(vec2 p, vec2 h, float r) { vec2 q = abs(p) - h + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
-void fragment() {
-	vec2 p = (UV - 0.5) * size; float d = box(p, size * 0.5 - 0.004, 0.004); float w = max(fwidth(d), 0.00005);
-	float dark = 1.0 - smoothstep(gap * 0.5 - w * 0.5, gap * 0.5 + w * 0.5, abs(d)); float rim = 1.0 - smoothstep(0.0, w * 1.5, abs(d - gap * 0.5 - w * 0.6));
-	ALBEDO = mix(vec3(0.62, 0.66, 0.64), vec3(0.004), dark); ROUGHNESS = mix(0.35, 1.0, dark); METALLIC = 0.0; SPECULAR = mix(0.5, 0.0, dark);
-	ALPHA = clamp(max(dark, rim * 0.35 * step(0.0, p.y)), 0.0, 1.0) * smoothstep(0.0, 0.0004, gap);
-}"""
 
 var room: Room
 var g: GameRules
@@ -43,7 +33,7 @@ func build(r: Room) -> void:
 	lamp = _hang(0.040 * Vector2.ONE, Transform3D(flat, at.origin)); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.disable_fog = true
 	var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, 0.58, 0.76, 1.0]); gr.colors = PackedColorArray([Color.WHITE, Color(0.72, 0.72, 0.72), Color(0.16, 0.16, 0.16), Color.BLACK])
 	var tx := GradientTexture2D.new(); tx.gradient = gr; tx.fill = GradientTexture2D.FILL_RADIAL; tx.fill_from = Vector2(0.5, 0.5); tx.fill_to = Vector2(1.0, 0.5); tx.width = 128; tx.height = 128; m.albedo_texture = tx; lamp.material_override = m
-	var c := THIRTEENTH.get_center(); at = Room.desk_at(c.x, c.y, 0.0006); seam = _hang(THIRTEENTH.size, Transform3D(flat, at.origin)); var s := ShaderMaterial.new(); s.shader = Shader.new(); s.shader.code = LINE; s.set_shader_parameter("size", THIRTEENTH.size); seam.material_override = s
+	var c := THIRTEENTH.get_center(); at = Room.desk_at(c.x, c.y, 0.0006); seam = _hang(THIRTEENTH.size, Transform3D(flat, at.origin)); var s := ShaderMaterial.new(); s.shader = load("res://shaders/scene_build.gdshader"); s.set_shader_parameter("size", THIRTEENTH.size); seam.material_override = s
 	if room.finds.sheet.has("nought0") and room.n.has("days"):
 		var k := 0.600 / 210.0 # the print is 210 wide, and 0.6 m on the wall
 		for i in 4:
