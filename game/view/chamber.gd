@@ -207,7 +207,11 @@ static func kinds() -> Array:
 ## Draws one tiny triangle of every kind of material the places use, while the game is loading and the screen is black: the graphics card has to prepare each kind once,
 ## and that took up to five seconds when it happened behind an opening door. sets/rehearse.gd makes the file.
 ## Afterwards the pieces wait far below the floor, where no camera sees them: when a setting changes, the card prepares them again by itself, in the background.
+## OFF: on a PC where the driver has prepared nothing yet it took three minutes (31 December, Radeon Pro 5500M, shaders already there), with one picture of 55 seconds. Without it the first door
+## with a new kind of material stops for one to five seconds, once on each PC. The file stays: the export bakes the shaders in it. look.tscn rehearse=1 turns it on for measuring.
+static var rehearsing := false
 static func rehearse(under: Node, cam: Camera3D) -> void:
+	if not rehearsing: return
 	var p := "res://view/sets/rehearse.scn"; if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(p): return
 	var tree := under.get_tree(); var t0 := Time.get_ticks_msec(); ResourceLoader.load_threaded_request(p)
 	while ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: await tree.process_frame

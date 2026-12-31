@@ -25,6 +25,7 @@ func _ready() -> void:
 		elif a.begins_with("speed="): speed = v.to_float()
 		elif a.begins_with("slow="): slow = v == "1"
 		elif a == "mem=1": mem = true
+		elif a == "rehearse=1": Chamber.rehearsing = true
 		elif a.begins_with("pics="): pics = Array(v.split(","))
 		elif a.begins_with("free="): var f := v.split_floats(","); free = [Vector3(f[0], f[1], f[2]), Vector3(f[3], f[4], f[5])]
 		else: kinds.append(a)
