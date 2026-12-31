@@ -23,6 +23,12 @@ What somebody needs who takes this project over tomorrow.
 | start right before an ending | `bash tools/gd.sh res://tests/jump.tscn -- to=ID` |
 | hold every item once | `bash tools/gd.sh res://tests/hands.tscn -- --fresh out=FOLDER` |
 | what a picture costs | `bash tools/gd.sh res://tests/cost.tscn -- --fresh q=2` |
+| what each line of the settings costs | `bash tools/gd.sh res://tests/options.tscn -- --fresh q=1` |
+| the four levels from five places | `bash tools/alone.sh bash tools/gd.sh res://tests/levels.tscn -- --fresh out=ABSOLUTE.csv size=1920x1080` (add `paced` for the pace keeper at work) |
+| what fills the memory of the card | `bash tools/gd.sh res://tests/memory.tscn -- --fresh` |
+| a short film with sound | `bash tools/gd.sh --windowed --resolution 1280x720 --fixed-fps 30 --write-movie ABSOLUTE.ogv res://tests/film.tscn -- --fresh what=tour` (or `what=ID`) |
+| sheets and list of all endings after a full run | `python tools/ending_sheets.py build/review/NAME`, `python tools/coverage.py build/review/NAME` |
+| before and after | `bash tools/gallery.sh`, `python tools/gallery.py` |
 | build one model | `bash art/run.sh art/build_all.py -- north` then `bash tools/gd.sh --headless --import` |
 | bake the bounced light | `bash tools/gd.sh res://tests/voxels.tscn` |
 | list of assets | `python tools/inventory.py` |
@@ -39,3 +45,11 @@ What somebody needs who takes this project over tomorrow.
 ## Where to look first
 
 `STANDARDS.md` (how code, art and commits are done), `EXISTING_MECHANICS.md` (what must never break), `STAGING.md` (what each ending should show), `GRAPHICS_PIPELINE.md`, `KNOWN_ISSUES.md` (what is not right yet).
+
+## Traps
+
+- A new file is not in the repository until it is committed: `S_leaves_col.png` was used for a day without being tracked. After adding assets, `git status` must be empty.
+- To change the layer of something lamps already shine on, use `Mats.relayer(thing, layer)`; setting `layers` directly makes the engine lose count of its lamps.
+- Never more than two games at a time on a PC with 16 GB, and measure only with `tools/alone.sh`.
+- `python tools/textures.py fine` before a release, `fast` afterwards; both only change the `.import` files and what is imported from them.
+- Everything a scene changes in the room goes back through `st.undo`; `room.remember()` and `room.again()` bring back the moment before the ending for "see it again".

@@ -17,6 +17,6 @@ for r in rows:
     look = 'looked at, five stills'; r['played in picture test'] = 'yes' if ok else 'pictures, but the run did not end well'
     r['model review'] = r['material review'] = r['lighting review'] = look; r['animation review'] = 'five stills and script timing; not judged in motion'
     r['audio review'] = 'levels measured in the finished mix; not heard by a person' if i in loud else 'sounds measured one by one; mix not measured, not heard by a person'
-    r['story review'] = 'text read'; r['evidence file'] = 'img/endings/%03d-%03d.jpg' % ((int(r['number']) - 1) // 6 * 6 + 1, min(156, (int(r['number']) - 1) // 6 * 6 + 6)); r['remaining defects'] = fault.get(i, ''); r['status'] = 'complete, with the small fault named' if i in fault else 'complete'
+    r['story review'] = 'text read'; r['evidence file'] = 'img/endings/%03d-%03d.jpg' % ((int(r['number']) - 1) // 6 * 6 + 1, min(156, (int(r['number']) - 1) // 6 * 6 + 6)); r['remaining defects'] = fault.get(i, ''); r['status'] = 'finished, with the small fault named; waits for your look' if i in fault else 'finished; waits for your look'
 with open(P, 'w', encoding='utf8', newline='') as f: w = csv.DictWriter(f, keys); w.writeheader(); w.writerows(rows)
 print(n, 'of', len(rows), 'played to the end with pictures;', len(loud), 'with a measured mix;', len(fault), 'with a known small fault')
