@@ -31,7 +31,11 @@ jobs:
           ./godot --headless --path game --export-release Windows "$PWD/build/DoNotOpen.exe"
           test $(stat -c %s build/DoNotOpen.exe) -gt 150000000
           cp docs/README.txt "build/READ ME.txt"
-          cd build && zip -9 DoNotOpen-Windows.zip DoNotOpen.exe "READ ME.txt"
+          mkdir build/Licences
+          cp CREDITS.md build/Licences/CREDITS.txt && cp LICENSE build/Licences/DO-NOT-OPEN.txt && cp docs/licences/GODOT.txt build/Licences/
+          mkdir build/Licences/Fonts && cp art/fonts/licences/* build/Licences/Fonts/ && cp game/assets/fonts/OFL.txt "build/Licences/Fonts/ALL FONTS.txt"
+          cd build && zip -r -9 DoNotOpen-Windows.zip DoNotOpen.exe "READ ME.txt" Licences
+          ls -l
       - uses: actions/upload-artifact@v4
         with:
           name: game
