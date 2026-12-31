@@ -4,11 +4,15 @@ render_mode specular_schlick_ggx, cull_disabled;
 #include "res://shaders/flesh.gdshaderinc"
 uniform sampler2D col_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable; uniform sampler2D nrm_map : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tint : source_color = vec3(1.0); uniform vec2 threads = vec2(620.0, 1150.0);
-varying vec3 v_n;
+varying vec3 v_n; varying flat float v_mirrored;
+void vertex() { v_mirrored = determinant(mat3(MODEL_MATRIX)) < 0.0 ? 1.0 : 0.0; }
 void fragment() {
-	vec3 n0 = normalize(NORMAL); bool inside = false; if (!FRONT_FACING) { inside = dot(n0, VIEW) > 0.0; if (!inside) n0 = -n0; } // the engine has turned the back already. A triangle turned over in the crook of the arm is still the outside: lit as the inside it was a bright slit
-	 vec4 c = texture(col_map, UV); vec3 n = bend(frame_of(n0, VERTEX, UV), texture(nrm_map, UV).xy, 1.0); vec2 q = UV * threads; float f = 1.0 - smoothstep(0.25, 0.6, max(fwidth(q.x), fwidth(q.y)));
+	// The left arm is the right one mirrored, and the engine then calls every front a back. The outside of the cloth, whichever way the triangle lies:
+	vec3 n0 = normalize(NORMAL) * (FRONT_FACING ? 1.0 : -1.0); bool turned = FRONT_FACING == (v_mirrored > 0.5); bool inside = turned && dot(n0, VIEW) < 0.0; bool crook = turned && !inside; if (inside) n0 = -n0; // crook: turned over in the bend of the arm, still the outside
+	vec4 c = texture(col_map, UV); vec3 n = bend(frame_of(n0, VERTEX, UV), texture(nrm_map, UV).xy, 1.0); vec2 q = UV * threads; float f = 1.0 - smoothstep(0.25, 0.6, max(fwidth(q.x), fwidth(q.y)));
 	vec2 s = sin(q * 6.2831853); float over = step(0.0, sin(q.x * 3.14159265) * sin(q.y * 3.14159265)); n = bend(frame_of(n, VERTEX, UV), vec2(0.5) + 0.5 * vec2(s.x * over, s.y * (1.0 - over)), 0.22 * f);
 	ALBEDO = c.rgb * tint * (1.0 + 0.10 * f * (s.x * s.y)); NORMAL = n; v_n = n0; ROUGHNESS = c.a; SPECULAR = 0.25; if (inside) { ALBEDO *= 0.55; AO = 0.4; }
-	float e = 1.0 - max(dot(n0, VIEW), 0.0); RIM = 0.25 * e; RIM_TINT = 0.8;
+	// The depth of a fold gets no light: triangles turned over, the inside seen anywhere but at the cuff, and fronts whose cloth looks away from the eye. Lit like the rest they were a bright slit at the elbow
+	float deep = crook || inside && UV.y > 0.25 ? 1.0 : smoothstep(0.10, -0.06, dot(n0, VIEW)); ALBEDO *= 1.0 - 0.85 * deep; SPECULAR *= 1.0 - deep; ROUGHNESS = mix(ROUGHNESS, 1.0, deep);
+	float e = 1.0 - max(dot(n0, VIEW), 0.0); RIM = 0.12 * e * (1.0 - deep); RIM_TINT = 0.8;
 }
