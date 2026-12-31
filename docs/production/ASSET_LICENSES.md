@@ -24,13 +24,13 @@ Fonts, characters: each adds its own section here when it lands. Nothing may shi
 
 ## Sound
 
-Raw recordings lie in `art/source/audio/` (not in git) and are fetched by `art/audio/fetch*.py`. Which recording is in which sound, one by one: `AUDIO_ASSET_REGISTER.md`. Each page was read before anything on it was used.
+Raw recordings lie in `art/source/audio/` (not in git) and are fetched by `art/audio/fetch*.py`. Which recording is in which sound, one by one: `AUDIO_ASSET_REGISTER.md`. Everything else in `game/assets/sfx/` was calculated by the scripts in `art/audio/` and belongs to the game. `register.py` stops if a sound uses a recording that is not listed; 1426 files, none without a line. Each page was read before anything on it was used.
 
 | What | By | Page | Licence | Used for |
 |---|---|---|---|---|
-| The Designer's Choice, complete library (174 of its recordings) | Nicholas A. Judy | https://archive.org/details/designers-choice-complete | CC0 1.0 | most of what is touched, opened, dropped or worn |
-| 100 CC0 metal and wood SFX; 100 CC0 SFX #2; 75 CC0 breaking, falling, hit SFX; 80 CC0 creature SFX; 40 CC0 water, splash, slime SFX; 30 CC0 SFX loops (72 of their files) | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx, https://opengameart.org/content/100-cc0-sfx-2, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx, https://opengameart.org/content/80-cc0-creature-sfx, https://opengameart.org/content/40-cc0-water-splash-slime-sfx, https://opengameart.org/content/30-cc0-sfx-loops | CC0 1.0 | impacts, wood, wet things, pumps |
-| 41 single recordings on Wikimedia Commons | many people, each named in the register | https://commons.wikimedia.org, each file's page is in the register | public domain, checked for each file | machines, telephone, radio, knocks, bells, rooms |
+| The Designer's Choice, complete library (189 of its recordings) | Nicholas A. Judy | https://archive.org/details/designers-choice-complete | CC0 1.0 | most of what is touched, opened, dropped or worn |
+| 100 CC0 metal and wood SFX; 100 CC0 SFX #2; 75 CC0 breaking, falling, hit SFX; 80 CC0 creature SFX; 40 CC0 water, splash, slime SFX; 30 CC0 SFX loops (75 of their files) | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx, https://opengameart.org/content/100-cc0-sfx-2, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx, https://opengameart.org/content/80-cc0-creature-sfx, https://opengameart.org/content/40-cc0-water-splash-slime-sfx, https://opengameart.org/content/30-cc0-sfx-loops | CC0 1.0 | impacts, wood, wet things, pumps |
+| 43 single recordings on Wikimedia Commons | many people, each named in the register | https://commons.wikimedia.org, each file's page is in the register | public domain, checked for each file | machines, telephone, radio, knocks, bells, rooms |
 | Ten readings of books | LibriVox volunteers, each named in the register | https://archive.org, each page is in the register | public domain (Public Domain Mark 1.0) | the wordless voices |
 | Barcarolle (Offenbach), 1914 | Victor Military Band; Library of Congress National Jukebox | https://archive.org/details/loc-jukebox-135104-barcarolle | public domain (Public Domain Mark 1.0) | the music on 89.1 |
 | Over the Waves (Rosas), 1912 | Sousa's Band; Library of Congress National Jukebox | https://archive.org/details/loc-jukebox-118300-over-the-waves | public domain (Public Domain Mark 1.0) | the music while you hold |

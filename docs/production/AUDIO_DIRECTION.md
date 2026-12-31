@@ -59,7 +59,38 @@ What was measured: `AUDIO_QA_REPORT.md`.
 - Names are families. `paper` is eight files; all eight are used before one comes back, and never twice running. Notes and dialling tones are single files and are never bent in pitch.
 - A new sound: write it in one of the modules in `art/audio/`, run `bash art/audio/py.sh art/audio/build.py name`, import, and ask for it by name. If it always comes from one place, add it to `FROM`.
 - `bash tools/gd.sh --headless --script res://tests/sounds.gd` says which names have no recording and which endings have no score.
+- A name without a recording is silent. While the game is being made it says `NO SOUND CALLED` once; in the finished game it says nothing.
 - `snd.heard(what, at)` is a signal for captions: the building did something by itself.
+
+## Things that move by themselves
+
+Some parts of the room tell their own moments, and the sound follows them instead of guessing:
+
+| Who tells | What | What is heard |
+|---|---|---|
+| `room.desk.moment` | `catch`, `start` | only when a cover goes by itself: a catch, a short rub. Otherwise the cover's own recording has them |
+| | `tick` | `desk_slat` for each slat and for the round plate, `desk_key` for each key, `desk_screw` |
+| | `stop`, `settle` | `desk_stop`, `desk_settle`; small covers higher, heavy ones lower |
+| | `flap` | `counter`, at the figure of the year that falls |
+| `room.vending` | `relay`, `motor` | `solenoid`, `vend_turn`, `vend_halt` |
+| | `tipped`, `landed` | `vend_tip`, then `vend_can`, `vend_box` or `vend_bag`, by weight |
+| | `coin`, `returned`, `flap`, `rattled` | `coin`, `vend_cup`, `vend_flap`, `vend_feet` by how hard the feet come down |
+
+Because of that the rules' `vend`, and `coin` while the coin goes into the machine, play nothing in the room. In a staged scene `vend` still plays the whole purchase in one recording. The isolator (`mains`), the line switch (`selector`) and the tape deck (`tape`, `rewind`) have no moments of their own; the rules ask for them by name and they sound where they are.
+
+## Small wrong things
+
+Asked for as `q_` and the name in `core/quiet.gd`, at the moment it is seen. None is louder than the thing would be if it did it honestly.
+
+| Name | What is heard |
+|---|---|
+| `q_clock_back` | three ticks, lower, half a second apart, from 0.02; a pause; four quick ones from 2.2 |
+| `q_half_ring` | 0.4 seconds of the bell |
+| `q_slippers_stop` | asked for while you walk: slippers behind the door in step with you, for up to 12 seconds, and one step more when you stop. Asked for while you stand: the one step |
+| `q_kettle_click`, `q_vend_again`, `q_paper_breath`, `q_seam`, `q_fourth_lamp` | the kettle's switch; the relay and the tube, 1.5 seconds; paste letting go; a catch; a relay |
+| `q_bulb_dips` | something large is switched on, floors away, and the hum of the bulb sags |
+
+The others are silent on purpose. A chair, a mug, a sleeve or a fish that has turned while you looked away gives itself away if it makes a noise, and the camera on channel four has no microphone.
 
 ## People
 
@@ -71,11 +102,13 @@ The door, the choir and the giant are nobody. They are calculated: a glottis, an
 
 ## Endings
 
-`ending(id, scene)` and `ending_stop()`. The script also notices by itself when a scene begins and ends, so nobody has to call them. Each of the 55 places behind the door, 49 effects and 31 camera moves has a line of score in the tables at the top of `audio.gd`, and 42 endings have one of their own:
+`ending(id, scene)` and `ending_stop()`. The script also notices by itself when a scene begins and ends, so nobody has to call them. Each of the 55 places behind the door, 49 effects and 31 camera moves has a line of score in the tables at the top of `audio.gd`, and eight endings have one of their own:
 
 - `e_water:-6` a long bed, 6 dB down
 - `~drip:-2:0.8:2` again and again, 0.8 to 2 seconds apart
 - `@4.6 gulp:0` once, after 4.6 seconds
+
+If somebody has staged the ending (`game/view/scenes/`), only the long beds of that score are played; single sounds are the scene's own business. The one exception is the leading sound, table below: it comes by itself at its mark. The beds go down by about 5 dB while it is heard.
 
 A bed behind the door starts when the place is built and is heard through the steel until the door opens.
 

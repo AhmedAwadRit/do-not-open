@@ -2,7 +2,7 @@
 
 Written by `art/audio/register.py`; do not edit by hand. The licence of each source was read on its own page before it was used. Everything here is CC0 1.0 or in the public domain; nobody has to be credited, and everybody is.
 
-484 families, 1354 files, 73 minutes, 66 MB. 221 families are recordings that were cut, cleaned and placed; 216 are recordings with calculated layers on top (a body, a motor, a steel box, a room); 47 are calculated from start to finish.
+499 families, 1426 files, 74 minutes, 67 MB. 224 families are recordings that were cut, cleaned and placed; 226 are recordings with calculated layers on top (a body, a motor, a steel box, a room); 49 are calculated from start to finish.
 
 ## Outside recordings
 
@@ -35,7 +35,7 @@ https://archive.org/details/designers-choice-complete — CC0 1.0
 | bells Timer Ding | x_softboiled |
 | ceramics Bowl Ceramic Pick Up Put Down | clink, e_party, mugdoor, pickup, x_deadman, x_everynumber, x_fifthcup, x_gold, x_habit, x_mother, x_museumpiece, x_softboiled |
 | ceramics Mug Ceramic Small Break | glassbreak |
-| chains Chains Rattling Rustling | chains, door_drag, e_hell, kick, rattle, x_everynumber, x_likely |
+| chains Chains Rattling Rustling | chains, door_drag, e_hell, kick, rattle, vend_feet, x_everynumber, x_likely |
 | clocks Antique Looped | e_clocks |
 | clocks Clocks Ticking Slowly | clockstop, e_clocks, e_cosy |
 | clocks Stopwatch Wind Start Tick Stop | wind |
@@ -68,8 +68,8 @@ https://archive.org/details/designers-choice-complete — CC0 1.0
 | doors Master Bathroom Squeaks | creak, groan, hinge, x_abandoned |
 | doors Metal Mailbox Open Close 01 | fusebox, locker, shutter |
 | doors Metal Mailbox Open Close 02 | flap, locker_shut, x_allon |
-| doors Pet Close | catflap, vend |
-| doors Pet Open | catflap |
+| doors Pet Close | catflap, vend, vend_flap |
+| doors Pet Open | catflap, vend_flap |
 | doors Rec Inside Telephone Booth Hydraulic Releasing Air Then Close | x_allon |
 | doors Retro 50 s Refrigerator Open Close | x_delegation |
 | doors Shed Open Close | e_stone, step_heavy, thud, unlock, x_abandoned, x_planetarium, x_please, x_theirturn, x_underfoot |
@@ -84,9 +84,9 @@ https://archive.org/details/designers-choice-complete — CC0 1.0
 | electricity Tesla Coil Sparking Bursts | spark, x_conductivity, x_wrongkey |
 | fire Campfire Crackling | e_cosy, e_hell, x_everynumber, x_wrongkey |
 | foley Filing Fingernails | door_nail, wall_scratch, x_counting |
-| foley Floor Slide | ceiling, coil, cover_all, cover_dial, cover_roll, vend |
+| foley Floor Slide | ceiling, coil, cover_all, cover_dial, cover_roll, vend, vend_turn |
 | foley Ink Stamp Stamping | stampdown, x_scalemodel |
-| foley Lightbulb Unscrew Screw | cover_screws, screw |
+| foley Lightbulb Unscrew Screw | cover_screws, desk_screw, screw |
 | food Apple Bite Chewing | eat, x_extralarge |
 | food Coffee Into Mug | pour |
 | food Eating Cereal Crunching Gulp | eat, x_extralarge, x_looting |
@@ -119,7 +119,7 @@ https://archive.org/details/designers-choice-complete — CC0 1.0
 | machines Large Running Manitowec | bd_plant, e_machine |
 | machines Maintenance Free Pump Running Looped | bd_plant |
 | mechanical Arcade Game Lever | bolt, lever, mains, x_theirturn, x_unhinged, x_wesaid |
-| mechanical Breville Electric Juicer Toggle Switch | breaker, contactor, cover_all, cover_catch, cover_dial, cover_drawer, cover_hinge, cover_leaves, cover_pop, cover_rise, cover_roll, cover_shut, cover_turn, dip, e_party, foam, glass, kettle, kettleclick, mains, rewind, solenoid, strike, switch, tape, tapestop, unlock, x_camerashy, x_cheater, x_coat, x_conductivity, x_donotquit, x_endofshift, x_everynumber, x_followwire, x_instincts, x_response, x_signal, x_stillwarm, x_theirturn, x_wesaid, x_wronggame, x_zerodays |
+| mechanical Breville Electric Juicer Toggle Switch | breaker, contactor, cover_all, cover_catch, cover_dial, cover_drawer, cover_hinge, cover_leaves, cover_pop, cover_rise, cover_roll, cover_shut, cover_turn, desk_key, dip, e_party, foam, glass, kettle, kettleclick, mains, rewind, solenoid, strike, switch, tape, tapestop, unlock, vend_halt, x_camerashy, x_cheater, x_coat, x_conductivity, x_donotquit, x_endofshift, x_everynumber, x_followwire, x_instincts, x_response, x_signal, x_stillwarm, x_theirturn, x_wesaid, x_wronggame, x_zerodays |
 | mechanical Button Rectangular Press | bigbutton, cover_corner, dead, key_dn, key_up, tone0, tone1, tone2, tone3, tune, vendkey, x_compulsion, x_failsafe, x_nestedgame, x_review |
 | mechanical Car Jack Raise Lower | lever, mains, wheel |
 | mechanical Combination Lock Locking | dialset |
@@ -136,13 +136,13 @@ https://archive.org/details/designers-choice-complete — CC0 1.0
 | mechanical Radio Hand Turbine Dial Turn | knob |
 | mechanical Washing Machine Ratchet Dial Turning | channel, counter, counterset, x_everynumber, x_showingoff |
 | mechanical Winch Wind Up Squeaky Mechanical | cover_screws, mail, screw, x_penpals |
-| metal Air Conditioner Hit | kick, locker_shut, x_allon |
+| metal Air Conditioner Hit | kick, locker_shut, vend_feet, x_allon |
 | metal Back Porch Railing Hit 01 | clunk, far_pipe, x_betweenfloors |
 | metal Back Porch Railing Hit 02 | far_pipe |
 | metal Bang | far_lift, hatch, liftmove, slam, smash, stinger, vendslide, x_bruteforce, x_instincts, x_nothingleft, x_overkill, x_tomorrow, x_twobits, x_unhinged, x_wesaid |
 | metal Big Metal Pail Clanks | clunk, x_mops |
 | metal Bolt Drop | screwdrop |
-| metal Bucket Pick Up Put Down | vend, x_mops |
+| metal Bucket Pick Up Put Down | vend, vend_box, vend_can, vend_cup, x_mops |
 | metal Giant Tub | e_hell, far_metal, hatch, slam, stinger, vendslide, x_bruteforce, x_everynumber, x_tomorrow, x_twobits, x_unhinged, x_wesaid |
 | metal Hit Ring | clunk, far_pipe |
 | metal Metal Bong Konk Dull Resonant | clunk, x_betweenfloors, x_delivery, x_drawadoor, x_employee, x_grievance, x_longestshift, x_unhinged |
@@ -156,8 +156,8 @@ https://archive.org/details/designers-choice-complete — CC0 1.0
 | metal Sign Hit | cover_shut, far_pipe |
 | metal Stake Hammer Hit Tent Vampire | axedoor, x_overkill |
 | metal Valve Squeaks | e_spiral |
-| motors Servo Motor Desk Raise | coil, cover_all, cover_turn, goldrise, vend |
-| objects Aluminum Can Pick Up Put Down | pickup, vend |
+| motors Servo Motor Desk Raise | coil, cover_all, cover_turn, goldrise, vend, vend_turn |
+| objects Aluminum Can Pick Up Put Down | pickup, vend, vend_can |
 | objects Book Page Turn 01 | binder, e_office, letter, notebook, paper, wallpaper, x_everynumber, x_freshcoat, x_policy |
 | objects Book Page Turn 02 | binder, cards, letter, notebook, paper, wallpaper, x_audit, x_everynumber |
 | objects Book Page Turn 03 | binder, cards, letter, notebook, paper, wallpaper, x_everynumber, x_itwasthecat |
@@ -176,19 +176,19 @@ https://archive.org/details/designers-choice-complete — CC0 1.0
 | objects Keys Jingling | coat, key, x_behindyou, x_museumpiece, x_theirturn |
 | objects Pencil Writing | write, x_evacuation, x_penpals, x_stuffy |
 | objects Quarter Drop Spin 01 | coin, coinflip, coinspin, x_likely |
-| objects Quarter Drop Spin 03 | coin, coinflip, x_likely, x_onitsedge |
-| objects Quarter Drop Spin 05 | coin, coinflip |
+| objects Quarter Drop Spin 03 | coin, coinflip, vend_cup, x_likely, x_onitsedge |
+| objects Quarter Drop Spin 05 | coin, coinflip, vend_cup |
 | objects Quarter Drop Spin 07 | coin, coinspin |
-| objects Quarter Drop Spin 08 | coin, coinflip, coinspin |
+| objects Quarter Drop Spin 08 | coin, coinflip, coinspin, vend_cup |
 | objects Quarter Drop Spin 11 | coinspin |
 | objects Shopping Cart Wheels Rolling Looped | spin, x_donotquit, x_grievance |
 | objects Stapler On Paper No Staple | punch |
 | objects Three Hole Paper Punch Punching Holes No Paper | punch |
 | paper Card | cards |
-| paper Cardboard Assorted | parcel |
+| paper Cardboard Assorted | parcel, vend_box |
 | paper Long | x_freshcoat |
 | paper Paper Crumple | crumple, x_drawadoor, x_freshcoat, x_looting, x_museumpiece, x_spareKey |
-| paper Paper Slow | wallpaper |
+| paper Paper Slow | vend_bag, vend_tip, wallpaper |
 | rubber Balloon Stretching | x_factory, x_smile |
 | rubber Rubber Squeaking | squeak, step_lino, x_donotquit, x_duet, x_eyesadjusted, x_grievance, x_handshake, x_identity, x_museumpiece, x_paused, x_statue, x_underfoot |
 | voices Whispering | far_voice, whisper, x_delivery, x_paused, x_policy, x_smallest |
@@ -212,11 +212,11 @@ https://opengameart.org/content/100-cc0-metal-and-wood-sfx — CC0 1.0
 |---|---|
 | metal close 01 | clunk |
 | metal falling 02 | slam, stinger, vendslide, x_bruteforce, x_tomorrow, x_twobits, x_unhinged |
-| metal hit 01 | breaker, cover_all, cover_catch, cover_dial, cover_drawer, cover_hinge, cover_latch, cover_leaves, cover_rise, cover_roll, cover_screws, cover_shut, cover_stuck, cover_turn, mains, x_zerodays |
-| metal hit 02 | breaker, cover_all, cover_catch, cover_dial, cover_drawer, cover_hinge, cover_latch, cover_leaves, cover_rise, cover_roll, cover_screws, cover_shut, cover_stuck, cover_turn, mains |
-| metal hit 03 | breaker, cover_all, cover_catch, cover_dial, cover_drawer, cover_hinge, cover_latch, cover_leaves, cover_rise, cover_roll, cover_screws, cover_shut, cover_stuck, cover_turn, mains, x_donotquit, x_wesaid, x_zerodays |
-| metal hit 04 | breaker, cover_all, cover_catch, cover_drawer, cover_hinge, cover_latch, cover_leaves, cover_rise, cover_roll, cover_shut, cover_stuck, cover_turn, x_zerodays |
-| metal hit 05 | breaker, cover_catch, cover_leaves, cover_rise, cover_shut, cover_stuck, cover_turn, x_zerodays |
+| metal hit 01 | breaker, cover_all, cover_catch, cover_dial, cover_drawer, cover_hinge, cover_latch, cover_leaves, cover_rise, cover_roll, cover_screws, cover_shut, cover_stuck, cover_turn, desk_stop, mains, x_zerodays |
+| metal hit 02 | breaker, cover_all, cover_catch, cover_dial, cover_drawer, cover_hinge, cover_latch, cover_leaves, cover_rise, cover_roll, cover_screws, cover_shut, cover_stuck, cover_turn, desk_stop, mains |
+| metal hit 03 | breaker, cover_all, cover_catch, cover_dial, cover_drawer, cover_hinge, cover_latch, cover_leaves, cover_rise, cover_roll, cover_screws, cover_shut, cover_stuck, cover_turn, desk_stop, mains, x_donotquit, x_wesaid, x_zerodays |
+| metal hit 04 | breaker, cover_all, cover_catch, cover_drawer, cover_hinge, cover_latch, cover_leaves, cover_rise, cover_roll, cover_shut, cover_stuck, cover_turn, desk_stop, x_zerodays |
+| metal hit 05 | breaker, cover_catch, cover_leaves, cover_rise, cover_shut, cover_stuck, cover_turn, desk_stop, x_zerodays |
 | metal sheet 01 | shaker |
 | metal sheet 02 | locker_shut, shaker, x_allon |
 | metal sheet 03 | shaker |
@@ -232,12 +232,12 @@ https://opengameart.org/content/100-cc0-metal-and-wood-sfx — CC0 1.0
 | wood cracking 03 | e_frost, snap, x_simondidnt |
 | wood cracking 04 | e_frost, snap, x_simondidnt |
 | wood falling 02 | woodcrack |
-| wood hit 01 | binder, cover_all, cover_roll |
-| wood hit 02 | binder, cover_all, cover_roll |
-| wood hit 03 | binder, cover_all, cover_roll, x_audit, x_employee |
-| wood hit 04 | binder, cover_all, cover_roll |
-| wood hit 05 | binder, cover_all, cover_roll |
-| wood hit 06 | clack, cover_all, cover_roll, x_audit, x_compulsion, x_employee, x_gold, x_grievance, x_liftoff, x_punctual, x_restofsign, x_showingoff, x_spareKey, x_stolefish, x_unpaid, x_zerodays |
+| wood hit 01 | binder, cover_all, cover_roll, desk_slat |
+| wood hit 02 | binder, cover_all, cover_roll, desk_slat |
+| wood hit 03 | binder, cover_all, cover_roll, desk_slat, x_audit, x_employee |
+| wood hit 04 | binder, cover_all, cover_roll, desk_slat |
+| wood hit 05 | binder, cover_all, cover_roll, desk_slat |
+| wood hit 06 | clack, cover_all, cover_roll, desk_slat, x_audit, x_compulsion, x_employee, x_gold, x_grievance, x_liftoff, x_punctual, x_restofsign, x_showingoff, x_spareKey, x_stolefish, x_unpaid, x_zerodays |
 
 ### rubberduck
 
@@ -584,7 +584,7 @@ When and where each one plays: `AUDIO_DIRECTION.md`.
 | simondidnt | `x_simondidnt` | 3.2 | relays like joints: a click in each shoulder, each elbow, each finger; not all at the same time |
 | liftoff | `x_liftoff` | 7.6 | pressure, more than the room can hold (0 to 4), and in one instant: silence |
 | drill | `x_drill` | 4.9 | several hundred feet behind the walls, in good order: four steps, a word of command (2.6), halt (3.1) |
-| bedrock | `x_bedrock` | 7.0 | stone, closing (0 to 2.2). Nothing. Then, sixty-one years later, a drill, coming nearer (3.6) |
+| bedrock | `x_bedrock` | 7.4 | stone, closing (0 to 2.2). Nothing. Then, sixty-one years later, a drill, coming nearer (3.6), and through (7.0) |
 | delivery | `x_delivery` | 4.3 | four men whispering directions, socks, one careful bump (2.8), and all four: shh |
 | rolledover | `x_rolledover` | 5.7 | your heart: two, two, two; the next one is late (3.4), and the next one is not there |
 | yourtime | `x_yourtime` | 9.0 | a fan of the kind that may be in your own room, now, next to your screen; it changes its speed a little, as they do |
@@ -686,6 +686,12 @@ When and where each one plays: `AUDIO_DIRECTION.md`.
 | `creak` | 6 | 2.2–4.9 | -26 | recorded, with worked-out layers |
 | `crumple` | 4 | 0.9–0.9 | -28 | recorded |
 | `dead` | 4 | 0.3–0.4 | -29 | recorded, with worked-out layers |
+| `desk_key` | 6 | 0.4–0.4 | -36 | recorded, with worked-out layers |
+| `desk_screw` | 3 | 0.6–0.6 | -34 | recorded |
+| `desk_settle` | 5 | 0.4–0.4 | -43 | synthesised |
+| `desk_slat` | 8 | 0.4–0.4 | -37 | recorded |
+| `desk_start` | 4 | 0.5–0.6 | -40 | synthesised |
+| `desk_stop` | 6 | 0.5–0.7 | -33 | recorded |
 | `dial` | 1 | 2.0–2.0 | -30 | synthesised |
 | `dialset` | 4 | 0.5–0.6 | -26 | recorded, with worked-out layers |
 | `dialtick` | 10 | 0.1–0.2 | -33 | recorded, with worked-out layers |
@@ -922,6 +928,15 @@ When and where each one plays: `AUDIO_DIRECTION.md`.
 | `v_tape` | 12 | 0.8–4.5 | -24 | recorded |
 | `v_you2` | 12 | 0.9–4.5 | -24 | recorded |
 | `vend` | 5 | 2.1–2.1 | -21 | recorded, with worked-out layers |
+| `vend_bag` | 4 | 0.6–0.7 | -28 | recorded, with worked-out layers |
+| `vend_box` | 5 | 0.7–0.8 | -23 | recorded, with worked-out layers |
+| `vend_can` | 5 | 0.8–0.9 | -20 | recorded, with worked-out layers |
+| `vend_cup` | 3 | 0.8–0.9 | -28 | recorded, with worked-out layers |
+| `vend_feet` | 5 | 1.0–1.3 | -22 | recorded, with worked-out layers |
+| `vend_flap` | 5 | 1.0–1.1 | -28 | recorded, with worked-out layers |
+| `vend_halt` | 4 | 0.6–0.6 | -32 | recorded, with worked-out layers |
+| `vend_tip` | 5 | 0.7–0.7 | -35 | recorded, with worked-out layers |
+| `vend_turn` | 4 | 1.3–1.4 | -27 | recorded, with worked-out layers |
 | `vendglow` | 2 | 2.0–2.0 | -33 | recorded, with worked-out layers |
 | `vendkey` | 6 | 0.7–0.7 | -28 | recorded, with worked-out layers |
 | `vendslide` | 2 | 4.8–4.8 | -17 | recorded, with worked-out layers |
@@ -953,7 +968,7 @@ When and where each one plays: `AUDIO_DIRECTION.md`.
 | `x_audit` | 1 | 3.3–3.3 | -20 | recorded |
 | `x_backwards` | 1 | 5.9–5.9 | -19 | synthesised |
 | `x_beanstalk` | 1 | 6.5–6.5 | -20 | recorded, with worked-out layers |
-| `x_bedrock` | 1 | 7.0–7.0 | -18 | recorded, with worked-out layers |
+| `x_bedrock` | 1 | 7.4–7.4 | -18 | recorded, with worked-out layers |
 | `x_behindme` | 1 | 1.8–1.8 | -22 | recorded |
 | `x_behindyou` | 1 | 3.8–3.8 | -21 | recorded, with worked-out layers |
 | `x_betweenfloors` | 1 | 9.4–9.4 | -21 | recorded |
