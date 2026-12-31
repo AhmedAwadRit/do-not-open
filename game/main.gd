@@ -14,6 +14,7 @@ var forms := Forms.new()
 var we: WorldEnvironment
 var sett := {}
 var mode := LOADING
+var paced := false ## a test that wants the pace keeper says so
 var before := {} ## how things stood when the last scene began, for seeing it again
 var t := 0.0
 var aim := Vector2(0.5, 0.5)
@@ -285,7 +286,7 @@ func _tune(dt: float) -> void:
 func _process(dt: float) -> void:
 	if mode == LOADING: return
 	dt = minf(dt, 0.1); t += dt; _mouse(); _scale(); _tune(dt)
-	if sett.auto and not testing and not (tuning and mode == MENU) and mode in [MENU, PLAY, SCENE] and not paper.shown: pace.tick(dt, int(sett.quality), int(sett.fps))
+	if sett.auto and (not testing or paced) and not (tuning and mode == MENU) and mode in [MENU, PLAY, SCENE] and not paper.shown: pace.tick(dt, int(sett.quality), int(sett.fps))
 	black = move_toward(black, black_to, dt * (1.6 if black_to < black else 2.4)); cover_ui.color.a = black
 	if mode == PLAY and focused: g.tick(dt)
 	if mode == PLAY: _holding(dt)
