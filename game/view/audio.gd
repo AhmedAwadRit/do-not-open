@@ -418,7 +418,7 @@ func stop_loops() -> void: hold = false; disco = false; rain = false; warm = fal
 ## Whose voice it is, where it comes from, and how loud. The files are already a telephone, a wire or a throat.
 const WHO := {
 	control = ["intercom", 0.0], operator = ["", 0.0], phone = ["", 0.0], caller = ["", 0.0], mum = ["", 0.0], radio = ["radio", 2.0], tape = ["desk", 1.0],
-	door = ["door", 1.0], other = ["face", 0.0], inspector = ["face", 1.0], fish = ["tank", 0.0], you2 = ["face", 0.0],
+	door = ["door", -1.0], other = ["face", 0.0], inspector = ["face", 1.0], fish = ["tank", 0.0], you2 = ["face", 0.0],
 }
 var talk_id := 0
 func speak(who: String, text: String) -> void:
