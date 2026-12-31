@@ -189,7 +189,7 @@ const SECTIONS: Array[String] = ["Objects", "Observations", "Telephone", "Codes"
 const OBJECTS := {
 	door = {title = "The door", sketch = "door", note = "Steel, forty centimetres of it. DO NOT OPEN.", spots = ["door", "sign", "hinge", "bell", "mat", "peephole"], finds = ["knocks", "uv_under_mat", "mug_door", "wave_static"],
 		ends = ["ow", "twobits", "unhinged", "restofsign", "staring", "watchedpot", "dingdong", "statue", "signal", "coat", "nothingleft"]},
-	locks = {title = "Wheel and keyhole", sketch = "keypad", note = "Three little lamps on the desk go with it.", spots = ["wheel", "keyhole", "lamps"], finds = ["desk_lamps"],
+	locks = {title = "Wheel and keyhole", sketch = "door", note = "Three little lamps on the desk go with it.", spots = ["wheel", "keyhole", "lamps"], finds = ["desk_lamps"],
 		ends = ["smallerdoor", "mops", "wetpaint", "behindyou", "signage", "breathesin", "stillwarm", "bothsides", "upperbody", "wrongkey", "spareKey"]},
 	keypad = {title = "Keypad", sketch = "keypad", note = "Ten keys, four figures.", spots = ["keypad"], finds = ["uv_keypad", "code_7258", "code_8162"],
 		ends = ["factory", "audit", "ribbon", "geraldsroom", "personal", "tomorrow", "hell", "wronggame", "counting", "reunion", "zerodays", "punctual", "rollover", "numberslady", "bruteforce", "everynumber"]},
