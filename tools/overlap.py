@@ -20,7 +20,7 @@ tank|tank_water
 coil_.*|pr_.*
 vending|coil_.*
 eye_socket|desk_eye|ev_.*
-console|desk_eye|colour_.|pn_colour|i_handbook
+console|desk_eye|colour_.|pn_colour|i_handbook|sl_.|pn_line|pn_keys_.
 P_p_redcard|east
 P_p_pc_archive|east
 P_fireaxe|south
