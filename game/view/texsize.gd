@@ -1,4 +1,3 @@
-class_name TexSize
 extends RefCounted
 ## The level of "textures" as memory, not only as sharpness. The sheets of the room are 4096 or 2048 wide; a small card keeps a smaller copy of them.
 ## A compressed picture carries its smaller sizes behind the large one, so nothing is calculated: the large part is left out. Going up again reads the file once more.
