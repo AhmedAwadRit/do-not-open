@@ -94,7 +94,11 @@ static func _skin(m: Mesh) -> TriangleMesh:
 	for k in f.size(): f[k] *= 100.0
 	var t := TriangleMesh.new(); t.create_from_faces(f); m.set_meta("grip", t); return t
 static func _hit(s: Array, a: Vector3, b: Vector3) -> bool:
-	for t in s: if not (t[0] as TriangleMesh).intersect_segment(t[1] * a, t[1] * b).is_empty(): return true
+	for t in s:
+		if t[0] == null: # a round bar: [null, a point on it, its direction, its radius]
+			var d: Vector3 = t[2]; var u := a - (t[1] as Vector3); var v := b - a; u -= d * u.dot(d); v -= d * v.dot(d); var k := clampf(-u.dot(v) / maxf(v.length_squared(), 1e-9), 0.0, 1.0)
+			if (u + v * k).length() < (t[3] as float): return true
+		elif not (t[0] as TriangleMesh).intersect_segment(t[1] * a, t[1] * b).is_empty(): return true
 	return false
 func _touch(f: int, p: PackedFloat32Array, s: Array, from: int) -> int: ## the outermost bone from `from` on that touches; -1: none
 	var g := finger(f, p)

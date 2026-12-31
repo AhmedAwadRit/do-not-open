@@ -25,7 +25,17 @@ const USE := {
 ## How each thing sits in the left hand, in the rig's space from `left`: where it is, how it is turned, how big it looks
 const MUG := [Vector3(0, -0.03, -0.02), Vector3(0.35, 0.5, 0), 1.25]
 const PAPER := [Vector3(0, -0.02, -0.02), Vector3(1.1, 0.15, 0), 1.0]
-const GRIP := {mug = MUG, mug_tea = MUG, mug_water = MUG, mug_fish = MUG, cola = MUG, smallcan = MUG, duck = MUG, coin = [Vector3(0.03, 0.06, 0.04), Vector3(1.1, 0.4, 0), 1.5], axe = [Vector3(-0.02, -0.20, -0.12), Vector3(-0.30, 1.95, 0.0), 1.0], extinguisher = [Vector3(0.02, -0.38, -0.12), Vector3(0, 0.5, 0), 0.9], torch = [Vector3(0, 0, 0.05), Vector3(0, PI + 0.0, 0), 1.0], torch_dead = [Vector3(0, 0, 0.05), Vector3(0.1, PI + 0.3, 0.1), 1.0], pizza = [Vector3(0.0, -0.10, -0.18), Vector3(0.15, 0.3, 0), 0.8], cat = [Vector3(0.0, -0.24, -0.1), Vector3(0, 0.9, 0), 1.0], resign = PAPER, resign_signed = PAPER, signhalf = [Vector3(0.02, -0.06, -0.1), Vector3(0.1, 0.3, 0.05), 0.6], keycard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], redcard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], handbookc = [Vector3(0, -0.04, -0.03), Vector3(1.0, 0.15, 0), 0.9]}
+## [where, how it is turned (angles, or two of its own directions and where they go), how big, and - if given - the point of it that lies at "where"]
+const LAMP := [Vector3(0.015, -0.015, -0.02), [Vector3.BACK, Vector3.UP, Vector3(0.20, 0.05, -1), Vector3(0.12, 1, 0)], 1.05]
+const GRIP := {mug = MUG, mug_tea = MUG, mug_water = MUG, mug_fish = MUG, cola = MUG, smallcan = MUG, duck = [Vector3(0, -0.03, -0.02), Vector3(0.30, 1.0, 0), 1.15], resign = PAPER, resign_signed = PAPER, torch = LAMP, torch_dead = LAMP,
+	coin = [Vector3(0.03, 0.01, 0.0), Vector3(1.05, 0.25, -0.2), 1.5], tape = [Vector3(0.03, 0.0, -0.01), Vector3(1.05, 0.20, 0.08), 1.2], keycard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], redcard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], handbookc = [Vector3(0, -0.04, -0.03), Vector3(1.0, 0.15, 0), 0.9],
+	brasskey = [Vector3(0.02, 0.0, 0.0), [Vector3.FORWARD, Vector3.UP, Vector3(0.35, 0.80, -0.45), Vector3(0.15, 0.4, 0.9)], 1.45, Vector3(0, 0, 0.010)], ironkey = [Vector3(0.02, -0.01, 0.0), [Vector3.FORWARD, Vector3.UP, Vector3(0.35, 0.80, -0.45), Vector3(0.15, 0.4, 0.9)], 1.1, Vector3(0, 0.007, 0.036)], matkey = [Vector3(0.02, -0.01, 0.0), [Vector3.FORWARD, Vector3.UP, Vector3(0.35, 0.80, -0.45), Vector3(0.15, 0.4, 0.9)], 1.25, Vector3(0, 0.003, 0.014)],
+	battery = [Vector3(0.03, 0.0, 0.0), [Vector3.UP, Vector3.BACK, Vector3(0.25, 0.93, -0.25), Vector3(0.1, 0.25, 0.95)], 1.5, Vector3(0, 0.014, 0)], pen = [Vector3(0.03, 0.0, 0.0), [Vector3.UP, Vector3.BACK, Vector3(-0.10, 0.86, 0.45), Vector3(0.2, 0, 1)], 1.3, Vector3(0, 0.018, 0)],
+	screwdriver = [Vector3(0.01, -0.03, 0.01), [Vector3.UP, Vector3.BACK, Vector3(0.26, 0.42, -0.86), Vector3(0, 1, 0.4)], 1.2, Vector3(0, 0.046, 0)], axe = [Vector3(-0.02, -0.05, 0.03), [Vector3.UP, Vector3.BACK, Vector3(0.12, 0.50, -0.86), Vector3(0.55, -0.80, -0.3)], 1.0, Vector3(0, 0.03, 0)],
+	extinguisher = [Vector3(0.05, -0.01, -0.06), [Vector3.UP, Vector3.FORWARD, Vector3(0.10, 1, 0.04), Vector3(0.75, 0, -0.66)], 0.9, Vector3(0, 0.434, 0.060)], pizza = [Vector3(0.115, -0.05, -0.14), Vector3(0.42, 0.22, -0.06), 0.8], cat = [Vector3(0.03, -0.24, -0.1), Vector3(0, 0.9, 0), 1.0], signhalf = [Vector3(0.02, -0.06, -0.1), Vector3(0.1, 0.3, 0.05), 0.6]}
+## Bars, in the thing's own space: [a point on the bar, the way the thumb points along it, where the back of the hand looks (rig), slant across the palm, thickness, 1: the thumb lies along the top of it]
+const BARS := {torch = [Vector3(0, 0, -0.008), Vector3.BACK, Vector3(-0.80, -0.58, 0.15), 0.50, 0.0275, 1], torch_dead = [Vector3(0, 0, -0.008), Vector3.BACK, Vector3(-0.80, -0.58, 0.15), 0.50, 0.0275, 1],
+	screwdriver = [Vector3(0, 0.046, 0), Vector3.UP, Vector3(-0.72, -0.68, 0.10), 0.60, 0.0130, 1], axe = [Vector3(0, 0.03, 0), Vector3.UP, Vector3(-0.80, -0.55, 0.15), 0.45, 0.0150, 0], extinguisher = [Vector3(0, 0.434, 0.060), Vector3.FORWARD, Vector3(-0.62, 0.42, 0.66), 0.35, 0.0170, 0]}
 const ELSE := [Vector3(0.02, 0.015, 0.0), Vector3(0.75, 0.6, 0), 1.35]
 const HOME := Vector3(-0.20, -0.20, -0.40)
 
@@ -89,10 +99,11 @@ static func box(o: Node3D) -> Array:
 		if mi.visible and mi.mesh: var b := x * mi.get_aabb(); bb = b if first else bb.merge(b); first = false
 	var h := bb.size * 0.5; return [o.transform * bb.get_center(), o.basis * Vector3(h.x, 0, 0), o.basis * Vector3(0, h.y, 0), o.basis * Vector3(0, 0, h.z)]
 
-## How to hold each kind of thing. sheet: at an edge   small: between the pads   round: fingers about it   rod: a bar   under: on the flat of the hand
-const AS := {axe = "rod", torch = "rod", torch_dead = "rod", screwdriver = "rod", pizza = "under", cat = "under", extinguisher = "neck", mug = "round", mug_tea = "round", mug_water = "round", mug_fish = "round", cola = "round", smallcan = "round", duck = "round", fishfood = "round", crisps = "sheet", sandwich = "sheet", signhalf = "sheet", handbookc = "sheet", tape = "sheet"}
+## How to hold each kind of thing. sheet: at an edge   small: between the pads   round: fingers about it   pen: to write with   hug: the flat of the hand against it   and BARS
+const AS := {pizza = "tray", cat = "hug", pen = "pen", battery = "small", mug = "round", mug_tea = "round", mug_water = "round", mug_fish = "round", cola = "round", smallcan = "round", duck = "round", fishfood = "round", crisps = "sheet", sandwich = "sheet", signhalf = "sheet", handbookc = "sheet", tape = "sheet"}
 func grip_of(i: String, o: Node3D) -> Array:
 	var b := box(o); var c: Vector3 = b[0]; var ax: Array = [b[1], b[2], b[3]]; ax.sort_custom(func(u: Vector3, v: Vector3): return u.length() < v.length()); var thin: Vector3 = ax[0]; var mid: Vector3 = ax[1]; var long: Vector3 = ax[2]
+	if BARS.has(i): var r: Array = BARS[i]; var x := o.transform; var k := x.basis.get_scale().x; return fist(hand, x * (r[0] as Vector3), (x.basis * (r[1] as Vector3)).normalized(), r[2], (r[4] as float) * k, r[3], Vector3(0.25, 1, 0) if r[5] == 1 else Vector3.ZERO)
 	var how: String = AS.get(i, "sheet" if thin.length() < 0.2 * mid.length() and mid.length() > 0.025 else ("small" if long.length() < 0.06 or thin.length() < 0.012 else "round")); var eye := (-(c + HOME)).normalized() # towards your eyes
 	var w: Transform3D; var p: PackedFloat32Array
 	match how:
@@ -104,6 +115,7 @@ func grip_of(i: String, o: Node3D) -> Array:
 				for k in 32:
 					var u := cos(k * TAU / 32.0) * 1.42; var v := sin(k * TAU / 32.0) * 1.42; var x: Vector3 = mid * clampf(u, -1.0, 1.0) + long * clampf(v, -1.0, 1.0); var s := x.normalized().dot(-into) - 0.35 * (x.length() / long.length())
 					if s > best: best = s; q = c + x + into * minf(0.026, mid.length() * 0.8)
+			elif (GRIP.get(i, ELSE) as Array).size() > 3: q = GRIP[i][0]
 			else: q = c - into * minf(0.35 * mid.length(), 0.01)
 			var shut := shape("pinch"); var open := mix_pose(shut, shape("wide"), 0.75); shut[0] += 14; shut[3] += 16; shut[4] += 14
 			for k in [6, 10, 14, 18]: shut[k] += 26; shut[k + 1] += 26; shut[k + 2] += 10
@@ -112,29 +124,70 @@ func grip_of(i: String, o: Node3D) -> Array:
 			var up := (b[2] as Vector3).normalized(); if up.y < 0.0: up = -up
 			var r := ((b[1] as Vector3).length() + (b[3] as Vector3).length()) * 0.5; if i.begins_with("mug"): r = minf((b[1] as Vector3).length(), (b[3] as Vector3).length()); c = _body(o, c)
 			w = bar(hand, c - up * (b[2] as Vector3).length() * 0.12, up, Vector3(-0.80, -0.05, 0.60), r, 0.30); p = hand.grasp(hand.solids(o, w), shape("wide"), shape("fist"))
-		"rod", "neck":
-			var along := long.normalized(); if along.dot(Vector3(0, 0.3, -1)) < 0.0: along = -along
-			var r := thin.length() * 0.8; var q := c; if i == "axe": q = c - along * 0.10; r = 0.016
-			if how == "neck": q = c + long.normalized() * signf(long.y) * long.length() * 0.80; along = Vector3(0.75, 0, -0.65); r = 0.012
-			w = bar(hand, q, along, Vector3(-0.55, 0.80, 0.25) if how == "rod" else Vector3(-0.35, 0.9, 0.35), r, 0.55); p = hand.grasp(hand.solids(o, w), shape("wide"), shape("fist"))
-		_: # under
-			var q := c - Vector3(0, absf((b[1] as Vector3).y) + absf((b[2] as Vector3).y) + absf((b[3] as Vector3).y), 0); var h := lay(Vector3.FORWARD, Vector3.UP, Vector3(-0.45, 0.10, -0.9), Vector3(0.12, -1, 0.10)); w = Arm.mirror(Transform3D(h, Vector3(-q.x, q.y, q.z) - h * Vector3(0, -0.032, -0.085)))
-			p = hand.grasp(hand.solids(o, w), shape("open"), shape("rest"))
+		"tray": # the fingers flat under it, the thumb on top of its edge
+			var up := thin.normalized(); if up.y < 0.0: up = -up
+			var side := long.normalized() if absf(long.normalized().x) > absf(mid.normalized().x) else mid.normalized(); if side.x < 0.0: side = -side
+			var thick := thin.length() * 2.0; var q := c - side * long.length() - up * thin.length() + (long if side == mid.normalized() else mid).normalized() * 0.035; var h := lay(Vector3.FORWARD, Vector3.UP, Vector3(-side.x, side.y, side.z) + Vector3(0, 0, -0.45), Vector3(up.x, -up.y, -up.z)); w = Arm.mirror(Transform3D(h, Vector3(-q.x, q.y, q.z) - h * Vector3(-0.01, -0.014, -0.078)))
+			p = shape("flat"); p = thumb_to(hand, p, Vector3(-0.048, -0.016 - thick, -0.108), Vector3.UP)
+		"pen": # it leans back into the fork of the thumb
+			var q: Vector3 = GRIP[i][0]; var up := (o.basis * Vector3.UP).normalized(); p = shape("pinch"); var h := lay(Vector3(-0.22, 0.85, 0.46), Vector3(0, 0, -1), Vector3(-up.x, up.y, up.z), Vector3(-0.62, -0.10, -0.75)); var t := hand.pad(1, p).origin.lerp(hand.pad(2, p).origin.lerp(hand.pad(3, p).origin, 0.4), 0.5)
+			w = Arm.mirror(Transform3D(h, Vector3(-q.x, q.y, q.z) - h * t)); var shut := p.duplicate(); var open := mix_pose(p, shape("wide"), 0.6); shut[0] += 12; shut[3] += 14; shut[4] += 12
+			for k in [6, 10, 14, 18]: shut[k] += 22; shut[k + 1] += 26; shut[k + 2] += 10
+			p = hand.grasp(hand.solids(o, w), open, shut)
+		_: # hug: the palm against its side, the fingers going round
+			var n := Vector3(-0.74, -0.10, 0.66).normalized(); var m := c + Vector3(0.0, 0.0, 0.02); var q := surface(o, m + n * 0.4, m); var h := lay(Vector3.FORWARD, Vector3.UP, Vector3(-0.55, 0.50, -0.67), Vector3(-n.x, n.y, n.z)); w = Arm.mirror(Transform3D(h, Vector3(-q.x, q.y, q.z) - h * Vector3(0, -0.032, -0.085)))
+			p = hand.grasp(hand.solids(o, w), shape("open"), shape("claw"))
 	return [w, p]
+## Where a line from `a` to `b` first meets the thing
+static func surface(o: Node3D, a: Vector3, b: Vector3) -> Vector3:
+	var best := b
+	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false):
+		var x := Transform3D(); var q: Node = mi
+		while q != o.get_parent() and q is Node3D: x = (q as Node3D).transform * x; q = q.get_parent()
+		var tm := Arm._skin(mi.mesh) if mi.mesh and mi.visible else null; if tm == null: continue
+		var to := Arm.BIG * x.affine_inverse(); var hit := tm.intersect_segment(to * a, to * b)
+		if not hit.is_empty(): var p: Vector3 = to.affine_inverse() * (hit.position as Vector3); best = p if p.distance_to(a) < best.distance_to(a) else best
+	return best
+## The hand closed round a bar: [wrist, pose]. top = the side of the bar the thumb lies on, stretched along it; none: it closes over the fingers
+func fist(a: Arm, q: Vector3, along: Vector3, back: Vector3, r: float, slant: float, top := Vector3.ZERO, reach := 0.055) -> Array:
+	var w := bar(a, q, along, back, r, slant); var d := Vector3(-cos(slant), -0.10, -sin(slant)).normalized(); var c := Vector3(0.004, -0.026 - r, -0.074); var p := a.grasp(tube(c, d, r), shape("wide"), shape("fist"))
+	if top != Vector3.ZERO: var b := (Arm.mirror(w) if a.flip else w).basis; var u := _off(b.inverse() * (Vector3(-top.x, top.y, top.z) if a.flip else top), d); p = thumb_to(a, p, c + d * reach + u * r, -u)
+	return [w, p]
+static func tube(c: Vector3, d: Vector3, r: float) -> Array: return [[null, c, d.normalized(), r]]
+## Bends the thumb until its pad lies at `at`, looking along `face` (hand space)
+static func thumb_to(a: Arm, p0: PackedFloat32Array, at: Vector3, face: Vector3) -> PackedFloat32Array:
+	const LO := [-10.0, -34.0, -25.0, 0.0, 0.0]; const HI := [62.0, 46.0, 25.0, 58.0, 48.0]; const MID := [20.0, 5.0, 0.0, 14.0, 12.0]
+	var p := p0.duplicate(); for k in 5: p[k] = MID[k]
+	var price := func(v: PackedFloat32Array) -> float:
+		var t := a.pad(1, v); var e := t.origin.distance_squared_to(at) / 0.000009 + (1.0 - t.basis.z.normalized().dot(face)) * 1.2
+		for k in 5: e += pow((v[k] - MID[k]) / (HI[k] - LO[k]), 2.0) * 0.8
+		return e
+	var best: float = price.call(p); var step := 16.0
+	while step > 0.6:
+		var better := false
+		for k in 5:
+			for s: float in [step, -step]:
+				var v := p.duplicate(); v[k] = clampf(v[k] + s, LO[k], HI[k]); var e: float = price.call(v)
+				if e < best: best = e; p = v; better = true
+		if not better: step *= 0.5
+	return p
 ## The middle of a mug without its handle
 static func _body(o: Node3D, c: Vector3) -> Vector3: return (o.transform * Vector3(0, (o.transform.affine_inverse() * c).y, 0))
 
+static func lie(i: String) -> Transform3D:
+	var g: Array = GRIP.get(i, ELSE); var b := (lay(g[1][0], g[1][1], g[1][2], g[1][3]) if g[1] is Array else Basis.from_euler(g[1])).scaled(Vector3.ONE * (g[2] as float)); return Transform3D(b, (g[0] as Vector3) - (b * (g[3] as Vector3) if g.size() > 3 else Vector3.ZERO))
 func hold(i: String, o: Node3D) -> void:
 	id = i; for c in left.get_children(): c.queue_free()
 	if o == null: return
-	var g: Array = GRIP.get(i, ELSE); left.add_child(o); o.position = g[0]; o.rotation = g[1]; o.scale = Vector3.ONE * g[2]
+	left.add_child(o); o.transform = lie(i)
 	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; Mats.relayer(mi, 1 | Player.IN_HAND)
 	if not _grips.has(i): var t0 := Time.get_ticks_usec(); _grips[i] = grip_of(i, o); cost = (Time.get_ticks_usec() - t0) / 1000.0
 	_l_grip = _grips[i][0]; _l_pose = _grips[i][1]; _up = 0.0; _mid = box(o)[0]
 var _up := 1.0 ## 0 just picked up, 1 in its place
 
 ## The torch in the right hand. t = the torch, its lens towards -z
-func torch_grip(t: Node3D, r := 0.021) -> void: _r_grip = bar(right, Vector3(0, 0, 0.055), Vector3(0.05, 0.02, -1), Vector3(0.80, 0.60, 0.05), r, 0.95); _r_pose = right.grasp(right.solids(t, _r_grip), shape("wide"), shape("fist"))
+func torch_grip(_t: Node3D, r := 0.021) -> void: var g := fist(right, Vector3(0, 0, 0.055), Vector3(0.05, 0.02, -1), TORCH_BACK, r, 0.50, Vector3(-0.15, 1, 0)); _r_grip = g[0]; _r_pose = g[1]
+const TORCH_BACK := Vector3(0.62, -0.75, 0.15)
 
 # ------------------------------------------------------------------ using
 ## What the hand does at each thing in the room
@@ -207,7 +260,7 @@ func update(dt: float, t: float, speed: float) -> void:
 	stay = false
 var _mid := Vector3.ZERO ## the middle of what is held, seen from `left`
 func _carry(c: Node3D, item: Transform3D) -> void:
-	var g: Array = GRIP.get(id, ELSE); c.transform = left.transform.affine_inverse() * item * Transform3D(Basis.from_euler(g[1]).scaled(Vector3.ONE * g[2]), g[0])
+	c.transform = left.transform.affine_inverse() * item * lie(id)
 
 ## A living hand is never quite still
 func _squeeze(p: PackedFloat32Array, t: float, o: float) -> PackedFloat32Array:
