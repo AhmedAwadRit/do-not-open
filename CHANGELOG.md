@@ -11,3 +11,22 @@
 - A slot, three knobs and a SEND button under it. Seven programs on punched cards, each found somewhere else in the room: test picture, last night's tape, loads, waves, files, plan of the lines, interlock.
 - They reach into the room: the heating, the radio, the year counter, the terminal, the door, the lift and the three keys.
 - Once a card has been read, `LOAD <number>` at the terminal starts it on later nights. `ROUTE <where>` puts back a line you have laid.
+
+**The journal (J or N)**
+- A ruled guard's notebook with nine tabs: objects, observations, telephone, codes, violet writing, equipment, open questions, incident reports and your own notes. It fills in by itself, out of what you really did.
+- What you haven't found is a black bar without a name. When everything about a thing is found, its name is crossed out.
+- It stays from shift to shift. Saves from 2.0.1 open with everything in them. Clearing it is under Settings and asks first.
+
+**Crouching (C or left Ctrl, press or hold)**
+- Eyes, body, torch and the figure on the monitor go down together. You can't stand up under the desk. Some things can only be seen from down there.
+
+**The room**
+- The monitor stands on a steel foot instead of sinking into the desk. The memo lies on the noticeboard instead of in it.
+- The lift is a closed car with walls, rails, ceiling, sill and a floor display. It had no front wall before, which is why you saw the guard room beside it.
+- The fire axe hangs on a shelf and a clip behind its own glass.
+
+**On the screen**
+- One pointer above everything, with settings for size, strength, high contrast and the mark in the middle.
+- Subtitles in four sizes and colours. Warnings that repeat are said once, and every press still counts.
+- Speech, prompts, journal notes and system notes each have their own place.
+- Every key can be changed.

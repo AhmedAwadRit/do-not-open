@@ -28,11 +28,14 @@ The game measures your computer in the main menu the first time and picks one of
 | Left button or E | use, press, pick up, answer |
 | Right button | lean in to something, or step back |
 | F | torch on and off |
-| N or J | your notebook: what you have learned so far |
+| C or left Ctrl | crouch, and stand up again |
+| J or N | your journal: what you have learned so far |
 | T | any paper in plain type |
 | 1 to 9, wheel, Tab | choose what you are holding, show your pockets |
 | R | use what you are holding on yourself |
 | Esc | pause |
+
+Every key can be changed under Settings.
 
 ## Work on it
 
