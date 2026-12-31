@@ -23,11 +23,15 @@ for f in glob.glob(root + '/**/*.import', recursive=True):
         names = [os.path.basename(x) for x in re.findall(r'"([^"]+)"', dest[0])]; key = re.match(r'.*-[0-9a-f]{32}', names[0]).group(0); m = imp + '/' + key + '.md5'; sm = md5(src)
         have = os.path.isfile(m) and fields(m)[0].get('source_md5') == sm and all(os.path.isfile(imp + '/' + x) for x in names)
         box = '%s/%s/%s-%s' % (store, key, sm, style(open(f, encoding='utf8').read()))
-        if what == 'pull' and not have and os.path.isfile(box + '/ok'):
+        # Godot does not see that only a setting has changed: then the finished file is the same as the one with the other settings. Such a file is old: fetch the right one or have it made again, and never store it.
+        mine = fields(m)[0].get('dest_md5') if have else ''; right = fields(box + '/' + key + '.md5')[0].get('dest_md5') if os.path.isfile(box + '/ok') else ''
+        old = have and not right and any(fields(x)[0].get('dest_md5') == mine for x in glob.glob('%s/%s/%s-*/%s.md5' % (store, key, sm, key)))
+        if what == 'pull' and old and src.endswith('.glb'): os.remove(m); have = False
+        if what == 'pull' and (not have or (right and right != mine and src.endswith('.glb'))) and right:
             os.makedirs(imp, exist_ok=True)
             for x in names + [key + '.md5']: shutil.copyfile(box + '/' + x, imp + '/' + x)
             n[0] += 1
-        elif what == 'push' and have and not os.path.isfile(box + '/ok'):
+        elif what == 'push' and have and not old and not os.path.isfile(box + '/ok'):
             h = hashlib.md5()
             for x in names: h.update(open(imp + '/' + x, 'rb').read())
             if h.hexdigest() != fields(m)[0].get('dest_md5'): n[2] += 1; continue
