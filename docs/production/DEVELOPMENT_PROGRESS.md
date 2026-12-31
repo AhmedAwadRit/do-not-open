@@ -2,6 +2,25 @@
 
 Newest first. Facts only: what is in the last commit and how it was checked.
 
+## 31 December 2026
+
+- **Room, desk, machine:** every wall, the door, the desk with ten covers, the vending machine and all things you can hold are new models in the game. A script asks from every point you or a camera can be at whether a hidden face shows; the holes it found are closed.
+- **People and hands:** new people with uniforms, coats, hats and 73 motions; first-person hands with grips that close on what they hold. Feet are tested to stay on the floor.
+- **Rules:** covers on, eleven more pieces of violet writing, a notebook, finds, eighteen small wrong things. `tests/run.gd`: 4846 of 4846.
+- **Endings:** all 156 have their own scene and their own leading sound. Five pictures of each were looked at by the lead (`VISUAL_QA.md`), faults repaired and looked at again.
+- **Places behind the door:** about sixty, built in small steps while the door is shut, so opening no longer stops the picture (longest step 50 ms, was 6.8 s).
+- **Sound:** 499 families, 1426 files, measured, not listened to (`AUDIO_QA_REPORT.md`).
+- **Paper and interface:** new documents, captions, menu forms, settings; an independent reader went through every text and its corrections are in.
+- **Independent code review:** 11 faults found, all repaired. Its own test for "see it again" found 70 of 80 replays that began differently; now none.
+- **Picture quality:** four levels, a self-test in the menu, a pace keeper while you play. Ultra no longer overflows the memory of a card with 4 GB (`PERFORMANCE_REPORT.md`).
+
+### What went wrong and what was done
+
+- Ultra ran at 6 to 13 pictures a second. It was not the work but the memory: fourfold edges and a shadow sheet of 8192 filled the card. No level chooses them any more.
+- Changing the layer of a thing while lamps shine on it made the engine print hundreds of errors in thirteen endings. All such changes go through `Mats.relayer` now.
+- With three runs at once the PC had 500 MB of memory left and everything took ten times as long. Two at a time since then.
+- `S_leaves_col.png` was used by the hedge but not in the repository, so a build on another PC would have had no leaves. Found by comparing what scripts ask for with what is tracked.
+
 ## 30 December 2026
 
 - **Rules:** ten covers on the desk, journal, new documents, new writing for the violet lamp, all behind `GameRules.PANELS` (off). `tests/run.gd`: 4786 of 4786.

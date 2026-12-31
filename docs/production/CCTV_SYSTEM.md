@@ -11,8 +11,11 @@ The grain comes from the signal, not from low resolution. That was the fault in 
 | Level | Pictures a second |
 |---|---|
 | Low | 10 |
-| Medium | 15 |
-| High, Ultra | 25 |
+| Medium | 12 |
+| High | 20 |
+| Ultra | 25 |
+
+While nobody can see the monitor it draws twice a second at every level, and it is brought up to date the moment it comes into view.
 
 Channels: 1 door, 2 lift, 3 lift car, further ones by the rules. The camera also shows things the player cannot see directly; which and when is decided in `game/core/`. Nothing here may be needed to finish an ending without another clue.
 

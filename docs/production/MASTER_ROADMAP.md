@@ -1,20 +1,26 @@
 # Roadmap of the overhaul
 
-The task: `SPEC.md`. The base: version 2.0.1, tag `baseline-overhaul`, playable at `build/baseline/DoNotOpen-2.0.1.exe`. All work is on the local branch `overhaul`. Nothing is pushed or published.
+The task: `SPEC.md`. The base: version 2.0.1, tag `baseline-overhaul`; its game file is kept outside the repository. What was done and how it was checked: `DEVELOPMENT_PROGRESS.md`. What is still weak: `KNOWN_ISSUES.md`.
 
-| Wave | What | State |
+| Wave | What | State on 31 December 2026 |
 |---|---|---|
 | 0 | Baseline: tag, playable copy, pictures of the old game, tests, tools, standards | done |
-| 1 | Research, art direction, sound direction, inventories | done for art, mechanics, endings; sound direction with the sound specialist |
-| 2 | Ten benchmarks in the game: surface, torch, tube monitor, hand, eye, mouth, person, document, console module, one sound family | surface, torch, monitor in the game; the others being built |
-| 3 | People, clothes, hair, animation, first-person hands | being built |
-| 4 | Room, door, furniture, vending machine | being built |
-| 5 | Desk with ten covers, new puzzle chains, violet lamp | rules done and tested, switched off; desk being built; ink in the game |
-| 6 | Places behind the door | being built |
-| 7 | Every ending staged and reviewed, in batches | tools ready (`view/scenes/`, `tests/review.tscn`); waits for 3, 4 and 6 |
-| 8 | Sound in the game, mixing, review by ear and by measurement | being built |
-| 9 | Documents, labels, subtitles, menus | being built |
-| 10 | Speed at four levels, on this PC | first measurements; Ultra far too slow |
-| 11 | Regression: rules, routes, clicks, saves from 2.0.1 | runs with every commit; full pass at the end |
-| 12 | Independent review: picture, sound, story, code | after 7 and 8 |
-| 13 | Local Windows build, tested by starting and playing it; handover | last |
+| 1 | Research, art direction, sound direction, inventories | done |
+| 2 | Ten benchmarks in the game: surface, torch, tube monitor, hand, eye, mouth, person, document, console module, one sound family | done |
+| 3 | People, clothes, hair, animation, first-person hands | done |
+| 4 | Room, door, furniture, vending machine | done |
+| 5 | Desk with ten covers, new puzzle chains, violet lamp | done, on by default |
+| 6 | Places behind the door | done |
+| 7 | Every ending staged and reviewed | done from pictures; not watched in motion by anybody yet |
+| 8 | Sound in the game, mixing | in the game and measured; nobody has listened to it yet |
+| 9 | Documents, labels, subtitles, menus | done |
+| 10 | Speed at four levels, on this PC | done, `PERFORMANCE_REPORT.md` |
+| 11 | Regression: rules, routes, clicks, saves from 2.0.1 | done, `DEVELOPMENT_PROGRESS.md` |
+| 12 | Independent review: picture, sound, story, code | story and code done; pictures in `VISUAL_QA.md`; sound only measured |
+| 13 | Windows build, started and played; handover; GitHub | see `DEVELOPMENT_PROGRESS.md` |
+
+## Next
+
+1. Somebody has to listen: all endings at the volume of a real evening, then the notes in `AUDIO_QA_REPORT.md`.
+2. Watch the endings in motion and note where a pause is too long.
+3. The weak points in `KNOWN_ISSUES.md`.
