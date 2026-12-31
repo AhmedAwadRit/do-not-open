@@ -25,6 +25,7 @@ func _ready() -> void:
 	if want("forms"): await forms_()
 	if want("end"): await end_()
 	if want("big"): await big()
+	if want("pause"): get_window().size = Vector2i(1920, 1080); m.mode = m.PLAY; m.pause(); await wait(0.9); await shot("big_pause"); m.resume(); get_window().size = ws
 	if want("people"): var two: Node = load("res://tests/snapshot.tscn").instantiate(); add_child(two); await two.done
 	print("glass done"); get_tree().quit()
 func want(k: String) -> bool: return only.is_empty() or only.has(k)
@@ -56,7 +57,7 @@ func big() -> void:
 	for i in 7: await hold("handbook", i, "big_handbook_%d" % (i + 1))
 	await hold("phonecard", 0, "big_phonecard"); m.g.state.reading = null
 	var k: String = GameRules._Texts.LETTERS.keys()[3]; var v = GameRules._Texts.LETTERS[k]; m.paper.open(func(p): m.forms.letter(p, v if v is Dictionary else {text = v})); await wait(0.5); await shot("big_letter"); m.paper.close(); await wait(0.4)
-	m.mode = m.PLAY; m.pause(); await wait(0.9); await shot("big_pause")
+	m.g.start(); m.mode = m.PLAY; m.pause(); await wait(0.9); await shot("big_pause") # after an ending there is no shift to pause
 	for i in 5: m.forms.part = i; m.show_settings(); await wait(0.5); await shot("big_settings_%d" % i)
 	m.forms.picked = "notforme"; m.forms.drawer = 0; m.paper.open(m.forms.reports); await wait(0.5); await shot("big_reports"); m.forms.leaf = 0; m.forms.wheel(0); m.paper.open(m.forms.journal); await wait(0.5); await shot("big_notebook"); m.resume(); await wait(0.4)
 	var worst: Dictionary = GameRules._Endings.LIST[0]

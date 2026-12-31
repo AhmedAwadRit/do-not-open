@@ -333,7 +333,7 @@ func pause(p: Paper) -> void:
 		if p.over == p.hot.size() - 1: p.tick(r)
 		y += 50.0
 	p.fill(Rect2(x, y - 20, w, 1.6)); p.text("helvb", 21, Vector2(x, y + 12), "HOW A GUARD IS OPERATED"); y += 28.0
-	var keys := [["W A S D", "walk. Shift to hurry"], ["Mouse", "look, and point the torch"], ["Left button / E", "use what you point at, or hold it"], ["Right button", "lean in, and step back from things"], ["F", "torch on and off"], ["Wheel / 1-9", "take something out of your pockets"], ["R", "use what you hold on yourself"], ["Tab", "turn out your pockets"], ["N", "your notebook"], ["T", "the words of a paper in plain type"]]
+	var keys := [["W A S D", "walk. Shift to hurry"], ["Mouse", "look, and point the torch"], ["Left button / E", "use what you point at, or hold it"], ["Right button", "lean in, and step back from things"], ["F", "torch on and off"], ["Wheel / 1-9", "take something out of your pockets"], ["R", "use what you hold on yourself"], ["Tab", "turn out your pockets"], ["N / J", "your notebook"], ["T", "the words of a paper in plain type"]]
 	var rh := 37.0; p.box(Rect2(x, y, w, rh * keys.size()), Paper.INK, 1.6); p.line(Vector2(x + 180, y), Vector2(x + 180, y + rh * keys.size()), 1.2)
 	for i in keys.size():
 		p.text("helvb", 21, Vector2(x + 12, y + 26), keys[i][0]); p.text("helv", 21, Vector2(x + 194, y + 26), keys[i][1]); y += rh
