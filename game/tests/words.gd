@@ -60,7 +60,7 @@ func spot(id: String) -> String:
 
 
 func low(t: String) -> String:
-	return t if t.begins_with("Gerald") or t.begins_with("Miso") or t.begins_with("RESET") else t.left(1).to_lower() + t.substr(1)
+	return t if t.begins_with("Gerald") or t.begins_with("Miso") or t.begins_with("RESET") or t.begins_with("SEND") else t.left(1).to_lower() + t.substr(1)
 
 
 func item(id: String) -> String:
@@ -106,5 +106,15 @@ func say(label: String) -> String:
 		"start": return "start another shift"
 		"title": return "choose Go home on the main menu"
 		"fast": return "be quick, within 20 s of starting"
+		"knobs":
+			var prog: String = g.state.mon.prog
+			var out: Array[String] = []
+			for i in 3:
+				if prog != "" and World_._Machine.LIMIT[prog][i] > 1: out.append("%s %d" % ["ABC"[i], r.get_slice(",", i).to_int() + (1 if prog in ["archive", "net"] else 0)])
+			return "knobs to " + ", ".join(out)
+		"channel": return "monitor to camera " + r
+		"wave": return "knobs to %d, %d, %d, SEND" % World_._Machine.WAVES[r]
+		"lay": return "turn the relays until the desk is joined to " + {records = "Records", door = "the door", lift = "the lift"}[r]
+		"echo": return "knock as many times as the door did" if r == "knocks" else "flash as many times as the light under the door did"
 		"until": return "wait until %02d:%02d" % [r.to_int() / 60, r.to_int() % 60]
 	return label
