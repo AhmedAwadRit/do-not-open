@@ -7,6 +7,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.join(HERE, '..', 'game', 'assets'); TEX = os.path.join(GAME, 'tex')
 KIND = {5126: '<f4', 5123: '<u2', 5125: '<u4', 5121: 'u1'}; SIZE = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 LOOSE = {'items', 'setprops', 'tools', 'pendant'}   # shown in the hand or in several places
+# covered on purpose: seen once something has been opened or moved
+HIDDEN = {('east', 'n_3'): 'behind the portrait', ('south', 'hatchtag'): 'under the rug'}
 def glb(p):
     b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20 + n]), b[28 + n:]
 def acc(j, b, i):
@@ -52,7 +54,7 @@ def main():
     for n, r in old.items(): maps.setdefault('print', {})[n] = r
     for n, r in new.items(): maps.setdefault(r['page'], {})[n] = r
     maps['m_vendlogo'] = {n: r for q in ('print', new.get('vendtop', {}).get('page')) if q in maps for n, r in maps[q].items() if n == 'vendtop'}
-    both = [r for r in (old.get('vendtop'), new.get('vendtop')) if r]; rows, bad, warn, used = [], [], [], collections.Counter()
+    both = [r for r in (old.get('vendtop'), new.get('vendtop')) if r]; rows, bad, warn, torn, used = [], [], [], [], collections.Counter()
     for p in sorted(glob.glob(os.path.join(GAME, 'models', '*.glb'))):
         g = os.path.basename(p)[:-4]
         if names and g not in names: continue
@@ -61,6 +63,9 @@ def main():
             if m not in maps: continue
             for isl in islands(P, uv, ix):
                 v = np.unique(isl); u = uv[v]; bb = np.array((u[:, 0].min(), 1 - u[:, 1].max(), u[:, 0].max(), 1 - u[:, 1].min())); cand = [('vendtop', r) for r in both] if m == 'm_vendlogo' else maps[m].items(); hit = [(q, r) for q, r in cand if np.abs(np.array((r['u0'], r['v0'], r['u1'], r['v1'])) - bb).max() < 5e-4]
+                if not hit and g == 'papers':   # a corner left under a drawing pin: a piece of one print, cut from its edge
+                    whole = [q for q, r in maps[m].items() if (bb[:2] >= np.array((r['u0'], r['v0'])) - 5e-4).all() and (bb[2:] <= np.array((r['u1'], r['v1'])) + 5e-4).all() and np.abs(bb - np.array((r['u0'], r['v0'], r['u1'], r['v1']))).min() < 5e-4]
+                    if whole: torn.append('%s: %s' % (n, whole[0])); continue
                 if not hit: bad.append('STALE     %s / %s: cut for a place on %s that holds nothing whole now, %s' % (g, n, m, np.round(bb, 4).tolist())); continue
                 name, r = hit[0]; used[name] += 1; w, h = r['u1'] - r['u0'], r['v1'] - r['v0']; s = (uv[isl] - (r['u0'], 1 - r['v1'])) / (w, h); X = P[isl]   # s: 0..1 right and down
                 e1, e2, d1, d2 = X[:, 1] - X[:, 0], X[:, 2] - X[:, 0], s[:, 1] - s[:, 0], s[:, 2] - s[:, 0]; det = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]; right = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / det[:, None]; down = (e2 * d1[:, :1] - e1 * d2[:, :1]) / det[:, None]; nor = np.cross(e1, e2); nor /= np.linalg.norm(nor, axis=1, keepdims=True)
@@ -71,8 +76,8 @@ def main():
                         q = np.array((a, b)) - s[:, 0]; k1, k2 = (q[:, 0] * d2[:, 1] - q[:, 1] * d2[:, 0]) / det, (d1[:, 0] * q[:, 1] - d1[:, 1] * q[:, 0]) / det; i = np.argmax(np.minimum(np.minimum(k1, k2), 1 - k1 - k2)); o.append(X[i, 0] + k1[i] * e1[i] + k2[i] * e2[i]); d.append(nor[i])
                 o, d = np.array(o), np.array(d); near = ((lo < o.max(0) + .05) & (hi > o.min(0) - .05)).all(1); A = T[near]; E1, E2 = A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]
                 over, under = hits(o, d, .012, A[:, 0], E1, E2), hits(o + d * 2e-5, -d, .05, A[:, 0], E1, E2); cov, off = np.isfinite(over).mean(), (~np.isfinite(under)).mean(); gap = float(np.max(under[np.isfinite(under)], initial=0)) * 1000; flags = []
-                if cov > .02: flags.append('COVERED %d%%' % round(cov * 100))
-                if off > .02 and len(A): flags.append('OVERHANG %d%%' % round(off * 100))
+                if cov > .02 and (g, name) not in HIDDEN: flags.append('COVERED %d%%' % round(cov * 100))
+                if off > .02 and len(A) and g != 'papers': flags.append('OVERHANG %d%%' % round(off * 100))
                 if gap > 4 and g != 'papers': flags.append('GAP %.0f mm' % gap)
                 if abs(np.log(st)) > .08: flags.append('STRETCHED x%.2f' % st)
                 rows.append((g, n, name, W * 1000, H * 1000, r['w'] * (1 if 'page' in r else r.get('scale', 1)) / (W * 1000), m, ', '.join(flags) or 'ok')); warn += ['%-10s%s / %s: %s' % (f.split()[0], g, n, name + '  ' + f) for f in flags]
@@ -83,6 +88,7 @@ def main():
             for (g, name, fl, m), q in one.items(): f.write('| %s | %s | `%s` | %.0f × %.0f | %.1f | %s | %s |\n' % (g, q[0][1] + (' and %d more' % (len(q) - 1) if len(q) > 1 else ''), name, q[0][3], q[0][4], q[0][5], m, fl))
     for l in sorted(set(warn)): print(l)
     for l in bad: print(l)
+    if torn: print('torn corners, on purpose:', ', '.join(torn))
     legacy = sum(q[6] == 'print' for q in rows); print('%d prints on %d models: %d stale or mirrored, %d with something else wrong. %d still use the old sheet.' % (len(rows), len({q[0] for q in rows}), len(bad), len({(q[0], q[1], q[2]) for q in rows if q[7] != 'ok'}), legacy))
     sys.exit(1 if bad or ('--strict' in sys.argv and warn) else 0)
 if __name__ == '__main__': main()
