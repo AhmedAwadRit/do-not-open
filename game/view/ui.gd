@@ -280,7 +280,7 @@ func _dot(p: Vector2) -> void:
 
 ## What it is, and what pressing does.
 func _label(sz: Vector2, l: Dictionary, a: float) -> void:
-	var px := int(25.0 * S); var small := int(22.0 * S); var verb: String = l.get("verb", ""); var far: bool = l.get("far", false); var kh := 32.0 * S; var key := verb != "" and not far and taught("use") < EASY; var use: bool = bool(l.get("use")) and held != "" and icons.has(held)
+	var px := int(25.0 * S); var small := int(22.0 * S); var verb: String = l.get("verb", ""); var far: bool = l.get("far", false); var kh := 32.0 * S; var key := verb != "" and not far and taught("use") < EASY; var use: bool = (true if l.get("use") else false) and held != "" and icons.has(held)
 	var w1 := _w(l.name, px, fb); var lead := (kh + 9.0 * S if key else 0.0) + (34.0 * S if use else 0.0); var w := maxf(w1, (_w(verb, small, f) + lead) if verb else 0.0); var h := (76.0 if verb else 38.0) * S
 	var p := aim * sz + Vector2(26, 20) * S; p.x = minf(p.x, sz.x - w - 40.0 * S); p.y = minf(p.y, sz.y - h - 40.0 * S)
 	_plate(pad, Rect2(p, Vector2(w + 26.0 * S, h)), Color(DARK, 0.76), a); var at := p + Vector2(13.0 * S, 28.0 * S); _write(pad, at, l.name, px, Color(WARM, a), fb)
