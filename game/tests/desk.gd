@@ -84,9 +84,12 @@ func _reach() -> void:
 		var hit := you.move_and_collide(Vector3(0, 0, -1.6), true); eyes.append(you.position + (hit.get_travel() if hit else Vector3(0, 0, -1.6)) + Vector3(0, you.EYE, 0))
 	var c2: Vector2 = r.k.chair; eyes.append(Vector3(c2.x, 1.12, c2.y - 0.02)); you.position = was
 	print("@ eyes: standing z %.2f to %.2f, sitting %s" % [eyes.slice(0, 13).map(func(e: Vector3) -> float: return e.z).min(), eyes.slice(0, 13).map(func(e: Vector3) -> float: return e.z).max(), eyes[13]])
-	for v: float in [0.0, Panels.AJAR, 1.0]:
-		for id: String in Panels.LIST: g.state.panels[id] = v
-		r.desk.snap(); for i in 4: await get_tree().physics_frame
+	for v: float in [0.0, Panels.AJAR, 1.0, 2.0]: # 2: covers open, and the lid that says DON'T and the shutter as well
+		for id: String in Panels.LIST: g.state.panels[id] = minf(v, 1.0)
+		g.state.flap = v > 1.5; r.desk.snap()
+		for i in 90: await get_tree().process_frame # the lid needs its time. The room tells the areas once a picture, not once a tick
+		r.sync(0.0, you.cam)
+		for i in 3: await get_tree().physics_frame
 		var seen := 0; var absent := {}; var far := []; var stood := []
 		for id: String in r.spot_areas:
 			for a: Area3D in r.spot_areas[id]:
@@ -105,7 +108,9 @@ func _reach() -> void:
 					if close: near += 1; sat = sat or e == 13
 				if under.has(id) and v < 1.0:
 					if n > 0: bad += 1; print("@ !! ", name_, " answers under a shut cover (", under[id], " at ", v, ")")
-				elif a.collision_layer == 0: absent[name_] = 1
+				elif a.collision_layer == 0:
+					absent[name_] = 1
+					if under.has(id) and v >= 1.0 and not (id.begins_with("green") and v < 1.5): bad += 1; print("@ !! ", name_, " is not there although its cover is open")
 				else:
 					seen += 1
 					if n == 0: bad += 1; print("@ !! ", name_, " cannot be pointed at; instead: ", instead.keys())
@@ -116,4 +121,4 @@ func _reach() -> void:
 		print("@ covers at ", v, ": ", seen, " places answer. Only from one or two places: ", ", ".join(stood) if not stood.is_empty() else "none")
 		print("@    not there now: ", ", ".join(absent.keys().filter(func(q: String) -> bool: return not q.begins_with("not from")))); print("@    ", absent.keys().filter(func(q: String) -> bool: return q.begins_with("not from")).size(), " cannot be used from the chair")
 	for id: String in Panels.LIST: g.state.panels[id] = 0.0
-	r.desk.snap(); print("@ REACH ", "PASS" if bad == 0 else "FAIL %d" % bad)
+	g.state.flap = false; r.desk.snap(); print("@ REACH ", "PASS" if bad == 0 else "FAIL %d" % bad)

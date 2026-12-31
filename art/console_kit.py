@@ -87,7 +87,7 @@ def keycap(p, m, w, d, h, top=(.84, .80), r=.006, dish=.0014, n=4, back=.0):
     for k, sx, sy, ins in ((0, 1, 1, 0), (.10, 1, 1, 0), (.55, .5 + .5 * top[0], .5 + .5 * top[1], 0)): L.append(lift(sq(w * sx, d * sy, r, n, 0, back * k)(), h * k))
     for ins, dn in quarter(.0022, 3)[::-1]: L.append([(x, y, g(x) - dn) for x, y in sq(tw + .0022 * 2, td + .0022 * 2, r, n, 0, back)(-ins)])
     for k in (.78, .58, .38, .18): L.append([(x * k, back + (y - back) * k, g(x * k)) for x, y in sq(tw, td, r, n, 0, back)(0)])
-    loft(p, m, L, False, True); return lambda x, y: g(x)
+    loft(p, m, L, False, True); return lambda x, y: g(max(abs(x) / tw, abs(y - back) / td) * tw)   # the hollow is made of rings, so its depth goes by the ring and not by x alone
 def tray_box(p, m, x0, y0, x1, y1, z0, z1, t=.002, bev=.0008):
     """an open box of thin sheet"""
     f = rr(x0, y0, x1, y1, .003, 3); q = quarter(bev, 2); loft(p, m, [lift(f(0), z0)] + [lift(f(-d), z1 - h) for d, h in q[::-1]] + [lift(f(-t + d), z1 - h) for d, h in q] + [lift(f(-t), z0 + t)], True, True)
@@ -119,7 +119,36 @@ def drawn(p, name, w, x=0, y=0, z=0, a=0., M=None): return on(p, name, w, None, 
 class Machine(Asset):
     """apart[name] = shift in room space: these parts stand clear while the light is worked out, or everything under a cover would come out black. They are put back as soon as the sheets are done."""
     def __init__(s, *a, more=()): s._swap = None; s.apart = {}; s.more = list(more); super().__init__(*a)
-    def cull(s, views, names=None): return super().cull(list(views) + s.more)
+    def cull(s, views, names=None):
+        """The kit looks at the middle of a small face only. A plate with rounded holes has slivers a millimetre wide and 40 cm long: with the middle under a switch they went, and left a black line across the steel. They stay."""
+        bm = s.body.bm; thin = []; W = {}
+        for f in bm.faces:
+            if len(f.verts) != 3: continue
+            e = max(x.calc_length() for x in f.edges); ar = f.calc_area()
+            if e > .03 and 2 * ar / e < .012: thin.append(([v.co.copy() for v in f.verts], f.material_index, f.smooth, f.normal.copy()))
+        super().cull(list(views) + s.more); bm.verts.ensure_lookup_table(); key = lambda c: (round(c.x, 6), round(c.y, 6), round(c.z, 6)); have = {frozenset(key(v.co) for v in f.verts) for f in bm.faces}
+        for v in bm.verts: W.setdefault(key(v.co), []).append(v)
+        n = 0
+        for P, mi, sm, no in thin:
+            k = [key(c) for c in P]
+            if frozenset(k) in have or len(set(k)) < 3: continue
+            near = [next((v for v in W.get(q, []) if any(f.normal.dot(no) > .99 for f in v.link_faces)), None) for q in k]
+            if sum(v is not None for v in near) < 2: continue   # nothing of the same plate is left round it: it really was hidden
+            vs = [v or bm.verts.new(c) for v, c in zip(near, P)]
+            try: f = bm.faces.new(vs)
+            except ValueError: continue
+            f.material_index = mi; f.smooth = sm; f.normal_update(); n += 1
+            for v, q in zip(vs, k):
+                if v not in W.setdefault(q, []): W[q].append(v)
+        bm.normal_update(); print('kept', n, 'slivers of', s.name)
+        if s.below: s.split(*s.below)
+        return s
+    below = None   # (name, test(face), k): what nobody leans over becomes a node of its own with k times the pixels a metre, so that the rest gets more
+    def split(s, name, test, k):
+        p = Part(name); p.bm.free(); p.bm = s.body.bm.copy(); p.mats = list(s.body.mats); s.parts[name] = p
+        for bm, keep in ((p.bm, True), (s.body.bm, False)):
+            bm.faces.ensure_lookup_table(); bm.normal_update(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if bool(test(f)) != keep], context='FACES')
+        s.dense = {name: k}; print('split off', len(p.bm.faces), 'faces as', name, '-', len(s.body.bm.faces), 'stay')
     def build(s):
         super().build(); s.home = {n: s.obs[n].matrix_world.copy() for n in s.apart}
         for n, d in s.apart.items(): s.obs[n].matrix_world = T(*d) @ s.home[n]

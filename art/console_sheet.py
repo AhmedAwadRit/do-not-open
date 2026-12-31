@@ -34,8 +34,8 @@ def _(s):
     """the scale under the channel knob: four that are printed and one that is only a dot"""
     s.plate((28, 29, 32), wear=.5, r=2, edge=WHITE, t=.5); cx, cy = 64, 47
     for i, (t, a) in enumerate((('1  DOOR', -80), ('2  LIFT', -40), ('3  CORRIDOR', 0), ('4', 40), ('', 80))):
-        q = math.radians(a); c, n = math.sin(q), -math.cos(q); s.ink(s.lines([[(cx + c * 25, cy + n * 25), (cx + c * (28.6 if t else 26.6), cy + n * (28.6 if t else 26.6))]], .7 if t else .5), WHITE, 'engraved', 1 if t else .55)
-        if t: s.ink(s.text(cx + c * (33 if a else 0), cy + n * (33 if a else 33.8) + (1.0 if a else 0), t, 'gorton', 7.0, 'lm' if a > 9 else 'rm' if a < -9 else 'cm', track=.35), WHITE, 'engraved')
+        q = math.radians(a); c, n = math.sin(q), -math.cos(q); s.ink(s.lines([[(cx + c * 21.5, cy + n * 21.5), (cx + c * (26.6 if t else 24.0), cy + n * (26.6 if t else 24.0))]], .7 if t else .5), WHITE, 'engraved', 1 if t else .55)
+        if t: s.ink(s.text(cx + c * (31 if a else 0), cy + n * (31 if a else 36.6) + (1.0 if a else 0), t, 'gorton', 7.0, 'lm' if a > 9 else 'rm' if a < -9 else 'cm', track=.35), WHITE, 'engraved')
     s.dirt(.2)
 @S('slip', 85, 118, 6, .9)
 def _(s):

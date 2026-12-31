@@ -184,7 +184,7 @@ def covers(A, b, P):
     p = P('pn_colour', .6075, .22, -.020); f = sq(.2705, .2352, .006, 4); solid(p, 'desk2', f, -.0195, .0165, .0012, 2); solid(p, 'cover', f, .0165, .0199, .0012, 3, .0002); tag(p, 'p_colour', 0, .004, .0199, .98, .012, 'black', .0004); screws(p, [(sx * .124, sy * .106) for sx in (-1, 1) for sy in (-1, 1)], .0199)
     for sx in (-1, 1): p.cyl('steel', .0055, .004, (sx * .1365, 0, 0), (0, PI / 2, 0), seg=14, bev=.0004)
     with p.at(R(PI, 0, 0)):   # the side that listens, the right way up once it has turned
-        frame(p, 'black', sq(.196, .176, .006, 4, 0, .0000), .010, .0195, .0215, .0008); solid(p, 'black', sq(.196, .176, .006, 4), .0190, .0197, 0, 1); tag(p, 'l_repeat', 0, .1040, .0195, .96); screws(p, [(sx * .125, sy * .107) for sx in (-1, 1) for sy in (-1,)], .0195, r=.0036)
+        frame(p, 'black', sq(.196, .176, .006, 4, 0, .0000), .010, .0195, .0215, .0008); solid(p, 'black', sq(.196, .176, .006, 4), .0190, .0197, 0, 1); tag(p, 'l_repeat', 0, .1066, .0195, .96); screws(p, [(sx * .125, sy * .107) for sx in (-1, 1) for sy in (-1,)], .0195, r=.0036)
         for i in range(15): bar(p, 'm_void', -.028 + i * .004, -.1050, .0016, .011, .0190, .0197, 0)
     for i, (x, v) in enumerate(((.55, .275), (.665, .275), (.55, .165), (.665, .165))):
         q = P('colour_%d' % i, x, .44 - v, -.014, (PI, 0, 0), 'pn_colour'); L = lambda s, z: lift(sq(.0780 - 2 * s, .0700 - 2 * s, .009, 5)(), z); loft(q, 'm_col%d' % i, [L(0, .0062), L(0, .0250), L(.0010, .0285), L(.0035, .0310), L(.0075, .0322), L(.0200, .0316)], False)
@@ -221,7 +221,7 @@ def covers(A, b, P):
 
 def console():
     stains(); A = Machine('console', 2048, more=[(x, y, z) for x in (-.9, -.45, 0, .3, .65, .95) for y, z in ((1.02, 1.42), (1.42, 1.62), (.80, 1.25))] + [(-.1, 1.2, .20), (-.3, 1.0, .45), (.2, 1.0, .45), (-1.35, 1.2, .9), (1.12, 1.0, 1.2), (-.48, 1.35, 1.25)]); b = A.body
-    carcass(b)
+    carcass(b); A.below = ('desk_under', lambda f, inv=DESK.inverted(): (inv @ f.calc_center_median()).z < -.095, .5)
     P = lambda n, x, y, z=0, rot=None, parent=None: A.part(n, (x, y, z), rot, DESK, parent)
     with b.at(DESK): top(b); deck(A, b, P); covers(A, b, P)
     # keypad: double shot caps. The legend goes all the way through.
@@ -255,8 +255,8 @@ def console():
     p = P('screen_switch', -.50, -.025, .0); solid(p, 'black', sq(.092, .062, .004, 3), .0030, .0062, .0012, 2)
     q = P('screen_rocker', -.50, -.025, .006); q.slab('redgloss', [(-.0350, .0010), (-.0350, .0195), (-.0320, .0212), (-.0265, .0208), (0, .0080), (.0265, .0052), (.0330, .0052), (.0350, .0010)], .048, (0, -.024, 0), bev=.0016)
     [q.box('white', (.0022, .016, .0004), (x, 0, z), (0, a, 0), bev=0) for x, z, a in ((-.0155, .0158, .45),)]
-    k = P('cctv_knob', -.376, -.03, .006); a = math.radians(80); knurled(k, 'black', .0175, .0060, .0240, 22, .0011); k.lathe('black', [(.0200, .0004), (.0200, .0040), (.0185, .0062), (.0150, .0066)], seg=30); k.lathe('steel', [(.0132, .0238), (.0130, .0247), (0, .0249)], seg=26)
-    with k.at(R(0, 0, a)): k.box('white', (.0022, .0135, .0010), (0, .0105, .0247), bev=0); k.box('black', (.0075, .012, .0060), (0, .0205, .0034), bev=.0014); k.box('white', (.0018, .0100, .0004), (0, .0208, .0066), bev=0)
+    k = P('cctv_knob', -.376, -.03, .006); a = math.radians(80); knurled(k, 'black', .0140, .0050, .0170, 20, .0010); k.lathe('black', [(.0163, .0004), (.0163, .0034), (.0150, .0052), (.0120, .0056)], seg=30); k.lathe('steel', [(.0106, .0168), (.0104, .0177), (0, .0179)], seg=26)
+    with k.at(R(0, 0, a)): k.box('white', (.0020, .0098, .0010), (0, .0084, .0178), bev=0); k.box('black', (.0066, .0090, .0052), (0, .0166, .0030), bev=.0012); k.box('white', (.0017, .0074, .0004), (0, .0168, .0058), bev=0)
     a = math.radians(60); screw(P('knob_stop', -.376 + math.sin(a) * .0300, -.03 + math.cos(a) * .0300, .0032), 0, 0, 0, .0042, 'brass', .6, .0052)
     # the lever that puts everything back; it lies down under its plate
     l = P('reset', -.12, -.24, -.02); l.box('steel', (.0110, .0075, .066), (0, 0, .034), bev=.0016); l.cyl('steel', .0085, .022, (0, 0, 0), (0, PI / 2, 0), seg=18, bev=.0010); solid(l, 'redgloss', sq(.0640, .0165, .0072, 5), .0620, .0800, .0045, 4)
