@@ -13,6 +13,15 @@ What is not right yet, and what was decided to leave. Anything that is fixed lea
 | The inspector's grey hair looks speckled from close by | people | small |
 | The shadow of the torch has steps on shoulders at Low and Medium | light | accepted at these levels |
 | The card and the form look the same in your pocket before and after signing | pocket pictures | the words beside them say which one it is |
+| Nobody has listened to the sound: levels, lengths and loudness were measured, timing was set by script | everywhere | the first thing to do |
+| Endings were judged from five pictures each, not in motion | `VISUAL_QA.md` | the second |
+| Neck of the giant smile: two small dark points at the lower edge | ending `smile` | small |
+| Three bright points on the frame of the door in front of the hell and the empty pink room | places | small |
+| Cats far away have no fur | place `cats` | small |
+| Sleepers are seen mostly as blankets | place `beds` | small |
+| West wall and door carry the most surface on one sheet: soft edges of stains from very close | room | small |
+| The coat is nearly black when only the bulb is on | room | small |
+| The cat keeps one pose | `items.glb` | small |
 | Signal `returned` of the vending machine is never sent, so the coin that comes back has no sound of its own | `vending.gd` | small |
 
 ## Decided

@@ -31,7 +31,7 @@ A thing taken before it has landed is simply gone from the shelf. A saved night 
 
 ## Sound moments
 
-All are signals of `Vending`, with the place in the room as an argument. Nothing is connected to them yet. The game still plays the one recording `vend`, and the movement is timed to it.
+All are signals of `Vending`, with the place in the room as an argument. `audio.gd` listens to them; the one old recording of the whole machine is no longer used.
 
 | Signal | When, in seconds after the key |
 |---|---|
@@ -96,13 +96,9 @@ Before: `build/baseline/user/5_vending.png`. After: `build/shots/vend3` (1.5 m, 
 
 ## What is still weak
 
-- **F6**: the door behind the machine stands inside it, so OPEN can be read through the glass before the machine moves. In `stage.gd`, `fx_vendslide`, the door belongs at x 2.175 instead of 2.12.
-
-- **Sound.** None of the machine's moments has a sound of its own. The signals are there, nobody listens to them. `returned` is never sent.
+- **Sound.** Every moment has its sound since 31 December, except the coin that comes back: `returned` is never sent.
 - **Weight.** The bag of crisps is far too fine for what it shows. If the machine has to become cheaper, start there: 5,000 triangles would do.
 - **The falling thing is not physics.** It follows a drawn path: over the edge, down behind the glass, one bounce. Two things never touch each other.
 - **Rocking** shifts what stands in the rows. It never makes anything fall, because the rules say what comes out.
 - **The screwdriver and the key in the hand**: the forearm hides the screwdriver. That is the grip in `hands.gd`, not the model.
-- **Pictures in the pocket** (`assets/icons`) still show the old things. `tests/icons.tscn` makes them again.
-- **Bounced light** of the room was baked with the old machine.
 - **The cat** has one pose. Its head and tail are parts of their own, but nothing moves them in the room.
