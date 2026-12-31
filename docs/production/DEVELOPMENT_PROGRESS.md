@@ -30,6 +30,15 @@ Newest first. Facts only: what is in the last commit and how it was checked.
 - With three runs at once the PC had 500 MB of memory left and everything took ten times as long. Two at a time since then.
 - `S_leaves_col.png` was used by the hedge but not in the repository, so a build on another PC would have had no leaves. Found by comparing what scripts ask for with what is tracked.
 
+## 1 January 2027
+
+- **Endings:** each of the 156 sorted by what it asks (`game/tests/routes.gd`): at once 16, short 36, several steps 51, linked 28, long 25. The measure counts what has to be found out the first time as well as what has to be done. 64 ask for more than in the version before.
+- **Big monitor:** seven programs on punched cards, controls on its foot (`core/machine.gd`, `view/tube.gd`).
+- **Journal:** `core/journal.gd` keeps it, `view/notebook.gd` draws it. Checked by `tests/book.gd` through a whole career.
+- **Crouching, closed lift, axe on its shelf, monitor on its foot.** `tools/overlap.py` finds things standing in each other.
+- **Pointer, subtitles, keys, prompts:** `view/pointer.gd`, `view/keys.gd`, `view/ui.gd`.
+- `CHANGELOG.md` has the same in the player's words.
+
 ## 30 December 2026
 
 - **Rules:** ten covers on the desk, journal, new documents, new writing for the violet lamp, all behind `GameRules.PANELS` (off). `tests/run.gd`: 4786 of 4786.
