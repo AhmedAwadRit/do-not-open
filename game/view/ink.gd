@@ -45,7 +45,7 @@ func build(room: Room, cam: Camera3D) -> void:
 	for i in 11:
 		var t := i / 10.0; var p := Vector3(0.05, 0.008, 1.72).lerp(Vector3(-1.95, 0.008, 0.84), t); var yaw := Vector2(-2.0, -0.9).angle_to(Vector2(0, -1)); var side := Vector3(0.45, 0, -0.9).normalized() * (0.075 if i % 2 else -0.075)
 		put.call("steps", "steps", C, room, Transform3D(Basis(Vector3.UP, yaw + 0.08 * sin(i * 3.0)) * Basis(Vector3.RIGHT, -PI / 2) * Basis().scaled(Vector3(1 if i % 2 else -1, 1, 1)), p + side))
-	light = SpotLight3D.new(); light.light_color = Color(0.40, 0.16, 1.0); light.spot_range = 5.0; light.spot_angle = 22.0; light.spot_angle_attenuation = 0.7; light.shadow_enabled = true; light.shadow_bias = 0.02; light.shadow_normal_bias = 0.6; light.shadow_blur = 1.4; light.spot_attenuation = 1.2; light.light_volumetric_fog_energy = 2.2; light.light_specular = 0.4; light.position = Vector3(-0.2, -0.17, -0.45); cam.add_child(light)
+	light = SpotLight3D.new(); light.light_color = Color(0.46, 0.13, 1.0); light.spot_range = 5.0; light.spot_angle = 22.0; light.spot_angle_attenuation = 0.7; light.shadow_enabled = true; light.shadow_bias = 0.02; light.shadow_normal_bias = 0.6; light.shadow_blur = 1.4; light.spot_attenuation = 1.2; light.light_volumetric_fog_energy = 2.2; light.light_specular = 0.4; light.position = Vector3(-0.2, -0.17, -0.45); cam.add_child(light)
 
 func update(g: GameRules, dt: float, cam: Camera3D, on: bool, aim: Vector3) -> void:
 	strength += ((1.0 if on else 0.0) - strength) * (1.0 - exp(-dt * 14.0))

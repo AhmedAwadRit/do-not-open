@@ -218,7 +218,7 @@ func apply(k := "") -> void:
 	if snd.has_method("volumes"): snd.volumes(sett)
 	else: snd.volume(sett.volume)
 	if ui.has_method("options"): ui.options(sett)
-	ui.set_fx("grain", 0.055 * float(sett.grain)); ui.set_fx("fringe", 0.0016 * float(sett.fringe)); ui.set_fx("sharp", float(sett.sharp))
+	stage.grain = 0.055 * float(sett.grain); ui.set_fx("grain", stage.grain); ui.set_fx("fringe", 0.0016 * float(sett.fringe)); ui.set_fx("sharp", float(sett.sharp))
 	if k in ["", "fullscreen"] and not testing: var wm := DisplayServer.WINDOW_MODE_FULLSCREEN if sett.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED; if DisplayServer.window_get_mode() != wm: DisplayServer.window_set_mode(wm)
 	if k in ["", "vsync"] and not testing: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if sett.vsync else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = int(sett.fps)
@@ -228,11 +228,12 @@ func apply(k := "") -> void:
 func _quality(q: int) -> void:
 	sett.quality = q; var e := room.env; var vp := get_viewport(); var RS := RenderingServer
 	var sh: int = q if int(sett.shadows) < 0 else int(sett.shadows); var rf: int = q if int(sett.reflections) < 0 else int(sett.reflections); var fg: int = q if int(sett.fog) < 0 else int(sett.fog); var tx: int = q if int(sett.textures) < 0 else int(sett.textures)
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_SMAA # after the exposure: hair-thin bright edges come out whole
+	RS.screen_space_roughness_limiter_set_active(true, 1.0, 0.35)
 	vp.texture_mipmap_bias = [1.0, 0.4, 0.0, -0.25][tx]; vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tx]; RS.global_shader_parameter_set("detail_amount", 0.0 if tx == 0 else 1.0)
 	e.volumetric_fog_enabled = fg >= 1; RS.environment_set_volumetric_fog_volume_size([32, 48, 64, 96][fg], [32, 48, 64, 64][fg])
 	e.ssao_enabled = q >= 1; RS.environment_set_ssao_quality([RS.ENV_SSAO_QUALITY_VERY_LOW, RS.ENV_SSAO_QUALITY_LOW, RS.ENV_SSAO_QUALITY_MEDIUM, RS.ENV_SSAO_QUALITY_HIGH][q], q < 3, 0.5, 2, 50, 300)
-	RS.gi_set_use_half_resolution(q < 3); RS.voxel_gi_set_quality(RS.VOXEL_GI_QUALITY_HIGH if q >= 3 else RS.VOXEL_GI_QUALITY_LOW); e.glow_enabled = q >= 1; e.ssr_enabled = rf >= 3
+	RS.gi_set_use_half_resolution(q < 3); RS.voxel_gi_set_quality(RS.VOXEL_GI_QUALITY_LOW); e.glow_enabled = q >= 1; e.ssr_enabled = rf >= 3
 	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 8192][sh]; RS.positional_soft_shadow_filter_set_quality([RS.SHADOW_QUALITY_HARD, RS.SHADOW_QUALITY_SOFT_LOW, RS.SHADOW_QUALITY_SOFT_MEDIUM, RS.SHADOW_QUALITY_SOFT_HIGH][sh])
 	room.light_monitor.shadow_enabled = sh >= 1; room.light_lift.shadow_enabled = sh >= 1; room.cctv_every = [0.10, 0.066, 0.04, 0.04][q]; room.quality(q, rf); you.torch.set_quality(q); you.torch.lit_room = room.passes_light()
 func _scale() -> void:
@@ -348,6 +349,7 @@ func _on_paper() -> void: if not paper.press() and mode == MENU and (paper.at.x 
 func use(h: Dictionary) -> void:
 	var s := g.state; var id: String = h.id; var a = h.arg; var p := g.prompt(id)
 	if p.is_empty(): return
+	you.touch(h)
 	if p.use and not (you.focus_id == id and a != null and str(a) not in ["cover", "knob", "dial"]):
 		if id == "redbutton" and s.held == "cat": you.swing = 0.6
 		you.swing = 1.0; g.act(id); return
