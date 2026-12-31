@@ -118,6 +118,8 @@ func _fx(n: String, a) -> void:
 		"goldrise": you.shake(0.2)
 		"shrink", "grow": you.shake(0.35)
 		"vendrock": you.shake(0.15 + 0.07 * int(a))
+		"hush": snd.hush(float(a))
+		"steam": room.finds.steam()
 		"visitor": room.call_visitor(a)
 		"relief": room.call_relief()
 		"tune":
@@ -307,7 +309,7 @@ func _look() -> void:
 	g.look_at_spot("" if hover.is_empty() else ("door" if hover.id in DOORISH else hover.id))
 	if hover.is_empty() or intro > 0.0: return
 	if s.hiding: ui.label = {name = "Locker", verb = "Get out"}; return
-	if you.focus_id and hover.id != you.focus_id and hover.id not in ["safe", "hb3", "hb4", "hb6", "memo"]: hover = {}; return
+	if you.focus_id and hover.id != you.focus_id and hover.id not in ["safe", "hb3", "hb4", "hb6", "memo", "calendar", "phonecard"]: hover = {}; return
 	var p := g.prompt(hover.id); if p.is_empty(): return
 	var a = hover.arg; var verb: String = p.verb
 	if not p.use and a != null:

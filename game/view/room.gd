@@ -77,6 +77,7 @@ var mir_size := Vector2.ONE
 var col_lit := [0.0, 0.0, 0.0, 0.0]
 var puffs := []
 var desk := Desk.new() ## the covers and everything on the console that is not one straight line
+var finds := preload("res://view/finds.gd").new() ## what there is to find besides: cards, calendar, binders, parcel, loose paper
 var pressed := {} ## node name -> how far a button is still down
 
 func build(rules: GameRules) -> void:
@@ -103,7 +104,8 @@ func build(rules: GameRules) -> void:
 	_spots()
 	desk.build(self)
 	_mirror()
-	vending.build(self); Fur.grow(n.cat)
+	finds.build(self)
+	vending.build(self); Fur.grow(n.cat); n.cat.transform = Transform3D(Basis(Vector3.UP, 0.35), Vector3(0.80, 0, 0.30)) # she sits down beside the rug and watches the door
 	k.chair = Vector2(0.12, -0.55)
 	n.fish.position = n.tank.position + Vector3(0, 0.15, 0)
 
@@ -270,7 +272,7 @@ func _place() -> void:
 	_put("p_mug", "mug", "at_p_mug", lie.call(0.6)); _put("p_pen", "pen", "at_p_pen"); _put("p_resign", "resign", "at_p_resign", lie.call(0.1)); _put("p_fishfood", "fishfood", "at_p_fishfood", Transform3D(Basis(Vector3.BACK, PI / 2) * Basis(Vector3.RIGHT, 0.2), Vector3(0.03, 0.03, 0)))
 	_put("kpmanual", "kpmanual", "at_kpmanual", lie.call(-0.25)); _put("p_tape", "tape", "at_p_tape", lie.call(0.2)); _put("doodle", "doodle", "at_doodle", lie.call(-0.12)); _put("p_duck", "duck", "at_p_duck", lie.call(0.3)); _put("p_matkey", "matkey", "at_p_matkey", lie.call(2.4))
 	_put("p_torch", "torch", "at_p_torch", lie.call(-2.2, 0.03)); _put("fireaxe", "axe", "at_fireaxe", Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.05, -0.02, 0.02))); _put("p_ext", "p_ext", "at_p_ext", Transform3D(Basis(), Vector3(0, -0.04, 0.0)))
-	_put("p_redcard", "redcard", "at_p_redcard", Transform3D(Basis(Vector3.UP, 0.3), Vector3(0, 0, 0))); _put("p_signhalf", "signhalf", "at_p_signhalf", Transform3D(Basis(Vector3.BACK, 0.1) * Basis(Vector3.RIGHT, -0.15), Vector3(0, 0.005, -0.02)).scaled_local(Vector3.ONE * 0.72)); _put("p_pizza", "pizza", "at_lift", lie.call(0.4))
+	_put("p_redcard", "redcard", "at_p_redcard", Transform3D(Basis(Vector3.UP, 0.3), Vector3(0, 0, 0))); _put("p_signhalf", "signhalf", "at_p_signhalf", Transform3D(Basis(Vector3.BACK, 0.1) * Basis(Vector3.RIGHT, -0.15), Vector3(0, 0.005, -0.02)).scaled_local(Vector3.ONE * 0.72)); _put("p_pizza", "pizza", "at_lift", Transform3D(Basis(), Vector3(0, 0, 0.28)) * lie.call(0.4))
 	# the handbook lives in the paper rest at the right end of the desk
 	var hb := item("handbookc"); add_child(hb); hb.transform = desk_at(0.925, -0.185, -0.014); placed.handbook = hb; n["handbook@"] = hb
 	var gb := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.030; cy.bottom_radius = 0.033; cy.height = 0.026; gb.mesh = cy; gb.material_override = Mats.flat(Color(1.0, 0.70, 0.22), 0.16, 1.0, 0.25, Color(1.0, 0.65, 0.15)); add_child(gb); gb.transform = desk_at(-0.010, -0.300, -0.036); placed.gold = gb; n["gold@"] = gb
@@ -368,7 +370,7 @@ func reset() -> void:
 	k.chair = Vector2(0.12, -0.55); chair_vel = Vector2.ZERO; n.fish.visible = true
 	for v in [visitor, relief]:
 		if v: v.queue_free()
-	visitor = null; relief = null
+	visitor = null; relief = null; finds.reset()
 	n.door_leaf.transform = home("door_leaf"); n.door_leaf.visible = true; puffs.clear(); col_lit = [0.0, 0.0, 0.0, 0.0]; k.dial_to = 0.0; k.coat_off = false; k.fish_show = true; vending.reset()
 	for c in ["cctv_at", "mon_note", "mon_text", "mirror_shift"]: k.erase(c)
 
@@ -447,7 +449,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	if al: var q := pow(maxf(0.0, sin(t * 5.2)), 2.0); light_beacon.light_energy = 3.4 * q; bk.emission_energy_multiplier = 5.0 * q
 	var day := 1.0 if lit else 0.0; k.glow = glide("glow", 0.0 if lit else 1.0, 0.5, dt); var st: StandardMaterial3D = Mats.get_mat("m_star"); st.emission_enabled = true; st.emission = Color(0.55, 1.0, 0.45); st.emission_energy_multiplier = 0.55 * k.glow * (1.0 if g.dark() else 0.35) + 0.0 * day
 	# ---- lift
-	var want := lift_force if lift_force >= 0.0 else (1.0 if (s.shift_over or (s.pizza_at != null and s.t >= s.pizza_at and not s.got.has("pizza"))) and s.power.lift else 0.0)
+	var want := lift_force if lift_force >= 0.0 else (1.0 if (s.shift_over or (s.pizza_at != null and s.t >= s.pizza_at and not s.got.has("pizza")) or g.visible("p_parcel")) and s.power.lift else 0.0)
 	var li := glide("lift", want, 2.6, dt); _shift("lift_l", Vector3(-0.50 * li, 0, 0)); _shift("lift_r", Vector3(0.50 * li, 0, 0)); light_lift.light_energy = 1.5 * li * dim; light_lift.visible = li > 0.02; labels.lift.text = (lift_text if lift_text else "-11") if s.power.lift else ""; _paint("lift_call", Mats.get_mat("m_liftcall"))
 	# ---- south and floor
 	var rg := glide("rug", 1.0 if s.rug else 0.0, 5, dt); n.rug.scale.x = 1.0 - 0.72 * rg; n.rug.scale.y = 1.0 + 3.0 * sin(rg * PI); n.hatch.visible = rg > 0.05
@@ -481,7 +483,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	for i in 4:
 		col_lit[i] = maxf(0.0, col_lit[i] - dt); var cm: StandardMaterial3D = Mats.get_mat("m_col%d" % i); cm.emission_enabled = true; cm.emission = COLS[i]; cm.emission_energy_multiplier = 3.2 * minf(1.0, col_lit[i] * 8.0)
 	k.dial = lerpf(k.get("dial", 0.0), k.get("dial_to", 0.0), 1.0 - exp(-dt * 14.0)); _turn("safe_dial", Vector3.BACK, k.dial * TAU / 100.0)
-	desk.update(dt)
+	desk.update(dt); finds.update(dt)
 	_puff(dt); _people(dt)
 	_figure(s); _chair(dt, s); _cctv(dt, s, cam); _reflect(cam); _rest()
 
@@ -554,15 +556,16 @@ func _cctv(dt: float, s: Dictionary, cam: Camera3D) -> void:
 	body.visible = not s.hiding
 	if not g.monitor_on(): return
 	var h := int(s.t)
-	mon_label.text = ["", "CAM 1  DOOR", "CAM 2  LIFT", "CAM 3  CORRIDOR", "CAM 4"][s.ch]; mon_label2.text = "%02d:%02d:%02d  21-12-%d%s" % [floori(h / 60.0), h % 60, int(fmod(s.real, 60.0)), s.year, "  REC" if fmod(t, 1.2) < 0.7 else ""]
+	mon_label.text = ["", "CAM 1  DOOR", "CAM 2  LIFT", "CAM 3  CORRIDOR", "CAM 4", "CAM 5"][s.ch]; mon_label2.text = "%02d:%02d:%02d  21-12-%d%s" % [floori(h / 60.0), h % 60, int(fmod(s.real, 60.0)), s.year, "  REC" if fmod(t, 1.2) < 0.7 else ""]
 	if cctv_wait > 0.0: return
 	cctv_wait = cctv_every
 	match int(s.ch):
 		2: cctv_cam.position = Vector3(0.4, 2.35, -0.9); cctv_cam.look_at(Vector3(-2.4, 0.9, 0.9))
 		3: cctv_cam.position = Vector3(-2.9, 1.9, 1.25); cctv_cam.look_at(Vector3(-2.9, 0.6, 0.3))
+		5: cctv_cam.global_transform = Desk.eye_view()
 		_: cctv_cam.position = Vector3(0.95, 2.36, -1.60); cctv_cam.look_at(Vector3(-0.15, 0.72, 1.3))
 	if k.has("cctv_at"): cctv_cam.global_transform = k.cctv_at
 	if face_for > 0.0: cctv_cam.global_transform = Transform3D(Basis.looking_at(Vector3(0, -0.03, 1)), Vector3(-0.35, 1.93, 1.02)); figure.visible = true; figure.position = Vector3(-0.35, 0, 1.55); figure.rotation.y = PI
 	if s.camera_blind and s.ch == 1: mon_pic.modulate = Color(0.9, 0.9, 0.9); mon_pic.texture = null; mon_big.text = "NO PICTURE"
-	else: mon_pic.texture = cctv.get_texture(); mon_big.text = k.get("mon_text", k.get("mon_note", ""))
+	else: mon_pic.texture = cctv.get_texture(); mon_pic.modulate = Color(0.015, 0.015, 0.015) if s.ch == 5 and not (g.panel_open("eye") and s.shutter) else Color.WHITE; mon_big.text = k.get("mon_text", k.get("mon_note", ""))
 	cctv.render_target_update_mode = SubViewport.UPDATE_ONCE
