@@ -39,8 +39,7 @@ func open() -> void:
 	data = {}; laid = {}; writing = false; var first := -1
 	for i in parts().size():
 		data[i] = _ask(i); if first < 0 and data[i].any(func(e): return e.get("fresh", false)): first = i
-	var g := _g(); if g.has_method("journal_read"): g.call("journal_read")
-	else: g.save.read_upto = g.save.get("seen", {}).size()
+	var g := _g(); var n: int = g.save.get("seen", {}).size(); if int(g.save.get("read_upto", 0)) != n: g.save.read_upto = n; dirty = true
 	if not g.save.get("book", false): g.save.book = true; part = -1; spread = 0 # the first time it is opened at the front
 	elif first >= 0: part = first; spread = 0; for e: Dictionary in data[first]: if e.get("fresh", false): spread = _page_of(first, e.id) / 2; break
 	part = clampi(part, -1, parts().size() - 1); spread = clampi(spread, 0, _spreads(part) - 1); opened = true
@@ -62,7 +61,7 @@ func _spreads(i: int) -> int:
 	if i == notes_part(): return maxi(1, ceili(_note_pages() / 2.0))
 	return maxi(1, ceili(_pages(i).size() / 2.0))
 func _pages(i: int) -> Array:
-	if not laid.has(i): laid[i] = _lay(data.get(i, []))
+	if not laid.has(i): laid[i] = _lay(data.get(i, []), i)
 	return laid[i]
 func _page_of(i: int, id: String) -> int:
 	var all := _pages(i); for n in all.size(): if all[n].any(func(o): return o.op == "head" and o.e.id == id or o.op == "line" and o.id == id): return n
@@ -77,7 +76,7 @@ static func broken(f: String, size: float, s: String, wide: Callable) -> PackedS
 	if row: out.append(row)
 	return out
 const FACE := {ink = [HAND, SIZE], gone = [HAND, SIZE], todo = [HAND, SIZE], typed = ["typed", 22.0], code = ["h_neat", 31.0], now = [HAND, 31.0]}
-func _lay(list: Array) -> Array:
+func _lay(list: Array, here := -1) -> Array:
 	var pages := [[]]; var row := 1; var big: bool = list.size() > 4 and list.any(func(e): return e.get("sketch", "") != ""); var drawn := []
 	if big: # what is in here, and where: worth it only where there is much
 		for i in list.size():
@@ -96,7 +95,7 @@ func _lay(list: Array) -> Array:
 			var f: Array = FACE.get(k, FACE.ink); var base := rows.size(); var r := broken(f[0], f[1], String(l.t), func(i: int) -> float: return room.call(base + i)); for i in r.size(): rows.append({k = k, t = r[i], first = i == 0, last = i == r.size() - 1})
 		while rows.size() < beside: rows.append({k = "", t = "", first = false})
 		if e.get("now", ""): var f: Array = FACE.now; var r := broken(f[0], f[1], e.now, func(_i: int) -> float: return W[1] - 26.0); for i in r.size(): rows.append({k = "now", t = r[i], first = i == 0})
-		var seen := (e.get("links", []) as Array).map(func(s): return find(String(s))).filter(func(q): return q.size() > 0 and q[1] != e.id); if seen.size(): rows.append({k = "links", t = "", first = true, to = seen})
+		var seen := (e.get("links", []) as Array).map(func(s): return find(String(s))).filter(func(q): return q.size() > 0 and (q[0] != here or q[1] != e.id)); if seen.size(): rows.append({k = "links", t = "", first = true, to = seen})
 		var need := rows.size() + (2 if title else 0); if row + need > ROWS and row > 2: pages.append([]); row = 0
 		if title: pages[-1].append({op = "head", row = row + 1, e = e, more = false})
 		if pic: pages[-1].append({op = "sketch", row = row + (2 if title else 0), name = e.sketch})
@@ -213,7 +212,7 @@ func _edge(p: Paper) -> void:
 			var b := StyleBoxFlat.new(); b.bg_color = c; b.corner_radius_top_right = 9; b.corner_radius_bottom_right = 9; b.shadow_color = Color(0, 0, 0, 0.35); b.shadow_size = 4; b.shadow_offset = Vector2(1, 2); p.pad.draw_style_box(b, r)
 			for k in 7: p.pad.draw_rect(Rect2(1282.0 + k, r.position.y, 1, r.size.y), Color(0, 0, 0, (0.10 if on else 0.30) * (1.0 - k / 7.0)))
 		var rows: PackedStringArray = String("Observed" if all[i] == "Observations" else all[i]).split(" "); var y := r.get_center().y + 7.5 - (rows.size() - 1) * 12.0
-		for q in rows: p.text("helvcb", minf(23.0, 23.0 * 99.0 / Paper.width("helvcb", 23, q)), Vector2(1289.0, y), q, Color(0.15, 0.11, 0.08) if on else Color(0.15, 0.11, 0.08, 0.86)); y += 24.0
+		for q in rows: p.text("helvcb", minf(23.0, 23.0 * 95.0 / Paper.width("helvcb", 23, q)), Vector2(1289.0, y), q, Color(0.15, 0.11, 0.08) if on else Color(0.15, 0.11, 0.08, 0.86)); y += 24.0
 		if data.get(i, []).any(func(e): return e.get("fresh", false)): p.disc(Vector2(r.end.x - 11, r.position.y + 12), 5.4, CRAYON)
 		p.hit(r.grow(-6), func(): to_part(i), "press", false)
 	p.loose = false
