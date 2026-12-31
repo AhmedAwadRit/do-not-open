@@ -14,4 +14,4 @@ Version 3 is the same night with everything in it made again.
 
 Your list of found endings from version 2 is kept.
 
-There are flashing lights and loud moments. Both can be turned down under Settings.
+There are flashing lights and loud moments. Under Settings, night mode brings the loud ones down (Part C), and "Less shaking, and softer flashes" does what it says (Part E).
