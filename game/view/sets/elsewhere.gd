@@ -57,7 +57,9 @@ func _lampdoor() -> void: ## seven lamps wide. Don't look down
 			(on if lit else off).append(Transform3D(Basis().scaled(Vector3(1, 1, 0.55)), at)); rim.append(Transform3D(Basis(Vector3.RIGHT, PI / 2), at + Vector3(0, 0, 0.012)))
 	# the same panel again and again, all the way down, and on the far side of the gap
 	var deep := []; for r in range(8, 22): for q in 7: (off if (r * 3 + q) % 4 else deep).append(Transform3D(Basis().scaled(Vector3(1, 1, 0.55)), Vector3(x0 + (q + 0.5) * P, y1 - (r + 0.5) * P, z0)))
-	for r in 24: for q in 13: deep.append(Transform3D(Basis().scaled(Vector3(1, 1, 0.5)), Vector3((q - 6) * P, 3.2 - r * P, -8.58))) if (r * 5 + q * 3) % 7 < 3 else null
+	for i in 24 * 13:
+		var r := i / 13; var q := i % 13
+		if (r * 5 + q * 3) % 7 < 3: deep.append(Transform3D(Basis().scaled(Vector3(1, 1, 0.5)), Vector3((q - 6) * P, 3.2 - r * P, -8.58)))
 	var ball := SphereMesh.new(); ball.radius = 0.125; ball.height = 0.25; ball.radial_segments = 24; ball.rings = 12; var tor := TorusMesh.new(); tor.inner_radius = 0.126; tor.outer_radius = 0.156; tor.rings = 28; tor.ring_segments = 8
 	var g1 := Mats.flat(Color(0.16, 0.62, 0.32), 0.12, 0, 2.1, Color(0.26, 1.0, 0.46)); var g0 := Mats.flat(Color(0.030, 0.085, 0.050), 0.10); g0.metallic_specular = 0.8; many(ball, g1, on, false); many(ball, g0, off); many(ball, Mats.flat(Color(0.05, 0.2, 0.1), 0.2, 0, 0.55, Color(0.2, 1.0, 0.42)), deep, false); many(tor, Mats.flat(Color(0.42, 0.44, 0.42), 0.32, 0.9), rim)
 	s.block(surf("sheet", Color("#4a5a50"), {metal = 0.8}), Vector3(P, 0.05, 0.05), Vector3(way.end.x - P * 0.5, y1 - 4.5 * P - 0.025, z0 - 0.02)) # the lamp that is the handle hangs on a bracket
