@@ -443,7 +443,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	if k.get("cord", 0.0) > 0.0: k.cord = maxf(0.0, k.cord - dt * 3.0); n.lightswitch.position.y -= 0.05 * sin(k.cord * PI)
 	var mon_on: bool = g.monitor_on()
 	var mp := glide("screen", 1.0 if mon_on else 0.0, 12 if mon_on else 20, dt); screen_mat.set_shader_parameter("power", mp); face_for = maxf(0.0, face_for - dt)
-	var sn := maxf(snow, 0.85 if s.ch == 4 else 0.0) + (0.5 if fmod(t, 13.7) < 0.12 else 0.0); screen_mat.set_shader_parameter("snow", sn); screen_mat.set_shader_parameter("roll", fmod(t * 1.7, 1.0) if fmod(t, 31.0) < 0.4 else 0.0); screen_mat.set_shader_parameter("gain", fl)
+	var sn := maxf(snow, 0.5 if s.ch == 4 else 0.0) + (0.5 if fmod(t, 13.7) < 0.12 else 0.0); screen_mat.set_shader_parameter("snow", sn); screen_mat.set_shader_parameter("roll", fmod(t * 1.7, 1.0) if fmod(t, 31.0) < 0.4 else 0.0); screen_mat.set_shader_parameter("gain", fl)
 	light_monitor.light_energy = (1.25 + 0.04 * sin(t * 31.0) + 0.06 * sin(t * 7.3)) * mp * fl * dim * (1.25 if sn > 0.4 else 1.0); light_monitor.visible = mp > 0.02
 	light_term.light_energy = 0.10 * dim; light_vend.light_energy = 0.11 * dim * fl; vending.power = dim * fl
 	var al: bool = s.alarm or alarm_force; light_beacon.visible = al; var bk: StandardMaterial3D = Mats.get_mat("m_beacon"); bk.emission_enabled = al; bk.emission = Color(1, 0.08, 0.03)
