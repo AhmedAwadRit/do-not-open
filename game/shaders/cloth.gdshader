@@ -12,7 +12,7 @@ void fragment() {
 	vec4 c = texture(col_map, UV); vec3 n = bend(frame_of(n0, VERTEX, UV), texture(nrm_map, UV).xy, 1.0); vec2 q = UV * threads; float f = 1.0 - smoothstep(0.25, 0.6, max(fwidth(q.x), fwidth(q.y)));
 	vec2 s = sin(q * 6.2831853); float over = step(0.0, sin(q.x * 3.14159265) * sin(q.y * 3.14159265)); n = bend(frame_of(n, VERTEX, UV), vec2(0.5) + 0.5 * vec2(s.x * over, s.y * (1.0 - over)), 0.22 * f);
 	ALBEDO = c.rgb * tint * (1.0 + 0.10 * f * (s.x * s.y)); NORMAL = n; v_n = n0; ROUGHNESS = c.a; SPECULAR = 0.25; if (inside) { ALBEDO *= 0.55; AO = 0.4; }
-	// The depth of a fold gets no light: triangles turned over, the inside seen anywhere but at the cuff, and fronts whose cloth looks away from the eye. Lit like the rest they were a bright slit at the elbow
-	float deep = crook || inside && UV.y > 0.25 ? 1.0 : smoothstep(0.10, -0.06, dot(n0, VIEW)); ALBEDO *= 1.0 - 0.85 * deep; SPECULAR *= 1.0 - deep; ROUGHNESS = mix(ROUGHNESS, 1.0, deep);
+	// The depth of a fold gets no light: triangles turned over, the inside seen anywhere but at the cuff, and fronts whose cloth looks away from the eye. Lit by the way their cloth points they were a bright slit at the elbow; so they are lit like their neighbours, and darker
+	float deep = crook || inside && UV.y > 0.25 ? 1.0 : smoothstep(0.10, -0.06, dot(n0, VIEW)); ALBEDO *= 1.0 - 0.45 * deep; NORMAL = normalize(mix(NORMAL, VIEW, deep)); SPECULAR *= 1.0 - deep; ROUGHNESS = mix(ROUGHNESS, 1.0, deep);
 	float e = 1.0 - max(dot(n0, VIEW), 0.0); RIM = 0.12 * e * (1.0 - deep); RIM_TINT = 0.8;
 }
