@@ -369,7 +369,7 @@ func dress() -> void:
 			var o := D.node(); for i in 12: D.box(Mats.flat(Color(0.05, 0.12, 0.45), 0.5), Vector3(0.05, 0.03, 0.004), Vector3(cos(i * PI / 6) * 0.05, sin(i * PI / 6) * 0.05, 0), Vector3(0, 0, i * PI / 6), o)
 			D.cyl(Mats.flat(Color(0.95, 0.95, 0.92), 0.5), 0.045, 0.01, Vector3(0, 0, 0.004), Vector3(PI / 2, 0, 0), -1, o); D.write("0", Vector3(0, 0, 0.011), 0.07, Color(0.05, 0.12, 0.45), 0, 1.0, o); for x in [-0.022, 0.022]: D.box(Mats.flat(Color(0.05, 0.12, 0.45), 0.5), Vector3(0.025, 0.12, 0.003), Vector3(x, -0.09, -0.003), Vector3.ZERO, o)
 			carry(o, Vector3(-0.12, -0.10, -0.40), Vector3(-0.1, 0, 0.05))
-		"fasthands": var p := D.person("relief", Vector3(-2.75, 0, 0.95), PI / 2, "", 1.0, 2); var toast := D.box(Mats.flat(Color(0.6, 0.35, 0.15), 0.9), Vector3(0.095, 0.014, 0.095), Vector3(0, 0, 0.155), Vector3(0.12, 0, 0), p); p.put_on(toast, 0.186); heard(p); p.act("watch", Vector3.INF, true); later(1.7, func(): p.release()); later(1.9, func(): p.look_at_point(Vector3(-2.75, 1.6, 0.7)); p.walk_to(Vector3(-1.35, 0, 1.35), 1.2, -PI / 2 - 0.3))
+		"fasthands": var p := D.person("relief", Vector3(-2.75, 0, 0.95), PI / 2, "", 1.0, 2); var toast := D.box(Mats.flat(Color(0.6, 0.35, 0.15), 0.9), Vector3(0.095, 0.014, 0.095), Vector3(0, 0, 0.105), Vector3(0.12, 0, 0), p); p.put_on(toast, 0.168); heard(p); p.act("watch", Vector3.INF, true); later(1.7, func(): p.release()); later(1.9, func(): p.look_at_point(Vector3(-2.75, 1.6, 0.7)); p.walk_to(Vector3(-1.35, 0, 1.35), 1.2, -PI / 2 - 0.3))
 		"notmyproblem": g.state.cd = 31.0; var p := D.person("starter", Vector3(-2.75, 0, 1.10), PI / 2, "", 1.0, 2); heard(p); later(1.0, func(): p.walk_to(Vector3(-0.3, 0, 1.15), 0.95, PI))
 		"roster": var p := D.person("pyjamas", Vector3(-2.75, 0, 1.0), PI / 2, "", 1.0, 2); heard(p); p.express("squint", 0.6); later(0.4, func(): p.act("yawn")); later(2.4, func(): p.walk_to(Vector3(-1.35, 0, 1.40), 0.7, 0.9))
 		"donotquit": var p := D.person("relief", Vector3(-0.3, 0, 1.25), -PI / 2 - 0.3, "offer", 1.0, 2); room.chair_vel = Vector2(0.8, 0.9)
@@ -402,7 +402,7 @@ func dress() -> void:
 			for i in 7: D.cyl(Mats.flat(Color(0.75, 0.55, 0.2), 0.25, 1.0), 0.016, 0.012, pos("redbutton") + Vector3(randf_range(-0.35, 0.35), -0.02, randf_range(0.05, 0.22)), Vector3(randf(), 0, randf()))
 			room.k.gold = 1.0
 		"showingoff":
-			room.lift_force = 1.0; for s in [-1, 1]: var p := D.person("soldier", Vector3(-2.5, 0, 0.8 + s * 0.34), PI / 2, "" if s < 0 else "carry"); p.put_on(D.ball(Mats.flat(Color(0.12, 0.16, 0.08), 0.4), 0.155, Vector3(0, 0, 0.01), Vector3(0.92, 1.0, 1.0), p), 0.115)
+			room.lift_force = 1.0; for s in [-1, 1]: var p := D.person("soldier", Vector3(-2.5, 0, 0.8 + s * 0.34), PI / 2, "" if s < 0 else "carry"); var shell := SphereMesh.new(); shell.radius = 0.138; shell.height = 0.138; shell.is_hemisphere = true; var he := D.node(); D._mesh(shell, Mats.flat(Color(0.12, 0.16, 0.08), 0.6), Vector3.ZERO, Vector3.ZERO, he).scale = Vector3(0.88, 0.95, 1.08); p.put_on(he, 0.088)
 			D.prop("cake", Vector3(-2.25, 1.02, 0.8), PI / 2, 1.0); D.write("SORRY", Vector3(-2.10, 1.07, 0.8), 0.06, Color(0.7, 0.05, 0.05), PI / 2)
 		"wrongkey":
 			for q in [[0.7, 0.05], [1.2, -0.07], [1.72, 0.03]]: D.box(Chamber.tile("planks", Color(0.62, 0.44, 0.28)), Vector3(0.05, 0.16, 1.35), Vector3(-2.05, q[0], 0.8), Vector3(q[1], 0, 0))
