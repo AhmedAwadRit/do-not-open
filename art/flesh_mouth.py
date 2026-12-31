@@ -27,7 +27,8 @@ def face():
     # how far each point is from the corner of the mouth, for the smile that goes on too long
     X = pick(V); side = np.sign(X[:, :1]); cor = A([.0275, -.001, -.001]); d = np.linalg.norm((np.abs(X) * [1, 0, 0] + X * [0, 1, 1] - cor) * [1, 1.0, .8], axis=1); g = np.exp(-(d / .021) ** 2)[:, None]; more = g * (np.concatenate([side * .0068, np.full_like(side, .0052), np.full_like(side, -.0085)], 1))
     lipw = pick(lip); up = sstep(-.0005, .0025, X[:, 1] + .0004); sm = pick(puller) * 1.12 + pick(upret) * .10; pa = pick(upret) * 1.02 + pick(dep) * .62; wide = pick(puller) * .30 + more + pick(retr) * .25; op = pick(opn) * 1.0
-    M = dict(smile=sm, part=pa, open=op, wide=wide); att = np.stack([lipw, pick(inner.astype(float))], 1); P, Q, (at,), par_ = catmull(X, f, att); out = {k: catmull(X + v, f)[0] - P for k, v in M.items()}; return dict(V=P, F=Q, lip=at[:, 0], inner=at[:, 1], morphs=out, eye=eye)
+    M = dict(smile=sm, part=pa, open=op, wide=wide); att = np.stack([lipw, pick(inner.astype(float))], 1); P1, Q1, (at1,), _ = catmull(X, f, att); P, Q, (at,), par_ = catmull(P1, Q1, at1); out = {k: catmull(catmull(X + v, f)[0], Q1)[0] - P for k, v in M.items()}; return dict(  # twice: behind the door it is 34 times life size, and one round leaves corners in the nostrils
+        V=P, F=Q, lip=at[:, 0], inner=at[:, 1], morphs=out, eye=eye)
 def fit_jaw(fc):
     """which turn of the jaw follows the open shape best"""
     P, d = fc['V'], fc['morphs']['open']; m = (P[:, 1] < -.030) & (P[:, 1] > -.055) & (P[:, 2] > -.02) & (np.abs(P[:, 0]) < .02); best = min((np.linalg.norm(swing(P[m], a / OPEN) - P[m] - d[m], axis=1).mean(), a) for a in np.arange(4, 40, .5)); print('  jaw fits', best); return best[1]
