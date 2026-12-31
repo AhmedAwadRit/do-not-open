@@ -82,3 +82,8 @@ All existing mechanics, endings, texts and jokes. Clues stay readable at every q
 
 ## Writing in the game
 Plain words, dry, never explains the joke or the mystery. British spelling. People are "they" unless the text already says otherwise.
+
+## Committing
+
+Only with `bash tools/commit.sh "message" path...`: it commits exactly the named files as they lie in the folder, on top of the last commit. No `git add`, no `git commit`, no index of your own. On 30 December a plain commit took back somebody else's hands because the shared index was old.
+For a file that several people change (room.gd, main.gd, stage.gd): send your lines to the lead, or commit it only when nobody else's half-finished lines are in it (`git diff FILE` first).
