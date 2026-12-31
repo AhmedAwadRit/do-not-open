@@ -78,6 +78,7 @@ var col_lit := [0.0, 0.0, 0.0, 0.0]
 var puffs := []
 var desk := Desk.new() ## the covers and everything on the console that is not one straight line
 var finds := preload("res://view/finds.gd").new() ## what there is to find besides: cards, calendar, binders, parcel, loose paper
+var quiet := preload("res://view/quiet_view.gd").new() ## the small wrong things of core/quiet.gd
 var pressed := {} ## node name -> how far a button is still down
 
 func build(rules: GameRules) -> void:
@@ -104,7 +105,7 @@ func build(rules: GameRules) -> void:
 	_spots()
 	desk.build(self)
 	_mirror()
-	finds.build(self)
+	finds.build(self); quiet.build(self)
 	vending.build(self); Fur.grow(n.cat); n.cat.transform = Transform3D(Basis(Vector3.UP, 0.35), Vector3(0.80, 0, 0.30)) # she sits down beside the rug and watches the door
 	k.chair = Vector2(0.12, -0.55)
 	n.fish.position = n.tank.position + Vector3(0, 0.15, 0)
@@ -370,7 +371,7 @@ func reset() -> void:
 	k.chair = Vector2(0.12, -0.55); chair_vel = Vector2.ZERO; n.fish.visible = true
 	for v in [visitor, relief]:
 		if v: v.queue_free()
-	visitor = null; relief = null; finds.reset()
+	visitor = null; relief = null; finds.reset(); quiet.reset()
 	n.door_leaf.transform = home("door_leaf"); n.door_leaf.visible = true; puffs.clear(); col_lit = [0.0, 0.0, 0.0, 0.0]; k.dial_to = 0.0; k.coat_off = false; k.fish_show = true; vending.reset()
 	for c in ["cctv_at", "mon_note", "mon_text", "mirror_shift"]: k.erase(c)
 
@@ -483,7 +484,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	for i in 4:
 		col_lit[i] = maxf(0.0, col_lit[i] - dt); var cm: StandardMaterial3D = Mats.get_mat("m_col%d" % i); cm.emission_enabled = true; cm.emission = COLS[i]; cm.emission_energy_multiplier = 3.2 * minf(1.0, col_lit[i] * 8.0)
 	k.dial = lerpf(k.get("dial", 0.0), k.get("dial_to", 0.0), 1.0 - exp(-dt * 14.0)); _turn("safe_dial", Vector3.BACK, k.dial * TAU / 100.0)
-	desk.update(dt); finds.update(dt)
+	desk.update(dt); finds.update(dt); quiet.update(dt, cam)
 	_puff(dt); _people(dt)
 	_figure(s); _chair(dt, s); _cctv(dt, s, cam); _reflect(cam); _rest()
 
@@ -551,7 +552,7 @@ func _cctv(dt: float, s: Dictionary, cam: Camera3D) -> void:
 	cctv_wait -= dt
 	if cam and dt > 0.0:
 		var p := Vector3(cam.global_position.x, 0.0, cam.global_position.z + k.get("mirror_shift", 0.0)); var yaw := cam.global_rotation.y + PI; body.sit(s.sitting); body.crouch(cam.global_position.y < 1.25 and not s.sitting)
-		p += Vector3(sin(yaw), 0, cos(yaw)) * (-0.02 if s.sitting else -0.11); body.position = p; body.drive((p - k.get("body_was", p)) / dt, yaw, cam.global_rotation.x, dt); k.body_was = p; body.torch(s.flash and not s.sitting)
+		p += Vector3(sin(yaw), 0, cos(yaw)) * (-0.02 if s.sitting else -0.11); body.position = p; body.drive((p - k.get("body_was", p)) / dt, yaw, cam.global_rotation.x - k.get("nod", 0.0), dt); k.body_was = p; body.torch(s.flash and not s.sitting)
 		if visitor: visitor.look_at_point(cam.global_position)
 	body.visible = not s.hiding
 	if not g.monitor_on(): return
