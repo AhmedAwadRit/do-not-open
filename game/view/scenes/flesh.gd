@@ -9,7 +9,7 @@ func _clear_air(e: float) -> void:
 ## Something large in the dark behind the door tries out the shape you made on the lamps. It has not got the eyes right yet.
 func smile() -> void:
 	st.fx_matrix(); await st.move(Vector3(-0.05, 1.46, -0.92), st.pos("mx_24"), 0.9); await st.wait(0.7); st.mark("reveal")
-	var c := st.load_set("dark"); var m := Mouth.new(); c.add_child(m); m.position = Vector3(0.0, 0.99, -4.3); m.build(15.0); m.pace = 0.75; m.breath = 1.6 # it is as wide as the passage: walls, floor and ceiling cut it off
+	var c := st.load_set("dark"); var m := Mouth.new(); c.add_child(m); m.position = Vector3(0.0, 0.99, -4.3); m.build(15.0); m.scale.x = 1.13; m.pace = 0.75; m.breath = 1.6 # it is as wide as the passage: walls, floor and ceiling cut it off
 	var l := c.lamp(Color(0.86, 1.0, 0.80), 0.0, Vector3(-0.30, 1.90, -0.25), 6.5, true); var low := c.lamp(Color(0.45, 1.0, 0.55), 0.0, Vector3(0.35, 0.30, -0.30), 5.0)
 	st.sfx("creak"); st.swing(1.95, 2.6); await st.wait(0.5); await st.move(Vector3(0.02, 1.52, 0.35), st.DOOR + Vector3(0, 0.02, 0), 1.7)
 	var see := func() -> void: # one eye has found you, the other is still trying
