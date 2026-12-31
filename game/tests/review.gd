@@ -42,7 +42,7 @@ func _ready() -> void:
 		_draw(all)
 		for k in steps.size():
 			if m.g.state.over and steps[k].verb != "start": break
-			if k == steps.size() - 1: _draw(true); await get_tree().create_timer(0.3).timeout; await _snap("before")
+			if k == steps.size() - 1: _draw(true); var gaze = m.g.state.gaze_at; await get_tree().create_timer(0.3).timeout; await _snap("before"); m.g.state.gaze_at = gaze # the crosshair has looked somewhere else meanwhile
 			bad = steps[k].run.call()
 			if bad: break
 		_draw(true)

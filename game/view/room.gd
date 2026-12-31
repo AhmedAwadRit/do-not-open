@@ -448,6 +448,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	light_term.light_energy = 0.10 * dim; light_vend.light_energy = 0.11 * dim * fl; vending.power = dim * fl
 	var al: bool = s.alarm or alarm_force; light_beacon.visible = al; var bk: StandardMaterial3D = Mats.get_mat("m_beacon"); bk.emission_enabled = al; bk.emission = Color(1, 0.08, 0.03)
 	if al: var q := pow(maxf(0.0, sin(t * 5.2)), 2.0); light_beacon.light_energy = 3.4 * q; bk.emission_energy_multiplier = 5.0 * q
+	else: light_beacon.light_energy = 0.0 # or _rest() keeps it burning after the alarm is over
 	var day := 1.0 if lit else 0.0; k.glow = glide("glow", 0.0 if lit else 1.0, 0.5, dt); var st: StandardMaterial3D = Mats.get_mat("m_star"); st.emission_enabled = true; st.emission = Color(0.55, 1.0, 0.45); st.emission_energy_multiplier = 0.55 * k.glow * (1.0 if g.dark() else 0.35) + 0.0 * day
 	# ---- lift
 	var want := lift_force if lift_force >= 0.0 else (1.0 if (s.shift_over or (s.pizza_at != null and s.t >= s.pizza_at and not s.got.has("pizza")) or g.visible("p_parcel")) and s.power.lift else 0.0)

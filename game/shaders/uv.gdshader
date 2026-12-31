@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_add, depth_draw_never, cull_back, ambient_light_disabled, skip_vertex_transform;
+render_mode blend_add, depth_draw_never, cull_back, ambient_light_disabled, fog_disabled, skip_vertex_transform; // fog_disabled: or the dust in the air is added on every stroke, and the writing shows with no lamp
 // Ink that answers only to the violet lamp. The lamp is a real light with a real shadow, so writing shows where the beam lands:
 // not behind a chair, not on the far side of a door, weaker at an angle and further away.
 uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
