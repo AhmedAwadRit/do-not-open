@@ -7,7 +7,7 @@ except ImportError: sets = None
 G = os.path.join(HERE, '..', 'game', 'assets'); os.makedirs(os.path.join(G, 'models'), exist_ok=True); os.makedirs(os.path.join(G, 'tex'), exist_ok=True)
 ALL = dict(console=console, monitor=console, papers=room, door=room, south=room, bulb=room, north=props, cabinet=props, east=props, west=props, bits=props, plant=items, items=items, fish=items, tools=items, cat=items, vending=vending, shell=room)
 if sets: ALL.update({n: sets for n in sets.SETS})
-import finds; ALL['finds'] = finds
+import finds, cards; ALL.update(finds=finds, cards=cards)
 want = [a for a in sys.argv[sys.argv.index('--') + 1:]] if '--' in sys.argv else []
 CULL = {'console', 'monitor', 'south', 'north', 'cabinet', 'east', 'west', 'shell', 'door'}
 shutil.copy(os.path.join(TEX, 'print.png'), os.path.join(G, 'tex', 'print.png'))

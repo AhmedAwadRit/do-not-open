@@ -268,7 +268,7 @@ def cabinet():
         else: pin(*q(g.uniform(-.012, .012), up), k)
     for x, z, k in ((-.02, -.30, 1), (.015, -.292, 2), (-.05, -.306, 6), (.235, .04, 4), (.24, .055, 7), (-.215, -.30, 5)): pin(x, z, k)   # pins waiting for work
     b.box('paper', (.030, .0006, .016), (nx + .225, F - .0010, nz_ - .055), (0, .5, 0), bev=0); pin(.226, -.052, 2)   # the corner of something that was pulled down in a hurry
-    m = A.part('memo', (nx - .085, 1.980, nz_ + .03)); page(m, 'po_memo', .175, (0, 0, -.118), (0, 0, 0), (.020, .012, 0, 0), .002, (6, 8), None, .001, 3)
+    m = A.part('memo', (nx - .085, 1.9862, nz_ + .03)); page(m, 'po_memo', .175, (0, 0, -.118), (0, 0, 0), (.016, .010, 0, 0), .012, (8, 10), None, .0006, 3)   # flat against the cork at its pin, and it bulges a little lower down: there is something behind it
     with m.at(T(0, -.001, -.006)): m.lathe('redgloss', [(.0050, 0), (.0050, .0015), (.0028, .003), (.0028, .009), (.0046, .0105), (.0044, .0125), (0, .0130)], rot=(PI / 2 + .1, .1, 0), seg=12)
     q = A.part('hb6', (nx - .085, 1.985, nz_ - .13)); q.lathe('gold', [(.0075, 0), (.0075, .0050), (.0066, .0062), (0, .0062)], rot=OUT, seg=20); q.decal('n_6', .012, loc=(0, -.0066, 0)); b.box('steel', (.034, .0022, .034), (nx - .085, 1.9868, nz_ - .13), bev=.0008, seg=1); screws(b, [(nx - .085 + s_ * .0125, 1.9857, nz_ - .13 + s_ * .0125) for s_ in (-1, 1)], .0022)
     A.part('noticeboard', (nx, 1.98, nz_)); return A

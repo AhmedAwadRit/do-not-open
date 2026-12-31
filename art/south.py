@@ -41,7 +41,10 @@ def south():
         # fire point: a real box with an axe-shaped space, a clip and a drain hole
         X, Z = 1.09, 1.36; tray(b, 'red', .436, .736, .118, (X, -.120, Z), .0016); cut(b, 'red', rr(X, Z, .444, .744, .010, 4), [rr(X, 1.33, .372, .592, .008, 3)], .0125, (0, -.1325, 0), bev=.0025, seg=2); b.box('whitew', (.426, .001, .726), (X, -.0040, Z), bev=0)
         for s_ in (-1, 1): b.box('rubber', (.004, .006, .600), (X + s_ * .1880, -.1340, 1.33), bev=.001); b.box('rubber', (.380, .006, .004), (X, -.1340, 1.33 + s_ * .2985), bev=.001)
-        for z in (1.12, 1.52): b.box('steel', (.040, .003, .060), (X, -.006, z), bev=.001); [b.tube('steel', [(X + s_ * .012, -.007, z), (X + s_ * .017, -.030, z), (X + s_ * .013, -.052, z), (X + s_ * .021, -.066, z)], .0032, 6, smooth=3) for s_ in (-1, 1)]
+        # what carries the axe: a forked shelf under the head, and a spring clip round the handle. The axe hangs 58 mm off the back, five centimetres behind the glass
+        AX = X + .030; b.box('steel', (.076, .003, .056), (AX, -.0055, 1.532), bev=.001); screws(b, [(AX + s_ * .030, -.0070, 1.532) for s_ in (-1, 1)], .0034)
+        for s_ in (-1, 1): b.box('steel', (.0055, .076, .012), (AX + s_ * .0230, -.0440, 1.5460), bev=.001); b.box('steel', (.0055, .004, .024), (AX + s_ * .0230, -.0820, 1.5520), bev=.001); b.box('rubber', (.0075, .060, .003), (AX + s_ * .0230, -.0480, 1.5528), bev=.0006, seg=1)
+        b.box('steel', (.040, .003, .060), (AX, -.0055, 1.140), bev=.001); screws(b, [(AX, -.0070, 1.140 + s_ * .021) for s_ in (-1, 1)], .0030); [b.tube('steel', [(AX + s_ * .012, -.007, 1.140), (AX + s_ * .0225, -.030, 1.140), (AX + s_ * .0205, -.058, 1.140), (AX + s_ * .0165, -.074, 1.140), (AX + s_ * .0245, -.088, 1.140)], .0032, 6, smooth=3) for s_ in (-1, 1)]
         for z in (1.10, 1.62): b.cyl('steel', .0062, .058, (X - .2245, -.1260, z), seg=12, bev=.001); hexb(b, X - .2245, -.126, z + .029, .0032, (0, 0, 0), 'steel', False)
         b.cyl('steel', .0110, .006, (X + .2045, -.1350, Z), OUT, seg=18, bev=.0012); b.box('black', (.0024, .002, .0100), (X + .2045, -.1385, Z), bev=0); b.decal('fireaxe', .258, loc=(X, -.1331, 1.675)); screws(b, [(X + s_ * .140, -.1325, 1.675) for s_ in (-1, 1)], .0030)
         b.tube('galv', [(X + .150, -.134, 1.604), (X + .154, -.146, 1.560), (X + .148, -.148, 1.500), (X + .152, -.146, 1.466)], .0011, 4, smooth=4); b.cyl('iron', .0052, .062, (X + .152, -.146, 1.440), (.12, .10, 0), seg=10, bev=.001); b.ball('iron', .0098, (X + .149, -.150, 1.408), seg=12)   # the little hammer nobody uses
@@ -62,7 +65,14 @@ def south():
         if i == 2: p.decal('up', .058, loc=(.17, -.0100, 0), rot=(0, PI / 2, 0))
         if i == 3: weld(p, m, [(-.10, -.0098, .035), (.02, -.0098, .018), (.16, -.0098, .025)], .0014, .02, 7, 4)
     g = P('axe_glass', 1.09, -.139, 1.33); g.box('glass', (.38, .003, .60), (0, .0085, 0), bev=0)
-    A.part('at_fireaxe', (1.09, -.082, 1.32), None, S_); A.part('at_p_ext', (1.09, -.13, .30), None, S_)
+    A.part('at_fireaxe', (1.120, -.058, 1.318), None, S_); A.part('at_p_ext', (1.09, -.13, .30), None, S_)
+    q = P('axe_shards', 1.09, -.139, 1.33); g_ = random.Random(3)   # what stays in the rubber when the pane is gone
+    for side in range(4):
+        L_, off = (.38, .30) if side % 2 == 0 else (.60, .19); x = -L_ / 2
+        while x < L_ / 2 - .02:
+            w_ = g_.uniform(.03, .10); h_ = g_.uniform(.008, .050); x2 = min(L_ / 2, x + w_)
+            if g_.random() < .75: tri = [(x, -off), (x2, -off), (x + (x2 - x) * g_.uniform(.2, .8), h_ - off)]; q.slab('glass', [((a, c), (-c, a), (-a, -c), (c, -a))[side] for a, c in tri], .003, (0, .0085, 0), bev=0)
+            x = x2
     P('bell', -.98, -.016, 1.14).lathe('porcelain', [(.0145, -.006), (.0145, .0020), (.0125, .0060), (.0070, .0078), (0, .0070)], rot=OUT, seg=20); P('intercom', -.98, -.046, 1.36).lathe('redgloss', [(.0140, -.004), (.0140, .0060), (.0120, .0085), (.0070, .0078), (0, .0070)], rot=OUT, seg=20)
     s_ = P('alarm', 1.09, -.052, 1.87); s_.cyl('white', .0085, .074, (0, -.012, 0), (0, PI / 2, 0), seg=16, bev=.003); s_.box('white', (.014, .014, .012), (0, -.004, 0), bev=.003); s_.tube('steel', [(-.030, -.004, -.004), (-.040, -.003, -.020), (-.034, -.002, -.036)], .0009, 4, smooth=3); s_.cyl('steel', .0062, .003, (-.034, -.003, -.041), OUT, seg=10, bev=.0008)   # a lead seal, already broken
     A.part('plaque', (-.99, -.02, 1.74), None, S_); A.part('window', (-1.64, -.1, 1.72), None, S_); A.part('days', (-1.64, -.03, 2.33), None, S_)

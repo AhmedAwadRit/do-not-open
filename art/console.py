@@ -220,7 +220,8 @@ def covers(A, b, P):
     p = P('pn_line', LINE[0], LINE[1], -.0004); solid(p, 'cover', ring(0, 0, .0592, 44), -.0028, .0004, .0012, 3, .0004); tag(p, 'p_line', 0, .0100, .0004); tag(p, 'l_desk11', 0, -.0170, .0004, .70); p.lathe('steel', [(.008, -.0040), (.008, -.0028)], seg=14)
 
 def console():
-    stains(); A = Machine('console', 2048, more=[(x, y, z) for x in (-.9, -.45, 0, .3, .65, .95) for y, z in ((1.02, 1.42), (1.42, 1.62), (.80, 1.25))] + [(-.1, 1.2, .20), (-.3, 1.0, .45), (.2, 1.0, .45), (-1.35, 1.2, .9), (1.12, 1.0, 1.2), (-.48, 1.35, 1.25)]); b = A.body
+    # the last eyes are somebody on their heels, looking for what is stuck under the desk
+    stains(); A = Machine('console', 2048, more=[(x, y, z) for x in (-.9, -.45, 0, .3, .65, .95) for y, z in ((1.02, 1.42), (1.42, 1.62), (.80, 1.25))] + [(-.1, 1.2, .20), (-.3, 1.0, .45), (.2, 1.0, .45), (-1.35, 1.2, .9), (1.12, 1.0, 1.2), (-.48, 1.35, 1.25)] + [(x, y, z) for x in (-.31, -.07, .17) for y, z in ((.90, .62), (1.16, .60), (1.12, .30))]); b = A.body
     carcass(b); A.below = ('desk_under', lambda f, inv=DESK.inverted(): (inv @ f.calc_center_median()).z < -.095, .5)
     P = lambda n, x, y, z=0, rot=None, parent=None: A.part(n, (x, y, z), rot, DESK, parent)
     with b.at(DESK): top(b); deck(A, b, P); covers(A, b, P)
@@ -283,15 +284,17 @@ def console():
     return A
 
 # ---------------------------------------------------------------- the monitor
+FACE = T(-.05, 1.74825, 1.0690) @ R(math.radians(62), 0, 0)   # the sloping front of its foot: local x right, y up the slope, z towards you
 def monitor():
-    A = Machine('monitor', 1024, more=[(-.53, 1.60, .93), (-.05, 1.3, 1.9), (-.9, 1.2, 1.3), (.8, 1.2, 1.3)]); b = A.body; C = T(-.05, 1.80, 1.50) @ R(math.radians(-4), 0, 0)      # -y faces you
-    F = C @ R(PI / 2, 0, 0)   # local x right, y up, z towards you
-    out = rr(-.680, -.430, .680, .475, .045, 6); hole = lambda e: rr(-.540 - e, -.313 - e, .540 + e, .363 + e, .060 + e, 6)
+    SHEETS['S_unit'] = json.load(open(os.path.join(TEX, 'S_unit.json'))); U = SHEETS['S_unit']['places']   # art/unit_sheet.py knows where its rings are
+    A = Machine('monitor', 1024, more=[(-.53, 1.60, .93), (-.05, 1.3, 1.9), (-.9, 1.2, 1.3), (.8, 1.2, 1.3), (-.05, 1.0, 1.15), (-.7, 1.45, 1.10), (.6, 1.45, 1.10), (-.05, 1.45, 1.08)]); b = A.body; C = T(-.05, 1.80, 1.50) @ R(math.radians(-4), 0, 0)      # -y faces you
+    F = C @ R(PI / 2, 0, 0); front = .080   # local x right, y up, z towards you
+    out = rr(-.680, -.368, .680, .475, .032, 6); hole = lambda e: rr(-.540 - e, -.313 - e, .540 + e, .363 + e, .060 + e, 6)
     def L(f, d, z): q = f(d); return [(x, y, z) for x, y in q]
     with b.at(F):
-        # the casting in front: a deep moulded frame round the tube
-        q = quarter(.014, 4); loft(b, 'mon', [L(out, 0, .010)] + [L(out, -d, .125 - h) for d, h in q[::-1]] + [L(hole(.036), d, .125 - h) for d, h in quarter(.006, 3)] + [L(hole(.036), 0, .112)], False, False)
-        loft(b, 'black', [L(hole(.036), 0, .112), L(hole(.030), 0, .110), L(hole(.012), 0, .072), L(hole(0), 0, .060), L(hole(-.002), 0, .040)], False, False)
+        # the casting in front: a moulded frame round the tube
+        q = quarter(.012, 4); loft(b, 'mon', [L(out, 0, .010)] + [L(out, -d, front - h) for d, h in q[::-1]] + [L(hole(.034), d, front - h) for d, h in quarter(.004, 3)] + [L(hole(.034), 0, front - .011)], False, False)
+        loft(b, 'black', [L(hole(.034), 0, front - .011), L(hole(.030), 0, front - .013), L(hole(.012), 0, .058), L(hole(0), 0, .052), L(hole(-.002), 0, .038)], False, False)
         # the case behind it, narrower towards the neck of the tube, with a joint where the back comes off
         body = [(0, .010), (-.004, .006), (-.004, -.002), (-.010, -.004), (-.012, -.060), (-.050, -.135), (-.062, -.150)]; loft(b, 'mon2', [L(out, d, z) for d, z in body[::-1]], True, False)
         for sx in (-1, 1):   # cooling slots in the sides and the top
@@ -299,26 +302,48 @@ def monitor():
                 with b.at(T(sx * .6685, .27 - i * .050, -.032) @ R(0, sx * PI / 2, 0)): solid(b, 'm_void', sq(.030, .012, .005, 3), -.002, .0006, 0, 1); frame(b, 'mon2', sq(.030, .012, .005, 3), .0025, -.002, .0016, .0008, 1)
         for i in range(21):
             with b.at(T(-.52 + i * .052, .4635, -.032) @ R(-PI / 2, 0, 0)): solid(b, 'm_void', sq(.010, .040, .005, 3), -.002, .0006, 0, 1); frame(b, 'mon2', sq(.010, .040, .005, 3), .0022, -.002, .0014, .0007, 1)
-        # the strip of controls below the picture
-        z = .125; solid(b, 'mon2', rr(-.600, -.418, .600, -.366, .006, 3), z, z + .0030, .0012, 2); screws(b, [(x, -.392) for x in (-.588, .588)], z + .003, r=.0040)
-        for i in range(30): solid(b, 'm_void', sq(.0050, .034, .0024, 2, -.555 + i * .0125, -.392), z + .003, z + .0033, 0, 1)
-        for x, r in ((.318, .0125), (.366, .0125), (.436, .0165)):
-            with b.at(T(x, -.392, z + .003)): b.lathe('steel', [(r + .004, 0), (r + .004, .0014), (r + .002, .0022), (0, .0022)], seg=22); knurled(b, 'black', r, .002, .017, 18, .0009); a = SEED.uniform(-1.2, 1.2); b.box('white', (.0016, r * .8, .0005), (math.sin(a) * r * .5, math.cos(a) * r * .5, .0171), (0, 0, -a), bev=0)
-        b.lathe('steel', [(.0085, z + .003), (.0085, z + .0050), (.0065, z + .0060), (.0060, z + .0045)], (.502, -.392, 0), seg=18); b.lathe('g_amber', [(.0060, z + .0040), (.0040, z + .0070), (0, z + .0078)], (.502, -.392, 0), seg=14); tag(b, 'l_view', -.050, -.392, z + .003, .95) if 'l_view' in PR() else None
-        screws(b, [(x, y) for x in (-.652, .652) for y in (-.400, .445)] + [(0, .452)], z, r=.0062)
+        screws(b, [(x, y) for x in (-.652, .652) for y in (-.340, .445)] + [(0, .452)], front, r=.0062)
         # handles on the casting, for two people
-        for sx in (-1, 1): b.tube('steel', [(sx * .681, .20, .070), (sx * .700, .20, .070), (sx * .706, .19, .070), (sx * .706, .06, .070), (sx * .700, .05, .070), (sx * .681, .05, .070)], .0050, 8)
-        b.decal('photo', .079, loc=(-.6235, .235, z + .0008), rot=(-PI / 2, 0, .04), curl=.002, seg=4); b.decal('po_busy', .066, loc=(.6240, .180, z + .0008), rot=(-PI / 2, 0, -.04), curl=.002, seg=4); b.decal('smiley', .030, loc=(-.630, -.300, z + .0004), rot=FLAT)
-        # tube band and mask
-    p = A.part('photo', (0, 0, 0), None, C); p.box('m_hit', (.086, .006, .068), (-.6235, -.1285, .235), bev=0)
+        for sx in (-1, 1): b.tube('steel', [(sx * .681, .20, .045), (sx * .700, .20, .045), (sx * .706, .19, .045), (sx * .706, .06, .045), (sx * .700, .05, .045), (sx * .681, .05, .045)], .0050, 8)
+        b.decal('photo', .079, loc=(-.6235, .235, front + .0008), rot=(-PI / 2, 0, .04), curl=.002, seg=4); b.decal('po_busy', .066, loc=(.6240, .180, front + .0008), rot=(-PI / 2, 0, -.04), curl=.002, seg=4); b.decal('smiley', .030, loc=(-.630, -.270, front + .0004), rot=FLAT)
+        on(b, 'line8162', .092, None, lambda x, y: 0., T(-.410, -.3683, .040) @ R(PI / 2, 0, 0), 1, 'S')   # stuck to its belly: only the eye in the desk looks up there
+    p = A.part('photo', (0, 0, 0), None, C); p.box('m_hit', (.086, .006, .068), (-.6235, -front - .0035, .235), bev=0)
     A.part('screen', (0, -.042, .025), None, C).face('screen', 1.10, .70, bulge=.028, seg=16)
-    # the shelf: two millimetres of steel under sixty kilos since 1961
-    x0, x1 = -.735, .635; prof = [(1.978, 1.0560), (1.698, 1.0560), (1.6945, 1.0545), (1.6930, 1.0515), (1.6930, 1.0385), (1.6940, 1.0365), (1.6955, 1.0375), (1.6955, 1.0535), (1.978, 1.0535)]; bent(b, 'mon2', prof, x0, x1, 16, .0065)
-    for x in (x0 + .010, x1 - .010, -.42, .32): b.box('mon2', (.018, .255, .0290 if abs(x) > .5 else .0255), (x, 1.835, 1.0382 if abs(x) > .5 else 1.0352), bev=.0015)
-    for x in (-.60, .50): b.cyl('rubber', .020, .020, (x, 1.745, 1.063), seg=18, bev=.003); b.cyl('rubber', .020, .034, (x, 1.905, 1.066), seg=18, bev=.003)
-    on(b, 'line8162', .092, None, lambda x, y: 0., Matrix(((1, 0, 0, -.530), (0, -1, 0, 1.7180), (0, 0, -1, 1.0485), (0, 0, 0, 1))), 1, 'S')
+    # what it stands on: a steel box on the deck, two rails across it, rubber, and an angle at each side that is bolted to both
+    box_ = outline([(1.7275, 1.0228), (1.945, 1.0228), (1.945, 1.108), (1.769, 1.108), (1.7275, 1.0300)], [.0015, .003, .003, .005, .003], 4)
+    with b.at(SIDE_(-.550)): solid(b, 'desk2', box_, 0, 1.0, .003, 3)
+    for y, z in ((1.788, 1.1420), (1.838, 1.1402)):
+        b.box('dark', (1.10, .030, .016), (-.05, y, 1.116), bev=.002)
+        for x in (-.52, -.05, .42): b.box('rubber', (.090, .034, z - 1.1235), (x, y, (z + 1.1235) / 2), bev=.003)
+        for x in (-.44, .34): b.lathe('steel', [(.0085, 0), (.0085, .0015), (.0060, .0015), (.0060, .0050), (.0050, .0058), (0, .0058)], (x, y, 1.124), seg=6)
+    for sx in (-1, 1):
+        x = -.05 + sx * .6715; b.box('desk2', (.005, .056, .215), (x, 1.826, 1.1300), bev=.0012); b.box('desk2', (.044, .056, .005), (x + sx * .0215, 1.826, 1.0250), bev=.0012)
+        for y in (1.812, 1.840): b.lathe('steel', [(.0085, 0), (.0085, .0015), (.0060, .0015), (.0060, .0050), (.0050, .0058), (0, .0058)], (x + sx * .026, y, 1.0275), seg=6)
+        for z in (1.172, 1.215): b.lathe('steel', [(.0085, 0), (.0085, .0015), (.0060, .0015), (.0060, .0050), (.0050, .0058), (0, .0058)], (x + sx * .0025, 1.826, z), (0, sx * PI / 2, 0), seg=6)
+        mesh(b, 'desk2', [(x + sx * e, y, z) for y in (1.8265, 1.8245) for e, z in ((.0024, 1.0274), (.034, 1.0274), (.0024, 1.075))], [(0, 1, 2), (5, 4, 3), (1, 4, 5, 2), (0, 3, 4, 1), (2, 5, 3, 0)] if sx > 0 else [(2, 1, 0), (3, 4, 5), (2, 5, 4, 1), (1, 4, 3, 0), (0, 3, 5, 2)])
+    # ---- the service unit in its front: a slot for a card, a lamp, three dials, SEND
+    at = lambda q, z=0.: (q[0] / 1000 - .186, .040 - q[1] / 1000, z); top_ = .0040
+    with b.at(FACE):
+        solid(b, 'dark', sq(.3765, .0830, .004, 4), -.001, top_, .0012, 3); on(b, 'front', .372, None, lambda x, y: top_ + .0002, None, 1, 'S', 'S_unit'); screws(b, [(sx * .180, sy * .034) for sx in (-1, 1) for sy in (-1, 1)], top_ + .0002, r=.0034)
+        x, y, _ = at((U['slot'], U['mid'])); mesh(b, 'm_void', [(x + u * .049, y + v * .0068, top_ + .0005) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 2, 3)])
+        with b.at(T(x, y, top_) @ R(math.radians(40), 0, 0)): frame(b, 'black', sq(.0930, .0062, .0015, 2), .0052, -.012, .0070, .0016, 3)
+        x, y, _ = at(U['lamp']); b.lathe('steel', [(.0082, top_), (.0082, top_ + .0020), (.0070, top_ + .0032), (.0060, top_ + .0032), (.0056, top_ + .0012), (0, top_ + .0012)], (x, y, 0), seg=22)
+        x, y, _ = at(U['send']); solid(b, 'black', sq(.0350, .0350, .003, 3, x, y), top_, top_ + .0012, .0005, 1); frame(b, 'steel', sq(.0318, .0318, .003, 3, x, y), .0022, top_, top_ + .0050, .0010, 2)
+        for q in U['knob']: x, y, _ = at((q, U['mid'])); b.lathe('steel', [(.0192, top_), (.0192, top_ + .0010), (.0180, top_ + .0014), (0, top_ + .0014)], (x, y, 0), seg=30)
+        # left of it slots for the warm air, right of it who made this
+        for i in range(12): solid(b, 'm_void', sq(.0100, .046, .005, 3, -.4300 + i * .0180, .0), -.0010, .0004, 0, 1); frame(b, 'desk2', sq(.0100, .046, .005, 3, -.4300 + i * .0180, .0), .0020, -.001, .0012, .0006, 1)
+        screws(b, [(-.462, -.030), (-.462, .030), (-.206, -.030), (-.206, .030), (.462, -.030), (.462, .030)], 0, r=.0036)
+        solid(b, 'steel', sq(.0985, .0545, .003, 3, .285, 0), 0, .0012, .0004, 1); drawn(b, 'maker', .096, .285, 0, .0014); tag(b, 'l_view', .398, .0, .0, .95)
+    A.part('mu_slot', at((U['slot'], U['mid']), top_), (math.radians(40), 0, 0), FACE).box('m_hit', (.104, .024, .020), (0, 0, .004), bev=0)
+    A.part('mu_card', (0, 0, 0), (-PI / 2, 0, 0), FACE @ T(*at((U['slot'], U['mid']), top_)) @ R(math.radians(40), 0, 0) @ T(0, 0, -.003))
+    p = A.part('mu_lamp', at(U['lamp'], top_), None, FACE); p.lathe('m_lamp', [(.0056, .0016), (.0052, .0040), (.0036, .0058), (.0016, .0064), (0, .0065)], seg=20)
+    for n, q in zip('abc', U['knob']):
+        p = A.part('mu_' + n, at((q, U['mid']), top_ + .0014), None, FACE); p.lathe('black', [(.0168, 0), (.0168, .0024), (.0160, .0036), (.0128, .0044)], seg=36); knurled(p, 'black', .0128, .004, .0205, 22, .0011); p.lathe('steel', [(.0092, .0204), (.0090, .0212), (0, .0214)], seg=24)
+        p.box('white', (.0017, .0060, .0004), (0, .0143, .0040), (-.5, 0, 0), bev=0); p.box('white', (.0017, .0106, .0004), (0, .0066, .02155), bev=0)
+    p = A.part('mu_send', at(U['send'], top_), None, FACE); f = lambda d, z: lift(sq(.0310 - 2 * d, .0310 - 2 * d, .0026, 3)(), z); loft(p, 'cream', [f(0, .001), f(0, .0082), f(.0005, .0092), f(.0016, .0096)]); on(p, 'send', .0276, None, lambda x, y: .0098, None, 1, 'S', 'S_unit')
     # cables: down through the deck, and up the wall to the cameras
     for i, (x, r) in enumerate(((.655, .0085), (.672, .0065), (.640, .0085))): b.tube('rubber', [(.52 - i * .05, 1.935, 1.20 + i * .06), (.60, 1.965, 1.19 + i * .05), (x + .004, 1.95 - i * .012, 1.12), (x, 1.90 - i * .008, 1.03), (x, 1.895 - i * .008, .99)], r, 9, smooth=5); b.lathe('black', [(r + .006, 0), (r + .006, .020), (r + .002, .032), (r, .034)], (.52 - i * .05, 1.932, 1.20 + i * .06), (0, .4, 0), seg=12)
+    b.tube('rubber', [(.452, 1.885, 1.062), (.520, 1.885, 1.062), (.590, 1.882, 1.060), (.632, 1.877, 1.048), (.640, 1.874, 1.020), (.640, 1.874, .99)], .0070, 9, smooth=5); b.lathe('steel', [(.0135, 0), (.0135, .008), (.0105, .010), (.0105, .018), (.0075, .021)], (.450, 1.885, 1.062), (0, PI / 2, 0), seg=6)
     for i in range(3): b.tube('rubber', [(-.60, 1.93, 1.72 - i * .07), (-.70, 1.962, 1.735 - i * .05), (-.79, 1.982, 1.80 + i * .01), (-.835 - i * .021, 1.986, 1.95 + i * .03), (-.84 - i * .021, 1.986, 2.28), (-.84 - i * .021, 1.986, 2.60)], .0075, 8, smooth=5)
     for z_ in (2.02, 2.32): b.box('steel', (.078, .003, .014), (-.861, 1.979, z_), bev=.001); b.box('steel', (.078, .010, .002), (-.861, 1.984, z_ + .006), bev=.0005)
     return A
