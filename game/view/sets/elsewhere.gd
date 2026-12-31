@@ -88,7 +88,7 @@ func _devgrid() -> void: ## grey boxes, grid lines, a floor that stops
 	# below, where the floor stops: your room, without paint
 	await c.rest(); var b := c.node(Vector3(-0.8, -5.6, -11.0), 0.45); b.rotation.x = 0.55
 	for n: String in ["console", "monitor", "cabinet", "north", "east", "west"]:
-		await c.rest(); var q := c.copy_of(n); b.add_child(q); await c.rest()
+		await c.rest(); var q: Node3D = await c.copy_slowly(n); b.add_child(q); await c.rest()
 		for mi: MeshInstance3D in q.find_children("*", "MeshInstance3D", true, false): mi.material_override = un; mi.lod_bias = 0.4
 	await c.rest(); s.xf = b.transform; s.block(gr, Vector3(4.4, 0.1, 4.0), Vector3(0, -0.1, 0), Vector3.ZERO, 0.0); s.xf = Transform3D(); for k in 3: write(["RIGHT NOW", "YOU ARE HERE", ""][k], Vector3(-0.8 + k * 0.4, -2.6 - k * 0.45, -10.2), 0.26, Color(1.0, 0.6, 0.2), 0, 1.5, null, "vt323")
 	await c.rest(); s.sheet(bk, Vector3(-20, -14, -24), Vector3.RIGHT, Vector3.UP, Vector2(40, 30)); s.sheet(bk, Vector3(-20, -14, 0), Vector3.RIGHT, Vector3.FORWARD, Vector2(40, 24), Shell.FAR, 1.0); for k in [-1, 1]: s.sheet(bk, Vector3(k * 14, -14, 0 if k < 0 else -24), Vector3.FORWARD if k < 0 else Vector3.BACK, Vector3.UP, Vector2(24, 30)); 

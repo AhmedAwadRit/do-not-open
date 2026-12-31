@@ -208,6 +208,16 @@ func copy_of(n: String) -> Node3D:
 	var o: Node3D = room.get_node("A_" + n).duplicate(0); _all_seen(o)
 	for a in o.find_children("*", "CollisionObject3D", true, false) + o.find_children("*", "Light3D", true, false): if is_instance_valid(a) and a != o: a.free()
 	return o
+## The same over several pictures: the console has more than four hundred parts.
+func copy_slowly(n: String) -> Node3D:
+	var from: Node3D = room.get_node("A_" + n); if from is MeshInstance3D or from.get_child_count() < 30: return copy_of(n)
+	var o := Node3D.new(); o.name = from.name; o.transform = from.transform
+	for k in from.get_children():
+		if k is CollisionObject3D or k is Light3D: continue
+		var d := k.duplicate(0); o.add_child(d); _all_seen(d)
+		for a in d.find_children("*", "CollisionObject3D", true, false) + d.find_children("*", "Light3D", true, false): if is_instance_valid(a): a.free()
+		await rest()
+	return o
 func _twin(tint := Color(0.35, 0.48, 0.72), e := 0.6) -> Node3D:
 	var o := node(Vector3(0, 0, -2.0)); for n in ROOM: o.add_child(copy_of(n))
 	var ch: Node3D = room.n.chair.duplicate(); o.add_child(ch); ch.name = "chair2"; ch.position = Vector3(0.0, 0, -0.62); if e > 0.0: lamp(tint, e, Vector3(0, 2.2, -2.0), 5)

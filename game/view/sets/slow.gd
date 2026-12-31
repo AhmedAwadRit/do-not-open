@@ -3,6 +3,9 @@ extends SceneTree
 func _init() -> void: go.call_deferred()
 func go() -> void:
 	var g := GameRules.new(); g.reset(); var room := Room.new(); root.add_child(room); room.build(g); await process_frame
+	Chamber.warm(root); var w: Node = root.get_child(root.get_child_count() - 1); var t0 := Time.get_ticks_msec(); var worst := 0; var last := Time.get_ticks_usec()
+	while is_instance_valid(w): await process_frame; worst = maxi(worst, Time.get_ticks_usec() - last); last = Time.get_ticks_usec()
+	print("@ read ahead in %.1f s, longest picture meanwhile %.0f ms" % [(Time.get_ticks_msec() - t0) / 1000.0, worst / 1000.0])
 	for k: String in ["guard", "guard", "other", "relief", "auditor", "robe", "guest_1", "guest_1"]:
 		var c := Chamber.new(); c.room = room; root.add_child(c); var p := Place.new(c); var t := Time.get_ticks_usec(); var o := p.who(k, Vector3.ZERO); var a := Time.get_ticks_usec() - t; t = Time.get_ticks_usec(); o = p.who(k, Vector3.ZERO, 0, "", 1.0, true); print("@ %s near %.1f ms, far %.1f ms" % [k, a / 1000.0, (Time.get_ticks_usec() - t) / 1000.0]); c.free(); await process_frame
 	for n in ["shell", "papers", "console", "monitor", "north", "cabinet", "east", "west", "door"]: var t := Time.get_ticks_usec(); var d: Node = room.get_node("A_" + n).duplicate(); print("@ copy of %s %.1f ms, %d nodes" % [n, (Time.get_ticks_usec() - t) / 1000.0, d.find_children("*", "", true, false).size()]); d.free()

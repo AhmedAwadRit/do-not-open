@@ -167,7 +167,7 @@ func grid_ceiling(y: float, w: float, d: float, col := Color(0.80, 0.80, 0.77), 
 ## The guard room once more, one wall in every picture.
 func twin() -> Node3D:
 	var o := c.node(Vector3(0, 0, -2.0))
-	for n: String in Chamber.ROOM: await c.rest(); var w := c.copy_of(n); o.add_child(w); plain(w, n)
+	for n: String in Chamber.ROOM: await c.rest(); var w: Node3D = await c.copy_slowly(n); o.add_child(w); plain(w, n)
 	await c.rest(); var ch: Node3D = c.room.n.chair.duplicate(0); o.add_child(ch); ch.name = "chair2"; ch.position = Vector3(0.0, 0, -0.62); return o
 ## A wall so close that the torch has to know about it: it dims for near things, but only for solid ones. at = the middle.
 func solid(at: Vector3, size: Vector3, tint := Color(0.72, 0.62, 0.6)) -> void: var b := StaticBody3D.new(); b.set_meta("tint", tint); b.collision_layer = Room.L_WORLD; b.collision_mask = 0; var h := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = size; h.shape = x; b.add_child(h); c.add_child(b); b.position = at

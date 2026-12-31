@@ -79,7 +79,8 @@ func _ladder() -> void: ## every single time somebody gets to about eight thousa
 	var pl := surf("plaster", Color("#b8963e"), {grime = 0.7, damp = 0.3}); room({w = 3.0, h = 2.8, d = 3.9, wall = pl, low = [surf("wood", Color("#6b4a26"), {gloss = 0.1}), 0.9], floor = surf("boards", Color("#7a5c36"), {grime = 0.8}), ceil = surf("plaster", Color("#b39a5c"), {damp = 0.7}), skirt = surf("wood", Color("#4a3018")), rail = surf("wood", Color("#4a3018"))})
 	await c.rest(); prop("stepladder", Vector3(0.28, 0, -1.75), 0.35); var p := who("guard_1974", Vector3(0.24, 0.72, -1.78), 0.10); alive(p, 1.4); tick(func(t: float, _d: float) -> void: p.position.y = 0.72 - 0.012 * smoothstep(1.6, 2.2, t) + 0.012 * smoothstep(0.8, 1.6, t))
 	await c.rest(); for r in 2: prop("tilerack", Vector3(-0.35 + r * 0.0, 0.55 + r * 0.0, -3.76)) if r == 0 else prop("tilerack", Vector3(-1.36, 0.55, -2.75), PI / 2)
-	await c.rest(); for i in 10: # a pigeonhole for every digit; the one for 0 is worn and nearly empty
+	for i in 10: # a pigeonhole for every digit; the one for 0 is worn and nearly empty
+		await c.rest()
 		var x := -0.35 - 0.576 + (i % 5) * 0.288; var y := 0.56 + (0.65 if i < 5 else 0.0); for k in (1 if i == 0 else 7): var o := prop("tile", Vector3(x + 0.02, y + 0.01, -3.80 + k * 0.022), 0.0, Color.WHITE, 1.25); o.rotation.x = -0.10; if k == (0 if i == 0 else 6): write(str(i), Vector3(0, 0.075, 0.004), 0.13, Color(0.93, 0.90, 0.80), 0, 1.0, o, "archivo")
 		write(str(i), Vector3(x, y + 0.615 - 0.07, -3.655), 0.05, Color(0.10, 0.07, 0.04), 0, 1.0, null, "typed")
 	await c.rest(); c.box(Mats.flat(Color(0.75, 0.66, 0.45), 0.8), Vector3(0.24, 0.02, 0.05), Vector3(-0.35 - 0.576, 1.215, -3.66), Vector3(0.2, 0, 0))
