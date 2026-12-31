@@ -28,7 +28,12 @@ void fragment() {
 	vec2 fr = (uv - 0.5) * fringe * (1.0 + warp * 6.0);
 	vec3 col = vec3(textureLod(view, uv + fr, 0.0).r, textureLod(view, uv, 0.0).g, textureLod(view, uv - fr, 0.0).b);
 	if (sharp > 0.0) { vec2 q = SCREEN_PIXEL_SIZE; vec3 a = textureLod(view, uv + vec2(q.x, 0.0), 0.0).rgb, b = textureLod(view, uv - vec2(q.x, 0.0), 0.0).rgb, d = textureLod(view, uv + vec2(0.0, q.y), 0.0).rgb, e2 = textureLod(view, uv - vec2(0.0, q.y), 0.0).rgb; vec3 lo = min(col, min(min(a, b), min(d, e2))), hi = max(col, max(max(a, b), max(d, e2))); col = clamp(col + (col * 4.0 - a - b - d - e2) * 0.25 * sharp, lo * 0.96, hi * 1.04); }
-	if (frost > 0.0) { float e = smoothstep(0.75 - frost * 0.6, 1.1, sqrt(r2) * 1.7 + n(uv * vec2(asp, 1.0) * 26.0) * 0.35 + n(uv * vec2(asp, 1.0) * 70.0) * 0.2); col = mix(col, vec3(0.75, 0.86, 0.95) * (0.45 + 0.5 * n(uv * 160.0)), e * frost); }
+	if (frost > 0.0) { // needles: two layers of thin ridges, turned against each other, and powder between them
+		vec2 p = uv * vec2(asp, 1.0); vec2 p1 = mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * p, p2 = mat2(vec2(0.39, -0.92), vec2(0.92, 0.39)) * p; p2 += 0.012 * n(p * 40.0);
+		float a = 1.0 - abs(2.0 * n(p1 * vec2(22.0, 70.0)) - 1.0), b = 1.0 - abs(2.0 * n(p2 * vec2(48.0, 170.0)) - 1.0); a *= a; b *= b;
+		float e = smoothstep(0.75 - frost * 0.6, 1.1, sqrt(r2) * 1.7 + a * 0.24 + b * 0.16 + n(p * 9.0) * 0.18);
+		col = mix(col, vec3(0.75, 0.86, 0.95) * (0.40 + 0.24 * a + 0.26 * b + 0.14 * n(p * 620.0)), e * frost);
+	}
 	col *= tint * bright;
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.92, 0.98, 1.05), mono);
 	col += off > 0.0 ? vec3(off * 0.8) * sq : vec3(0.0); col *= sq;
