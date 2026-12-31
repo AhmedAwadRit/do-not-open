@@ -923,6 +923,22 @@ func _check_journal() -> void:
 		_ok(Journal_.ENTRIES.has("panel_" + id), "the journal has a line for " + id)
 	for id: String in Documents_.UV:
 		_ok(Journal_.ENTRIES.has("uv_" + id), "the journal has a line for the writing " + id)
+	var g = _shift(true)
+	g.panels = true
+	g.learn("stars")
+	_ok(g.save.read_upto < g.save.seen.size(), "something new in the notebook")
+	g.shut_notebook()
+	_same(g.save.read_upto, g.save.seen.size(), "nothing new after it was looked through")
+	# channel five was dark; now somebody opens the eye while it is on
+	g.state.ch = 5
+	g.tick(1.0)
+	_ok(not g.save.seen.has("code_8162"), "channel five shows nothing while the eye is shut")
+	g.state.panels.eye = 1.0
+	g.tick(1.0)
+	_ok(not g.save.seen.has("code_8162"), "nor while the shutter is")
+	g.state.shutter = true
+	g.tick(1.0)
+	_ok(g.save.seen.has("code_8162"), "and then the label, without turning the knob again")
 
 
 func _check_quiet() -> void:
