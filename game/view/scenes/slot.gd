@@ -349,28 +349,59 @@ static func _cushion(d: float) -> ArrayMesh:
 	for i in n: for j in n: for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)]: var v: Vector3 = at.call(i + q.x, j + q.y); s.set_smooth_group(1); s.set_uv(Vector2(v.x, v.z) * 5.0); s.add_vertex(Vector3(v.x, 0.035 - (v.y - 0.035) * 0.35, v.z))
 	s.index(); s.generate_normals(); return s.commit()
 
-## You on the floor, them on theirs.
+## A hand that acts. K = [[time, wrist, fingers, stop?], ...] wrist: a Transform3D or a function that gives one. Between two keys it runs in one curve; at a "stop" it comes to rest.
+## sh gives the shoulder, out says where the elbow goes
+static func _perform(s: Stage, a: Arm, sh: Callable, out: Callable, K: Array, q: Dictionary) -> void:
+	var at := func(i: int) -> Transform3D: return K[i][1].call() if K[i][1] is Callable else K[i][1]
+	s.every(func(_t: float, _d: float) -> void:
+		var t: float = q.t; var i := 0
+		while i < K.size() - 2 and t >= float(K[i + 1][0]): i += 1
+		var t0: float = K[i][0]; var t1: float = K[i + 1][0]; var L := maxf(t1 - t0, 0.001); var u := clampf((t - t0) / L, 0.0, 1.0); var A: Transform3D = at.call(i); var B: Transform3D = at.call(i + 1); var m0 := Vector3.ZERO; var m1 := Vector3.ZERO; var e0 := 0.0; var e1 := 0.0
+		if not K[i][3] and i > 0: m0 = (B.origin - (at.call(i - 1) as Transform3D).origin) / (t1 - float(K[i - 1][0])) * L; e0 = 1.0
+		if not K[i + 1][3] and i + 2 < K.size(): m1 = ((at.call(i + 2) as Transform3D).origin - A.origin) / (float(K[i + 2][0]) - t0) * L; e1 = 1.0
+		var u2 := u * u; var u3 := u2 * u; var e := (u3 - 2.0 * u2 + u) * e0 + (3.0 * u2 - 2.0 * u3) + (u3 - u2) * e1
+		var o := A.origin * (2.0 * u3 - 3.0 * u2 + 1.0) + m0 * (u3 - 2.0 * u2 + u) + B.origin * (3.0 * u2 - 2.0 * u3) + m1 * (u3 - u2); o += Vector3(sin(t * 2.1), sin(t * 2.9 + 1.0), sin(t * 1.7 + 2.0)) * 0.0011
+		var w := Transform3D(Basis(A.basis.get_rotation_quaternion().slerp(B.basis.get_rotation_quaternion(), clampf(e, 0.0, 1.0))), o); a.set_meta("w", w); a.put(w, sh.call(), out.call()); a.set_pose(_mix(K[i][2], K[i + 1][2], smoothstep(0.0, 1.0, u))))
+## You on the floor, them on theirs. A slice goes over, a crust comes back, a hand asks for another one.
 func extralarge() -> void:
-	st.hide_hands = true; _drop(st); var card := Mats.flat(Color(0.62, 0.47, 0.31), 0.95); var bx := st.D.node(Vector3(0.30, 0, 1.40), 0.22); st.D.box(card, Vector3(0.35, 0.006, 0.35), Vector3(0, 0.004, 0), Vector3.ZERO, bx); for w: Array in [[Vector3(0.35, 0.036, 0.005), Vector3(0, 0.02, 0.173)], [Vector3(0.35, 0.036, 0.005), Vector3(0, 0.02, -0.173)], [Vector3(0.005, 0.036, 0.35), Vector3(0.173, 0.02, 0)], [Vector3(0.005, 0.036, 0.35), Vector3(-0.173, 0.02, 0)]]: st.D.box(card, w[0], w[1], Vector3.ZERO, bx)
+	st.hide_hands = true; _drop(st); var card := Mats.flat(Color(0.62, 0.47, 0.31), 0.95); var bx := st.D.node(Vector3(0.36, 0.0135, 1.36), 0.22); bx.rotation.x = -0.078; st.D.box(card, Vector3(0.35, 0.006, 0.35), Vector3(0, 0.004, 0), Vector3.ZERO, bx); for w: Array in [[Vector3(0.35, 0.036, 0.005), Vector3(0, 0.02, 0.173)], [Vector3(0.35, 0.036, 0.005), Vector3(0, 0.02, -0.173)], [Vector3(0.005, 0.036, 0.35), Vector3(0.173, 0.02, 0)], [Vector3(0.005, 0.036, 0.35), Vector3(-0.173, 0.02, 0)]]: st.D.box(card, w[0], w[1], Vector3.ZERO, bx)
 	var lid := st.D.node(); lid.reparent(bx, false); lid.position = Vector3(0.175, 0.038, 0); lid.rotation.z = -1.95; st.D.box(card, Vector3(0.35, 0.005, 0.35), Vector3(-0.175, 0, 0), Vector3.ZERO, lid); st.D.write("EXTRA\nLARGE", Vector3(-0.175, 0.004, 0), 0.05, Color(0.65, 0.08, 0.06), 0, 1.0, lid, "cooper").rotation = Vector3(-PI / 2, PI / 2, 0)
-	for i in 5: _slice(bx, Vector3(0, 0.012, 0), i * TAU / 8.0 + 0.3)
-	st.D.lamp(Color(1.0, 0.86, 0.66), 0.75, Vector3(0.65, 1.25, 1.05), 2.2, true); var glow := st.D.lamp(Color(1.0, 0.66, 0.60), 0.7, Vector3(0, 0.30, 2.12), 1.1); st.every(func(_t: float, _d: float) -> void: st.room.flap_open = 0.5)
-	var q := {s = 0.0, c = 0.0, b = 0.0, h = 1.0}; var what := ["slice"]; var one := st.D.node(); _slice(one, Vector3(0, 0, 0.140), PI / 2 + 0.12); var crust := _crust(st.D.node()); var mine := _crust(st.D.node()); mine.visible = false; mine.rotation.y = 0.12; var a := _arm(st); var b := _arm(st, false, PINKCUFF); b.visible = false
-	var pin := Hands.shape("pinch"); var open := Hands.shape("open"); var end := Transform3D(Basis(Vector3.UP, 0.12), Vector3(-0.075, 0.012, 1.555))
-	st.every(func(_t: float, _d: float) -> void:
-		one.position = Vector3(0.03, 0.115, 1.50 + 0.52 * float(q.s)); one.visible = q.s < 0.99 or what[0] == "slice"; bx.position = Vector3(0.34 - 0.09 * float(q.b), 0, 1.34 + 0.05 * float(q.b)); var H: Transform3D; var two := st.you.both
-		match what[0]: # your hand: at the crust of a slice, at the rim of the box, at the crust you leave there
-			"slice": H = two.pinch(a, one.position + Vector3(0.012, 0.014, -0.002), Vector3(0.05, 1, -0.12), Vector3(-0.12, -0.20, 1), pin)
-			"box": var x := bx.global_transform; H = two.pinch(a, x * Vector3(0.02, 0.030, -0.173), x.basis * Vector3(0, 0.15, -1), Vector3(-0.35, -0.75, 0.55), pin)
-			_: H = two.pinch(a, end * Vector3(0.015, 0.018, 0.0), Vector3(0.05, 1, -0.15), Vector3(-0.45, -0.35, 0.8), pin)
-		var now := (st.base * Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0.30, -0.62, -0.30))).interpolate_with(H, q.h); a.visible = q.h > 0.02; a.put(now, st.base * Vector3(0.20, -0.32, 0.06), st.base.basis * Vector3(0.75, -0.80, 0.15)); a.set_pose(_mix(open, pin, float(q.h) * 4.0 - 3.0) if what[0] != "mine" else pin)
-		if what[0] == "mine": mine.global_transform = now * H.affine_inverse() * end # it comes with the hand
-		var z: float = 2.00 - 0.36 * float(q.c); crust.position = Vector3(-0.05, 0.012 if z < 1.90 else 0.105, z); crust.rotation.y = 0.35 * float(q.c); b.put(_w(Vector3(-0.045, 0.10, z + 0.20), Vector3(0, -0.38, -1), Vector3(0, 1, -0.38)), Vector3(-0.2, 0.55, 2.7), Vector3(-0.6, -0.6, 0)))
-	# you lean after it as far as the arm needs, and back
-	var back := [Vector3(0.56, 0.72, 1.22), Vector3(-0.02, 0.08, 1.68)]; st.cut(Vector3(0.54, 0.70, 1.28), Vector3(0.02, 0.09, 1.66)); st.sfx("catflap"); st.move(Vector3(0.40, 0.58, 1.40), Vector3(0.01, 0.10, 1.72), 1.1); await _to(st, q, "s", 1.0, 1.1); st.move(back[0], back[1], 1.3); await _to(st, q, "h", 0.0, 0.7); what[0] = "box"; for i in 4: st.later(0.05 + i * 0.32, func() -> void: _snd(st, "eat", 0, 0.8, Vector3(0, 0.3, 2.3)))
-	await st.wait(1.1); b.visible = true; st.sfx("catflap"); await _to(st, q, "c", 0.55, 0.6, Stage.OUT); await st.wait(0.2); await _to(st, q, "c", 1.0, 0.5); st.mark("reveal"); await st.wait(0.35); st.tw(0.7, func(k: float) -> void: b.position.z = 0.6 * k, Stage.IN)
-	await _to(st, q, "h", 1.0, 0.5, Stage.OUT); _snd(st, "scrape", -4, 1.2, Vector3(0.2, 0, 1.5)); await _to(st, q, "b", 1.0, 0.8); await _to(st, q, "h", 0.0, 0.35); what[0] = "mine"; mine.visible = true; await _to(st, q, "h", 1.0, 0.75); st.sfx("tap"); await st.wait(0.12); what[0] = "left"; mine.global_transform = end; glow.light_energy = 0.8; _to(st, q, "h", 0.0, 0.6); await st.wait(0.35); st.mark("key"); st.later(0.8, func() -> void: st.mark("peak"))
-	await st.move(Vector3(-0.02, 0.40, 1.27), Vector3(-0.055, 0.02, 1.60), 1.5); st.mark("resolve"); await st.wait(1.6)
+	for i in [3, 4, 5, 6]: _slice(bx, Vector3(0, 0.012, 0), i * TAU / 8.0 + 0.3)
+	st.D.lamp(Color(1.0, 0.86, 0.66), 1.25, Vector3(0.70, 1.15, 1.00), 2.4, true); var glow := st.D.lamp(Color(1.0, 0.60, 0.56), 0.9, Vector3(0, 0.26, 2.14), 1.2); var two := st.you.both; var pin := Hands.shape("pinch"); var open := Hands.shape("open"); var wide := _mix(Hands.shape("pinch"), Hands.shape("wide"), 0.75); var ask := _mix(open, Hands.shape("fist"), 0.55); var keep := _mix(open, Hands.shape("fist"), 0.30)
+	# where a slice lies in the box: its crust to you, its point to the middle
+	var lies := func(i: int) -> Transform3D: var th := i * TAU / 8.0 + 0.3; var dir := Vector3(cos(th), 0, -sin(th)); return bx.global_transform * Transform3D(Basis.looking_at(dir, Vector3.UP), dir * 0.148 + Vector3(0, 0.012, 0))
+	var one := st.D.node(); _slice(one, Vector3(0, 0, 0.140), PI / 2); var next := st.D.node(); _slice(next, Vector3(0, 0, 0.140), PI / 2 + 0.05); var crust := _crust(st.D.node()); var mine := _crust(st.D.node()); one.global_transform = lies.call(1); next.global_transform = lies.call(2); crust.visible = false; mine.visible = false
+	var a := _arm(st); var b := _arm(st, false, PINKCUFF); var q := {t = 0.0}; var tilt := func(yaw: float, pitch: float, at: Vector3) -> Transform3D: return Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch), at)
+	var G: Transform3D = two.pinch(a, Vector3(0.012, 0.014, -0.002), Vector3(0.05, 1, -0.12), Vector3(-0.12, -0.30, 1), pin); var over: Transform3D = tilt.call(-0.05, 0.10, Vector3(0.015, 0.128, 1.760)); var tip: Transform3D = two.pinch(b, over * Vector3(0.004, 0.012, 0.118), Vector3(0.06, 1, 0.10), Vector3(0.10, -0.22, -1), pin); var gone := Transform3D(tip.basis, Vector3(-0.02, 0.17, 2.52))
+	var laid: Transform3D = tilt.call(0.40, 0.0, Vector3(-0.075, 0.012, 1.690)); var Gb: Transform3D = two.pinch(b, laid * Vector3(0.0, 0.018, 0.0), Vector3(0.05, 1, 0.12), Vector3(0.12, -0.50, -0.9), pin); var palm := _w(Vector3(0.015, 0.078, 1.885), Vector3(-0.06, 0.10, -1), Vector3(0.10, -1, -0.12)); var onto: Transform3D = tilt.call(-0.10, 0.03, Vector3(0.018, 0.116, 1.690)); var beside: Transform3D = tilt.call(-0.18, 0.0, Vector3(0.020, 0.012, 1.610)); var Gm: Transform3D = two.pinch(a, Vector3(0.012, 0.018, 0.0), Vector3(0.05, 1, -0.15), Vector3(-0.40, -0.45, 0.8), pin)
+	var idle := func() -> Transform3D: return st.base * Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0.26, -0.60, -0.22))
+	var up := func(x: Transform3D, y: float) -> Transform3D: return Transform3D(x.basis, x.origin + Vector3(0, y, 0))
+	var s1: Transform3D = lies.call(1); var s2: Transform3D = lies.call(2)
+	_perform(st, a, func() -> Vector3: return st.base * Vector3(0.20, -0.32, 0.06), func() -> Vector3: return st.base.basis * Vector3(0.75, -0.80, 0.15), [[0.0, up.call(s1 * G, 0.09), wide, true], [0.42, s1 * G, wide, true], [0.62, s1 * G, pin, true], [1.15, (tilt.call(-0.30, 0.16, Vector3(0.27, 0.150, 1.32)) as Transform3D) * G, pin, false], [1.70, (tilt.call(-0.14, 0.20, Vector3(0.11, 0.190, 1.56)) as Transform3D) * G, pin, false], [2.20, over * G, pin, true], [2.62, over * G, pin, true], [2.80, over * G, wide, false], [3.35, idle, open, true],
+		[7.00, idle, wide, true], [7.55, s2 * G, wide, true], [7.75, s2 * G, pin, true], [8.20, (tilt.call(0.10, 0.14, Vector3(0.22, 0.165, 1.36)) as Transform3D) * G, pin, false], [8.85, onto * G, pin, true], [9.05, onto * G, wide, true], [9.55, idle, open, true], [9.70, idle, pin, true], [10.45, beside * Gm, pin, true], [10.62, beside * Gm, wide, true], [11.20, idle, open, true]], q)
+	_perform(st, b, func() -> Vector3: return Vector3(-0.10, 0.42, 2.86), func() -> Vector3: return Vector3(-0.8, -0.35, 0.0), [[1.55, gone, wide, true], [2.32, tip, wide, true], [2.52, tip, pin, true], [2.66, tip, pin, true], [3.30, gone, pin, true], [4.45, gone, pin, true], [5.00, Transform3D(Gb.basis, Vector3(-0.030, 0.165, 2.06)), pin, false], [5.50, Gb, pin, true], [5.66, Gb, wide, true], [5.90, up.call(Gb, 0.045), wide, true], [6.02, up.call(Gb, 0.012), wide, true], [6.14, up.call(Gb, 0.040), wide, true], [6.26, up.call(Gb, 0.012), wide, true], [6.42, up.call(Gb, 0.045), open, false],
+		[6.90, palm, open, true], [7.10, palm, ask, true], [7.30, palm, open, true], [7.50, palm, ask, true], [7.72, palm, open, true], [8.80, palm, open, true], [8.98, up.call(palm, -0.010), open, true], [9.15, up.call(palm, -0.004), keep, true], [9.45, up.call(palm, 0.008), keep, false], [10.10, Transform3D(palm.basis, Vector3(0.0, 0.150, 2.52)), keep, true], [30.0, Transform3D(palm.basis, Vector3(0.0, 0.150, 2.52)), keep, true]], q)
+	var f := {o = 0.10, by = "", rel = Transform3D(), n = "", rn = Transform3D()}; var W := func(x: Arm) -> Transform3D: return x.get_meta("w", Transform3D())
+	st.every(func(_t: float, d: float) -> void: # who has what
+		q.t += d; var t: float = q.t; var g := G.affine_inverse()
+		if t > 0.60 and t < 2.58: one.global_transform = (W.call(a) as Transform3D) * g
+		elif t >= 2.58:
+			if f.by == "": f.by = "b"; f.rel = (W.call(b) as Transform3D).affine_inverse() * one.global_transform
+			one.global_transform = (W.call(b) as Transform3D) * (f.rel as Transform3D); one.visible = t < 3.32
+		crust.visible = t > 4.5; if t > 4.5 and t < 5.60: crust.global_transform = (W.call(b) as Transform3D) * Gb.affine_inverse() * laid
+		elif t >= 5.60: crust.global_transform = laid
+		if t > 7.74 and t < 8.98: next.global_transform = (W.call(a) as Transform3D) * g
+		elif t >= 8.98:
+			if f.n == "": f.n = "b"; f.rn = (W.call(b) as Transform3D).affine_inverse() * next.global_transform
+			next.global_transform = (W.call(b) as Transform3D) * (f.rn as Transform3D); next.visible = t < 10.12
+		mine.visible = t > 9.70; if t > 9.70: mine.global_transform = (W.call(a) as Transform3D) * Gm.affine_inverse() if t < 10.55 else beside
+		var want := 0.46 if (t > 1.9 and t < 3.15) or (t > 4.72 and t < 9.95) else 0.11 + (0.012 * absf(sin(t * 9.0)) if (t > 3.3 and t < 4.5) or t > 10.3 else 0.0); f.o = lerpf(f.o, want, 1.0 - exp(-d * 11.0)); st.room.flap_open = f.o; b.visible = t > 1.5 and (t < 3.35 or t > 4.4) and t < 10.15; glow.light_energy = 0.9 + 0.25 * sin(t * 6.3) * float((t > 3.3 and t < 4.5) or t > 10.3))
+	st.cut(Vector3(0.44, 0.60, 0.88), Vector3(0.21, 0.02, 1.50)); await st.wait(0.45); st.move(Vector3(0.27, 0.45, 1.13), Vector3(0.03, 0.13, 1.80), 1.5); st.later(1.35, func() -> void: st.sfx("catflap")); await st.wait(2.45)
+	for i in 4: st.later(0.35 + i * 0.30, func() -> void: _snd(st, "eat", 0, 0.8, Vector3(0, 0.3, 2.3)))
+	st.move(Vector3(0.21, 0.32, 1.13), Vector3(-0.02, 0.09, 1.80), 1.6); await st.wait(1.85); st.sfx("catflap"); await st.wait(0.55); st.mark("reveal"); await st.wait(0.68); st.snd.one("tap", -8, 1.5, Vector3(-0.07, 0, 1.7)); await st.wait(0.24); st.snd.one("tap", -8, 1.6, Vector3(-0.07, 0, 1.7))
+	await st.wait(0.60); st.move(Vector3(0.33, 0.47, 1.00), Vector3(0.10, 0.07, 1.64), 0.9); await st.wait(0.40); st.mark("key"); await st.wait(0.75); st.move(Vector3(0.21, 0.38, 1.12), Vector3(0.01, 0.09, 1.76), 1.2); await st.wait(0.95); st.mark("peak"); await st.wait(1.15); _snd(st, "eat", -4, 0.8, Vector3(0, 0.3, 2.3))
+	await st.wait(0.42); st.sfx("tap"); st.move(Vector3(0.03, 0.30, 1.20), Vector3(-0.03, 0.045, 1.72), 1.7); for i in 4: st.later(0.2 + i * 0.33, func() -> void: _snd(st, "eat", -3, 0.8, Vector3(0, 0.3, 2.3)))
+	await st.wait(1.7); st.mark("resolve"); await st.wait(1.1)
 ## An eighth of a pizza, its point at `at`, lying flat. Each knows which part of the whole it was.
 func _slice(into: Node3D, at: Vector3, yaw: float) -> Node3D:
 	var o := st.D.node(); o.reparent(into, false); o.position = at; o.rotation.y = yaw; st.D._mesh(_pie(-yaw, false), _baked(), Vector3.ZERO, Vector3.ZERO, o); return o
@@ -405,27 +436,42 @@ func restofsign() -> void:
 	st.move(Vector3(0.10, 1.42, 1.08), Vector3(-0.12, 1.30, 1.95), 0.9); await _to(st, q, "t", 1.0, 0.8); st.sfx("tap"); await st.wait(0.25); _snd(st, "cloth", -2, 1.2); await _to(st, q, "d", 1.0, 0.6); st.mark("key"); await st.wait(0.35); var c := st.load_set("decorator"); var dt := c.node(Vector3(-0.055, 1.327, -2.222)); dt.rotation = Vector3(-0.2, 0.30, -0.07); c.box(Mats.flat(Color(0.80, 0.70, 0.46), 0.95), Vector3(0.172, 0.056, 0.001), Vector3.ZERO, Vector3.ZERO, dt); c.write("12.3.1931", Vector3(0, 0, 0.0014), 0.042, Color(0.06, 0.07, 0.20), 0, 1.0, dt, "h_quick")
 	st.tw(0.6, func(k: float) -> void: a.position = Vector3(-0.35 * k, -0.4 * k, -0.35 * k), Stage.IN); st.move(Vector3(0.0, 1.56, 0.72), st.DOOR, 1.0); st.sfx("creak"); st.swing(1.95, 2.2); await st.wait(1.9); a.visible = false; st.mark("peak"); await st.move(Vector3(-0.02, 1.52, 2.60), Vector3(0.10, 1.50, 4.4), 1.9); await st.move(Vector3(-0.04, 1.47, 3.72), c.to_global(Vector3(-0.085, 1.435, -2.235)), 1.4); st.mark("resolve"); await st.wait(1.4)
 
+## Somebody seven times your size comes in with a saucer in both hands, goes down on their heels and puts it before you, and is pleased.
+## Everything in their own measure: S = the middle of the saucer, before their feet
+func _saucer(c: Node3D, p: Person, sa: Node3D, home: Vector3, eye0: Vector3) -> void:
+	var at := Vector3(0.50, 0, -7.75); var from_ := Vector3(1.9, 0, -16.2); var to_cam := eye0 - c.to_global(at); var yaw := atan2(to_cam.x, to_cam.z); var K := p.global_transform.basis.get_scale().x
+	for h: String in ["l", "r"]: p.hand_to(h, Vector3.INF)
+	p.crouch(false); p.sm.start("loco"); p.look_at_point(Vector3.INF); p.express("smile", 0.25); p.place(c.to_global(from_), 0.0); p.global_rotation = Vector3(0, yaw, 0); p.facing = yaw
+	var end: Vector3 = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * K), c.to_global(at)).affine_inverse() * c.to_global(home); var q := {k = 0.0, w = 0.0, off = 0.0, in_hand = true}; var carry := Vector3(0.0, 1.02, 0.36); var spin := sa.global_rotation.y
+	var put := func(_t: float, _d: float) -> void:
+		var X := p.global_transform; var k: float = q.k; var ch: Vector3 = X.affine_inverse() * p.bone_at("spine_03"); carry = carry.lerp(Vector3(0.0, ch.y - 0.30, 0.36), 0.35); var S := carry.lerp(end, k) + Vector3(0, 0.05, 0.10) * sin(k * PI); if q.in_hand: sa.global_position = X * S
+		for h: String in ["l", "r"]:
+			var e := 1.0 if h == "l" else -1.0; var rim := S + Vector3(e * 0.098, 0.004, -0.030); var o: float = q.off; var B := X.basis.orthonormalized(); var knee: Vector3 = X.affine_inverse() * p.bone_at("calf_" + h) + Vector3(-e * 0.02, 0.085, 0.035)
+			var v := rim.lerp(rim + Vector3(e * 0.09, 0.06, -0.06), clampf(o * 3.0, 0.0, 1.0)).lerp(knee, smoothstep(0.2, 1.0, o)); var f := Vector3(-e * 0.30, lerpf(-0.08, -0.16, k), 0.94).lerp(Vector3(-e * 0.45, -0.62, 0.64), o); var back := Vector3(e * 0.92, -0.34, 0.12).lerp(Vector3(e * 0.25, 0.80, 0.50), smoothstep(0.1, 0.8, o)); p.hand_to(h, X * v, B * f, B * back)
+	st.every(put); p.curl("l", 0.42); p.curl("r", 0.42); p.step.connect(func(_w: Vector3) -> void: if q.in_hand and float(q.k) < 0.05: st.shake = maxf(st.shake, 0.55); st.snd.one("tap", -4, 0.42))
+	p.walk_to(c.to_global(at), 0.80 * K, yaw); st.wash(Color.BLACK, 0.0, 0.8); st.move(eye0 + Vector3(0, 0.02, 0.05), c.to_global(Vector3(0.62, 3.6, -9.0)), 1.9); await st.wait(0.7); st.mark("reveal"); await st.wait(1.35)
+	p.crouch(true); p.look_at_point(c.to_global(home)); st.move(eye0 + Vector3(-0.04, 0.10, 0.02), c.to_global(home + Vector3(0.1, 1.5, -1.4)), 2.2); await st.wait(0.25); await _to(st, q, "k", 1.0, 2.0)
+	q.in_hand = false; sa.position = home; st.sfx("slam"); st.snd.one("smash", -16, 0.45); st.shake = 0.8; st.mark("key"); var ring := []
+	for i in 16: var a := randf() * TAU; ring.append([c.ball(Mats.flat(Color(0.95, 0.92, 0.88), 0.12), 0.006 + 0.020 * pow(randf(), 2.0), home + Vector3(cos(a), 0.0, sin(a)) * 0.42 + Vector3(0, 0.25, 0)), Vector3(cos(a) * randf_range(0.2, 0.7), 0.5 + 0.9 * randf(), sin(a) * randf_range(0.2, 0.7))])
+	st.every(func(_t: float, d: float) -> void: for r in ring: r[1].y -= 3.2 * d; r[0].position += r[1] * d; if r[0].position.y < 0.012: r[0].position.y = 0.012; r[1] = Vector3.ZERO; r[0].scale = Vector3(1.6, 0.35, 1.6))
+	await st.wait(0.25); p.curl("l", 0.08); p.curl("r", 0.08); await st.wait(0.25); st.tw(0.5, func(_k: float) -> void: pass); _to(st, q, "off", 1.0, 1.3); await st.wait(0.45); p.look_at_point(st.you.cam.global_position); p.express("smile", 1.0); p.curl("l", 0.22); p.curl("r", 0.22); await st.wait(0.35)
+
 ## The way the cat goes. The milk is very good.
 func throughflap() -> void:
 	st.hide_hands = true; await st.move(Vector3(0.0, 0.26, 1.25), st.pos("cat_flap") + Vector3(0, -0.13, 0), 0.9); st.room.flap_open = 1.0; st.sfx("catflap"); await st.move(Vector3(0, 0.235, 1.80), Vector3(0, 0.235, 2.6), 0.6, Stage.IN); await st.wash(Color(0.02, 0.01, 0.01), 1.0, 0.12); var c := st.load_set("bluegiant"); c.out(c.glow, c.glow_e * 0.35, c.glow_at); st.fx("tint", Vector3(0.90, 0.88, 0.90)); st.room.n.door_leaf.visible = false; st.undo.append(func() -> void: st.room.n.door_leaf.visible = true)
-	var p := _first(c); var sa: Node3D = c.find_child("saucer", false, false); var home := sa.position; var milk := ([sa] if sa is MeshInstance3D else []) + sa.find_children("*", "MeshInstance3D", true, false); st.cut(Vector3(0.35, 0.46, 2.95), Vector3(-0.35, 0.30, 9.0))
-	# the saucer is in the giant's right hand, comes down as far as the arm goes, is let go, and slides the rest of the way to you
-	var hand := func(v: Vector3) -> void: if p: p.hand_to("r", c.to_global(v))
-	var lap := Vector3(-0.25, 3.3, -7.6); var low := Vector3(0.10, 1.5, -5.4); var held := [true]; hand.call(lap); st.every(func(_t: float, _d: float) -> void: if held[0]: sa.position = (c.to_local(p.bone_at("grip_r")) if p else low) + Vector3(0.0, -0.10, 0.36))
-	await st.wash(Color.BLACK, 0.0, 0.7); st.mark("reveal"); await st.tw(1.0, func(k: float) -> void: hand.call(lap.lerp(low, k)))
-	held[0] = false; var from_ := sa.position; var hit := Vector3(home.x, 0.0, home.z - 0.65); await st.tw(0.36, func(k: float) -> void: sa.position = Vector3(lerpf(from_.x, hit.x, k), from_.y * (1.0 - k * k), lerpf(from_.z, hit.z, k)), Stage.LIN); st.tw(0.45, func(k: float) -> void: sa.position = hit.lerp(home, k), Stage.OUT); hand.call(Vector3(0.0, 2.6, -6.6)); st.sfx("slam"); st.snd.one("smash", -12, 0.5); st.shake = 1.5; var ring := []; for i in 40: var a := randf() * TAU; ring.append([c.ball(Mats.flat(Color(0.92, 0.88, 0.84), 0.2), 0.008 + 0.040 * pow(randf(), 3.0), hit + Vector3(cos(a), 0.25, sin(a)) * randf_range(0.35, 0.60)), Vector3(cos(a) * randf_range(0.3, 1.4), 0.4 + 1.6 * randf(), sin(a) * randf_range(0.3, 1.4))])
-	var t0 := st.T; st.every(func(_t: float, d: float) -> void: for r in ring: r[1].y -= 2.5 * d; r[0].position += r[1] * d; if r[0].position.y < 0.02: r[0].position.y = 0.02; r[1] = Vector3.ZERO; r[0].scale = Vector3.ONE * maxf(0.01, 1.0 - (st.T - t0) * 0.7))
-	await st.wait(0.5); st.mark("key"); await st.wait(0.4); if p: p.look_at_point(Vector3(0.1, 0.5, 4.4)); p.express("smile", 1.0)
-	await st.move(Vector3(0.30, 0.55, 3.6), c.to_global(Vector3(0.80, 5.6, -9.2)), 1.5); await st.wait(0.7); st.mark("peak")
+	var p := _first(c); var sa: Node3D = c.find_child("saucer", false, false); var home := sa.position; var milk := ([sa] if sa is MeshInstance3D else []) + sa.find_children("*", "MeshInstance3D", true, false); var eye0 := Vector3(0.35, 0.46, 2.95); st.cut(eye0, Vector3(-0.35, 0.90, 9.0))
+	if p == null: await st.wash(Color.BLACK, 0.0, 0.7); st.mark("reveal"); await st.wait(1.5); st.mark("key")
+	else: await _saucer(c, p, sa, home, eye0)
+	st.tw(1.6, func(k: float) -> void: st.fov = -15.0 * k); await st.move(Vector3(0.22, 0.60, 3.25), p.global_transform * Vector3(-0.02, 0.98, 0.10) if p else c.to_global(Vector3(0.80, 5.6, -9.2)), 1.3); await st.wait(1.0); st.mark("peak")
 	var rr := 0.40; var y := 0.24; var mid := Vector3(-home.x, y, 2.10 - home.z); var pool: MeshInstance3D = milk[0]
 	for m: MeshInstance3D in milk: if m.get_aabb().size.y < pool.get_aabb().size.y: pool = m # the milk is the flat one
 	if milk: var bb := pool.global_transform * pool.get_aabb(); rr = bb.size.x * 0.5; y = bb.end.y; mid = bb.get_center()
 	mid.y = y
 	var see := SubViewport.new(); see.size = Vector2i(800, 450); see.msaa_3d = Chamber.msaa; see.render_target_update_mode = SubViewport.UPDATE_ALWAYS; st.D.add_child(see); var mc := Camera3D.new(); see.add_child(mc); mc.cull_mask = 1 << 13; mc.current = true; var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.75, 0.62, 0.60); e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(1.0, 0.86, 0.84); e.ambient_light_energy = 0.5; mc.environment = e; if p: p.layers(1 | Chamber.OWN | (1 << 13))
-	var sh: Shader = load("res://shaders/scene_milk.gdshader"); var mm := ShaderMaterial.new(); mm.shader = sh; mm.set_shader_parameter("see", see.get_texture()); mm.set_shader_parameter("mid", mid); mm.set_shader_parameter("size", rr); pool.material_override = mm; var ls := c.find_children("*", "Light3D", true, false); var e0 := ls.map(func(l: Light3D) -> float: return l.light_energy); st.tw(1.6, func(k: float) -> void: for i in ls.size(): (ls[i] as Light3D).light_energy = float(e0[i]) * (1.0 - 0.62 * k))
+	var sh: Shader = load("res://shaders/scene_milk.gdshader"); var mm := ShaderMaterial.new(); mm.shader = sh; mm.set_shader_parameter("see", see.get_texture()); mm.set_shader_parameter("mid", mid); mm.set_shader_parameter("size", rr); pool.material_override = mm; var ls := c.find_children("*", "Light3D", true, false); var e0 := ls.map(func(l: Light3D) -> float: return l.light_energy); st.tw(1.6, func(k: float) -> void: for i in ls.size(): (ls[i] as Light3D).light_energy = float(e0[i]) * (1.0 - 0.62 * k); (ls[i] as Light3D).light_specular *= 1.0 - k)
 	if p: p.look_at_point(mid)
 	st.every(func(_t: float, _d: float) -> void: var g := st.you.cam.global_transform; mc.fov = st.you.cam.fov; var R := Basis.from_scale(Vector3(1, -1, 1)); mc.global_transform = Transform3D(Basis(R * g.basis.x, -(R * g.basis.y), R * g.basis.z), Vector3(g.origin.x, 2.0 * y - g.origin.y, g.origin.z)))
-	var up := p.bone_at("head") if p else mid + Vector3(0, 5.4, 6.2); var im := Vector3(up.x, 2.0 * y - up.y - 0.35, up.z); var from := mid + (mid - im).normalized() * 1.05; st.tw(2.0, func(k: float) -> void: st.fov = -20.0 * k)
+	var up := p.bone_at("head") if p else mid + Vector3(0, 5.4, 6.2); var im := Vector3(up.x, 2.0 * y - up.y - 0.35, up.z); var from := mid + (mid - im).normalized() * 1.05; st.tw(2.0, func(k: float) -> void: st.fov = lerpf(-15.0, -20.0, k))
 	await st.move(from, mid + Vector3(0, 0, 0.03), 2.0); st.mark("resolve"); await st.wait(1.6)
 
 ## You look at it. It leans on that. In the end you are only a person with a nose.

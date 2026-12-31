@@ -402,7 +402,7 @@ class Bones extends SkeletonModifier3D:
 		for i in done.size(): done[i] = g * s.get_bone_global_pose(i)
 	## What the rest of somebody does while a hand is on its way: nobody reaches with an arm alone
 	func _body(d: float) -> void:
-		var gi := s.global_transform.affine_inverse(); var yaw := 0.0; var lean := Vector3.ZERO; var hip := Vector3.ZERO; var sh := {}; var free := {}; var still := speed < 0.15 and not who.seated and not who.low and not (who.doing_full and who.doing)
+		var gi := s.global_transform.affine_inverse(); var yaw := 0.0; var lean := Vector3.ZERO; var hip := Vector3.ZERO; var sh := {}; var free := {}; var still := speed < 0.15 and not who.seated and not (who.doing_full and who.doing)
 		for h: String in ["l", "r"]:
 			var l: Limb = arm[h]; var S := s.get_bone_global_pose(l.a).origin; var side := 1.0 if h == "l" else -1.0; var L := l.la + l.lb; var c := s.get_bone_global_pose(l.c).origin
 			var w := smoothstep(0.0, 1.0, float(pin_w[h])) if pin.has(h) or float(pin_w[h]) > 0.0 else 0.0
@@ -414,12 +414,12 @@ class Bones extends SkeletonModifier3D:
 			if k < 0.002: continue
 			var v: Vector3 = f[0]; var flat := Vector3(v.x, 0, v.z); var hz := flat.length() / L; var e := v.length() / L; var ext := smoothstep(0.30, 1.0, hz); var dir := flat.normalized() if flat.length() > 0.01 else Vector3.BACK
 			yaw += k * (-side) * (0.22 * ext * clampf(dir.z, -0.3, 1.0)) + k * 0.20 * clampf((v.x - side * 0.12) / L, -1.0, 1.0) * ext
-			var down := clampf((-v.y / L - 0.45) * 1.3, 0.0, 1.0) * smoothstep(0.25, 0.6, hz); lean += dir * k * (1.0 - 0.9 * smoothstep(0.1, 0.7, v.y / L)) * minf(0.12 * ext + 0.35 * down + 0.8 * maxf(e - 0.94, 0.0), 0.85)
-			var deep := clampf((-v.y - L * 1.02) / 0.75, 0.0, 1.0); hip += k * (Vector3(side * 0.018 * ext, 0, 0) + dir * 0.02 * ext - dir * 0.14 * (down * 0.5 + deep) + Vector3(0, -0.40 * deep - 0.03 * down, 0))
+			var down := clampf((-v.y / L - 0.45) * 1.3, 0.0, 1.0) * smoothstep(0.25, 0.6, hz); lean += dir * k * (1.0 - 0.9 * smoothstep(0.1, 0.7, v.y / L)) * minf(0.12 * ext + 0.35 * down + 0.8 * maxf(e - 0.94, 0.0), 0.9)
+			var deep := clampf((-v.y - L * 1.02) / 0.75, 0.0, 1.0); hip += k * (Vector3(side * 0.018 * ext, 0, 0) + dir * 0.02 * ext - dir * (0.0 if who.low else 0.14) * (down * 0.5 + deep) + Vector3(0, -0.40 * deep - 0.03 * down, 0))
 			sh[h] = [k * (0.30 * smoothstep(-0.25, 0.75, v.y / L) + 0.06 * ext), k * 0.24 * ext * clampf(dir.z, 0.0, 1.0)]
 		if sh.is_empty(): return
 		yaw = clampf(yaw, -0.45, 0.45); var la := minf(lean.length(), 0.9)
-		if still: var hp := s.get_bone_pose_position(ix.hips); s.set_bone_pose_position(ix.hips, hp + hip); add_turn(ix.hips, Basis(Vector3.UP, yaw * 0.25)) # the feet stay where they stand, the knees do the rest
+		if still: var hp := s.get_bone_pose_position(ix.hips); s.set_bone_pose_position(ix.hips, hp + hip * (0.45 if who.low else 1.0)); add_turn(ix.hips, Basis(Vector3.UP, yaw * 0.25)) # the feet stay where they stand, the knees do the rest
 		var ax := Vector3.UP.cross(lean.normalized()) if la > 0.001 else Vector3.RIGHT; var ld := lean.normalized() if la > 0.001 else Vector3.BACK; la *= lerpf(0.55, 1.0, clampf(ld.z, 0.0, 1.0)) # sideways nobody bends as far
 		for q: Array in [["spine_01", 0.34, 0.24], ["spine_02", 0.34, 0.33], ["spine_03", 0.32, 0.43]]: add_turn(ix[q[0]], Basis(Vector3.UP, yaw * q[2]) * Basis(ax, la * q[1]))
 		for q: Array in [["neck_01", 0.25], ["neck_02", 0.25], ["head", 0.30]]: add_turn(ix[q[0]], Basis(ax, -la * q[1]) * Basis(Vector3.UP, -yaw * q[1]))
@@ -442,7 +442,7 @@ class Bones extends SkeletonModifier3D:
 	func _head(d: float) -> void:
 		var y := turn; var p := nod; var gy := 0.0; var gp := 0.0
 		if look.is_finite():
-			var e := s.global_transform.affine_inverse() * look - s.get_bone_global_pose(ix.head).origin - Vector3(0, 0.05, 0.05); y = clampf(atan2(e.x, e.z), -1.5, 1.5); p = clampf(-atan2(e.y, Vector2(e.x, e.z).length()), -0.7, 0.9)
+			var e := s.global_transform.affine_inverse() * look - s.get_bone_global_pose(ix.head).origin - Vector3(0, 0.05, 0.05); y = clampf(atan2(e.x, e.z), -1.5, 1.5) * smoothstep(0.12, 0.5, Vector2(e.x, e.z).length() / maxf(e.length(), 0.01)); p = clampf(-atan2(e.y, Vector2(e.x, e.z).length()), -0.7, 0.9)
 		gy = clampf(y - ly, -0.45, 0.45); gp = clampf(p - lp, -0.3, 0.3); var hy := clampf(y * 0.86, -1.25, 1.25); ly = soft(ly, hy, d * 5.5); lp = soft(lp, p * 0.85, d * 6.0); ey = soft(ey, gy, d * 26.0); ep = soft(ep, gp, d * 26.0)
 		if absf(ly) + absf(lp) < 0.002: pass
 		else:
