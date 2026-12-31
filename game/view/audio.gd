@@ -412,7 +412,7 @@ func stop_ring() -> void:
 	ring_id += 1
 	if bell and bell.playing and _family("phonering").has(bell.stream.resource_path): _let_go(bell)
 	bell = null
-func stop_loops() -> void: hold = false; disco = false; rain = false; warm = false; off_hook = 0.0; stop_ring(); talk_id += 1; ending_stop()
+func stop_loops() -> void: hold = false; disco = false; rain = false; warm = false; off_hook = 0.0; stop_ring(); talk_id += 1; talk_key = ""; ending_stop()
 
 # ---------------------------------------------------------------- people who say no words
 ## Whose voice it is, where it comes from, and how loud. The files are already a telephone, a wire or a throat.
@@ -420,20 +420,24 @@ const WHO := {
 	control = ["intercom", 0.0], operator = ["", 0.0], phone = ["", 0.0], caller = ["", 0.0], mum = ["", 0.0], radio = ["radio", 2.0], tape = ["desk", 1.0],
 	door = ["door", -1.0], other = ["face", 0.0], inspector = ["face", 1.0], fish = ["tank", 0.0], you2 = ["face", 0.0],
 }
-var talk_id := 0
+var talk_id := 0 ## goes up by one for every voice that really starts
+var talk_key := "" ## who|words that are being spoken now
+## The captions say when (ui.gd: voiced), so voices follow one another. The same words never start again over themselves, and somebody without a recorded voice (you) cuts nobody off.
 func speak(who: String, text: String) -> void:
-	talk_id += 1; var id := talk_id
-	for p in talking: if is_instance_valid(p) and p.playing: _let_go(p)
-	talking = []
 	if not WHO.has(who) or text.is_empty(): return
+	var key := who + "|" + text; if key == talk_key: return
+	hush_voice(); talk_id += 1; talk_key = key; var id := talk_id; await _talk(who, text, id); if id == talk_id: talk_key = ""
+func hush_voice() -> void:
+	talk_key = ""; for p in talking: if is_instance_valid(p) and p.playing: _let_go(p)
+	talking = []
+func _talk(who: String, text: String, id: int) -> void:
 	var want := clampf(text.length() * (0.085 if who == "door" else 0.056), 0.6, 9.0); var ask := text.strip_edges().ends_with("?"); var plain := "v_" + who; var up := "vq_" + who
 	if who == "door" and want > 2.0: one("v_low", -6, 1, DOOR)
 	while want > 0.35:
 		var last := ask and want < 2.6 and has(up); var s := _phrase(up if last else plain, want)
 		if s == null: return
 		talking.append(_say(s, who)); var d := s.get_length(); want -= d + 0.2
-		if want <= 0.35: return
-		await get_tree().create_timer(d + randf_range(0.12, 0.34), false).timeout
+		await get_tree().create_timer(d + (randf_range(0.12, 0.34) if want > 0.35 else 0.0), false).timeout
 		if id != talk_id: return
 var talking := []
 var said := {}

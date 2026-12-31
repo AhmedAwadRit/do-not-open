@@ -74,12 +74,12 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ the rules talk
 func _listen() -> void:
-	g.said.connect(func(who, text, dur): ui.say(who, text, dur); snd.speak(who, text))
+	g.said.connect(func(who, text, dur): ui.say(who, text, dur)); ui.voiced.connect(snd.speak); snd.heard.connect(ui.heard_at) # a voice starts when its words begin to stand there
 	g.toast.connect(func(text): ui.note(text, text.begins_with("Rule")))
-	g.sfx.connect(func(n, a): snd.at = _sound_at(n); snd.play(n, a); snd.at = Vector3.INF)
+	g.sfx.connect(func(n, a): snd.at = _sound_at(n); snd.play(n, a); snd.at = Vector3.INF; if n == "hangup" and ui.hung_up(): snd.hush_voice())
 	g.menu_opened.connect(_menu_opened)
 	g.menu_closed.connect(func(): ui.close_menu(); aim = Vector2(0.5, 0.5); if paper.shown and mode == PLAY and g.state.reading == null: paper.close())
-	g.read_opened.connect(func(id, doc): forms.page = 0; leave_focus(); aim = Vector2(0.5, 0.55); paper.open(func(p): forms.read(p, id, doc)))
+	g.read_opened.connect(func(id, doc): forms.page = 0; leave_focus(); _hold_up(id, doc))
 	g.read_closed.connect(func(_id): paper.close(); aim = Vector2(0.5, 0.5))
 	g.struck.connect(func(_n): you.shake(0.35); room.flicker = 0.25)
 	g.term.connect(_term)
@@ -89,6 +89,7 @@ func _listen() -> void:
 	g.save_changed.connect(func(_s): keep())
 	g.fx.connect(_fx); g.ended.connect(_ended)
 
+func _hold_up(id: String, doc: Dictionary) -> void: aim = Vector2(0.5, 0.55); paper.open(func(p): forms.read(p, id, doc))
 func _hide(on: bool) -> void:
 	ui.set_fx("slats", 1.0 if on else 0.0); leave_focus()
 	if on: you.yaw = -1.40; you.pitch = -0.12
@@ -162,7 +163,8 @@ func _term_paint() -> void:
 func pointer_free() -> bool: return mode != PLAY or you.focus_id != "" or paper.shown or (g.state.menu != null) or g.state.peeping > 0.0
 func _mouse() -> void:
 	var want := Input.MOUSE_MODE_CAPTURED if mode in [PLAY, SCENE] and focused else (Input.MOUSE_MODE_HIDDEN if focused else Input.MOUSE_MODE_VISIBLE)
-	if Input.mouse_mode != want and not testing: Input.mouse_mode = want
+	if Input.mouse_mode == want or testing: return
+	var caught := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED; Input.mouse_mode = want; if caught and want == Input.MOUSE_MODE_HIDDEN: get_viewport().warp_mouse(aim * get_viewport().get_visible_rect().size) # the real pointer goes to where ours is drawn, so that it does not jump at the first movement
 
 func go_home() -> void:
 	stage.stop(); snd.stop_loops(); g.reset(); room.reset(); g.state.flash = true; mode = MENU; paper.close(); ui.clear(); ui.keys_hint = ""; ending = {}; you.enabled = false; you.rig.visible = true; term_log.clear(); intro = 0.0; for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
@@ -175,9 +177,9 @@ func begin() -> void: ## from a report or a break
 	paper.close(); stage.stop(); intro = 0.0; _start(); you.place(Vector3(0.05, 0, 0.02), 0.0, -0.12); black = 1.0; black_to = 0.0
 func _start() -> void:
 	snd.stop_loops(); ui.clear(); room.reset(); term_log.clear(); term_buf = ""; _dots(); g.start(); for l in GameRules._World.term_greeting(g): term_log.append(l)
-	mode = PLAY; you.enabled = true; ending = {}; hover = {}; held_btn = {}; aim = Vector2(0.5, 0.5); thuds.clear(); spin = 0.0; for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
+	mode = PLAY; you.enabled = true; low = false; ending = {}; hover = {}; held_btn = {}; aim = Vector2(0.5, 0.5); thuds.clear(); spin = 0.0; for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
 	if intro == 0.0: title.leave()
-	if not g.save.seen_intro: g.save.seen_intro = true; tip("W A S D: walk     Mouse: look     Left button: use     Right button: lean in     F: torch     N: notebook     Esc: stop", 16.0); keep()
+	if not g.save.seen_intro: g.save.seen_intro = true; tip("%s: walk     Mouse: look     %s: use     Right button: lean in     %s: torch     %s: crouch     %s: journal     Esc: stop" % [Keys.walk(), Keys.label("use"), Keys.label("torch"), Keys.label("crouch"), Keys.label("journal")], 16.0); keep()
 func tip(s: String, sec: float) -> void: hint_text = s; hint_left = sec
 func pause() -> void:
 	if mode != PLAY or intro > 0.0: return
@@ -187,20 +189,23 @@ func pause() -> void:
 func _let_go() -> void:
 	var h := held_btn; held_btn = {}; _dots(); if h.get("kind") != "red": return
 	room.red_down = false; if h.on: g.release()
-func resume() -> void: mode = PLAY; you.enabled = true; paper.close(); aim = Vector2(0.5, 0.5); snd.one("paper", -6); if g.state.menu and g.state.menu.get("letter", false): _menu_opened(g.state.menu)
-## Your notebook, straight out of your pocket (N). Closing it puts you back where you stood.
+func resume() -> void:
+	mode = PLAY; you.enabled = true; paper.close(); aim = Vector2(0.5, 0.5); snd.one("paper", -6); if g.state.menu and g.state.menu.get("letter", false): _menu_opened(g.state.menu)
+	if g.state.reading != null: _hold_up(g.state.reading, g.doc(g.state.reading)) # the paper you were holding when you took out the journal
+## Your journal, straight out of your pocket. Closing it puts you back exactly where you were: leaning over a dial, or with a paper in your hand.
 func notebook() -> void:
-	if mode != PLAY or intro > 0.0: return
-	pause(); from_where = "notebook"; forms.show_journal()
+	if mode != PLAY or intro > 0.0 or g.state.over or g.state.menu != null: return
+	_let_go(); mode = PAUSE; from_where = "notebook"; you.enabled = false; aim = Vector2(0.5, 0.45); forms.show_journal()
 func show_settings() -> void: forms.sure = 0; snd.one("paper", -4); paper.open(forms.settings)
 func show_reports() -> void:
 	forms.picked = ending.id if ending else ""; if ending: forms.drawer = GameRules._Endings.DRAWERS.find(ending.drawer)
 	snd.one("drawer", -4); paper.open(forms.reports)
 func paper_back() -> void:
-	snd.one("paper", -5)
+	snd.one("paper", -5); forms.put_away()
 	match mode:
 		PAUSE:
-			if from_where == "notebook": resume()
+			if forms.back_to_book: forms.show_journal()
+			elif from_where == "notebook": resume()
 			else: paper.open(forms.pause)
 		CARD: paper.open(func(p): forms.report(p, ending, ending_new), true); paper.age = 60.0
 		_: paper.close(); aim = Vector2(0.5, 0.42)
@@ -212,7 +217,7 @@ func leave_for_good() -> void:
 	title.leaving = 0.001; await get_tree().create_timer(0.5).timeout; title.leave(); g.end("instincts"); after_card = true
 ## In the middle of a night a new guard starts a new night.
 func shred() -> void:
-	var night := mode == PAUSE; g.save = {}; g.save.seen_intro = true; g.reset(); keep(); snd.one("scrape")
+	var night := mode == PAUSE; forms.book.forget(); g.save = {}; g.save.seen_intro = true; g.reset(); keep(); snd.one("scrape")
 	if night: begin()
 	else: paper.turn()
 ## Writes the file. While the first menu is still finding out what this PC can do, the level stays open, so that the next start finds out again.
@@ -244,9 +249,10 @@ func set_opt(k: String, v) -> void:
 	if k in ["quality", "auto", "scale", "fps", "shadows", "reflections", "fog", "light", "ao", "aa", "torch"]: pace.reset()
 	if k == "fov": v = int(v)
 	sett[k] = v; apply(k); keep(); paper.turn()
-	if k not in ["bright", "volume", "sens", "fov"]: snd.one("scrape", -14, 1.3)
+	if k == "fullscreen" and not paper.shown: ui.system("The whole screen" if v else "In a frame")
+	if k not in ["bright", "volume", "sens", "fov", "pt_size", "pt_strength", "cap_back"]: snd.one("scrape", -14, 1.3)
 func apply(k := "") -> void:
-	you.sens = sett.sens; you.invert = sett.invert; you.calm = sett.calm; you.base_fov = float(sett.fov); ui.captions = sett.captions; ui.set_fx("bright", 1.0)
+	you.sens = sett.sens; you.invert = sett.invert; you.calm = sett.calm; you.base_fov = float(sett.fov); ui.captions = sett.captions; ui.set_fx("bright", 1.0); if k in ["", "keys"]: Keys.take(sett.keys)
 	if snd.has_method("volumes"): snd.volumes(sett)
 	else: snd.volume(sett.volume)
 	if ui.has_method("options"): ui.options(sett)
@@ -285,6 +291,7 @@ func _tune(dt: float) -> void:
 	frames += 1; frame_sum += dt
 	if frame_sum < 1.6: return
 	var ms := frame_sum / frames * 1000.0; frames = 0; frame_sum = 0.0
+	if ms > 21.5: ui.system("The picture is made simpler, so that it runs well")
 	if ms > 21.5 and int(sett.quality) > 0: _quality(int(sett.quality) - (2 if ms > 45.0 and int(sett.quality) > 1 else 1)); title.T = 0.8
 	elif ms > 26.0 and not sett.get("low", false): sett.low = true; _quality(0); title.T = 0.8
 	else: tuning = false; keep()
@@ -295,18 +302,18 @@ func _process(dt: float) -> void:
 	dt = minf(dt, 0.1); t += dt; _mouse(); _scale(); _tune(dt)
 	if sett.auto and (not testing or paced) and not (tuning and mode == MENU) and mode in [MENU, PLAY, SCENE] and not paper.shown: pace.tick(dt, int(sett.quality), int(sett.fps))
 	black = move_toward(black, black_to, dt * (1.6 if black_to < black else 2.4)); cover_ui.color.a = black
-	if mode == PLAY and focused: g.tick(dt)
-	if mode == PLAY: _holding(dt)
+	if mode == PLAY and focused: ui.ticking = true; g.tick(dt); ui.ticking = false # what is said in here nobody asked for just now
+	if mode == PLAY: _holding(dt); _low()
 	for i in range(thuds.size() - 1, -1, -1): thuds[i] -= dt; if thuds[i] <= 0.0: thuds.remove_at(i); room.door_shake = 0.9; you.shake(0.10); title.vel.x += randf_range(-0.03, 0.0)
 	var busy: bool = g.state.menu != null or g.state.reading != null or paper.shown; you.enabled = mode == PLAY and not busy and intro <= 0.0; you.aim = Vector2(0.5, 0.5) if paper.shown else aim if pointer_free() or mode == MENU else Vector2(0.5, 0.5) # with a page up the pointer belongs to the page, and the torch keeps still
 	if mode == PLAY and not pointer_free(): aim = Vector2(0.5, 0.5)
 	if spin > 0.0: spin = maxf(0.0, spin - dt * 0.75); var q := dt * 0.75 * TAU * 1.5; you.yaw += q; room.k.seat = room.k.get("seat", 0.0) + q
-	you.want_zoom = mode == PLAY and you.enabled and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not testing
+	you.want_zoom = mode == PLAY and you.enabled and (Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Keys.held("lean")) and not testing
 	if intro > 0.0: _turn_round(dt)
 	you.left_hold = move_toward(you.left_hold, 1.0 if title.visible else 0.0, dt * 1.6); you.update(dt, t); title.update(dt, t); stage.update(dt, t); room.sync(dt, you.cam); _expose(dt)
 	if mode == PLAY and not busy: _look()
 	else: hover = {}; ui.label = {}
-	ui.covered = mode == PAUSE; _term_paint(); paper.update(dt, aim, you.cam); _screen(dt)
+	ui.covered = mode == PAUSE; _term_paint(); forms.tick(dt); paper.update(dt, aim, you.cam); _screen(dt)
 	snd.update(dt, g, you.cam.global_position, 1.0 if mode == MENU else 0.0)
 
 func _expose(dt: float) -> void: ## eyes get used to the dark, a little
@@ -324,9 +331,8 @@ func _turn_round(dt: float) -> void:
 
 func _screen(dt: float) -> void:
 	hint_left = maxf(0.0, hint_left - dt); var lean: String = LEAN.get(you.focus_id, ""); ui.keys_hint = "" if mode != PLAY else (lean if lean else (hint_text if hint_left > 0.0 else ("Hold, and draw over the dots" if hover.get("id") == "pattern" and hover.near else "")))
-	ui.aim = aim if pointer_free() or mode == MENU else Vector2(0.5, 0.5); ui.show_dot = mode != SCENE and mode != LOADING and black < 0.5 and intro <= 0.0; ui.inv = g.state.inv; ui.held = g.state.held if g.state.held else ""
-	if mode == MENU and not paper.shown: ui.hot = 1.0 if title.hover else 0.0
-	if paper.shown and paper.over >= 0: ui.hot = 1.0
+	ui.aim = aim if pointer_free() or mode == MENU else Vector2(0.5, 0.5); ui.free = pointer_free(); ui.show_dot = mode != SCENE and mode != LOADING and black < 0.5 and intro <= 0.0 and (testing or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE); ui.inv = g.state.inv; ui.held = g.state.held if g.state.held else ""
+	ui.on_page = title.hover != "" if mode == MENU and not paper.shown else paper.shown and paper.over >= 0 and paper.over < paper.hot.size(); ui.slides = paper.shown and (paper.grabbed >= 0 or ui.on_page and paper.hot[paper.over].kind == "slide")
 	ui.set_fx("warp", maxf(0.0, spin) * 0.8) if mode == PLAY else null
 	ui.quiet = mode in [PAUSE, CARD, MENU]; ui.update(dt)
 
@@ -356,11 +362,22 @@ func _look() -> void:
 	ui.label = {name = p.name, verb = verb, use = p.use, far = not hover.near}
 
 # ------------------------------------------------------------------ hands
+var low := false ## you want to be down
+## Down while the key is held, or down at one press and up at the next (settings). Under a table you stay down until there is room.
+func _low() -> void:
+	if not you.has_method("crouch"): return
+	if sett.get("crouch_hold", false): low = Keys.held("crouch") and you.enabled if not testing else low
+	if g.state.sitting or g.state.hiding or g.state.small: low = false
+	if bool(you.get("crouched")) == low: return
+	if low or not you.has_method("can_stand") or you.can_stand(): you.crouch(low)
+	elif not sett.get("crouch_hold", false): low = true # no room up there: press again somewhere else
+
 func leave_focus() -> void:
 	if you.focus_id == "": return
 	you.leave(); held_btn = {}; aim = Vector2(0.5, 0.5); term_buf = ""
 
 func primary() -> void:
+	if paper.shown: paper.point(aim, you.cam)
 	match mode:
 		MENU:
 			if paper.shown: _on_paper()
@@ -377,13 +394,13 @@ func primary() -> void:
 		if ui.hover >= 0: g.choose(ui.hover)
 		return
 	if s.reading != null:
-		if not paper.press() and (paper.at.x < 0 or paper.at.x > Paper.PX.x): g.close_read()
+		if not paper.press() and paper.beside(): g.close_read()
 		return
 	if s.hiding: g.act("locker"); return
 	if s.peeping: g.act("peephole"); return
 	if hover.is_empty() or not hover.near: return
 	use(hover)
-func _on_paper() -> void: if not paper.press() and mode == MENU and (paper.at.x < 0 or paper.at.x > Paper.PX.x): paper_back()
+func _on_paper() -> void: if not paper.press() and (mode == MENU or mode == PAUSE and paper.as_book) and paper.beside(): paper_back()
 
 func use(h: Dictionary) -> void:
 	var s := g.state; var id: String = h.id; var a = h.arg; var p := g.prompt(id)
@@ -420,7 +437,7 @@ func _part(id: String, a, h: Dictionary) -> void:
 		"matrix": held_btn = {kind = "paint", to = not s.matrix[a], seen = {a: true}}; g.act(id, a)
 		"colour": room.press_part("colour_%d" % a); room.col_lit[a] = 0.3; g.act(id, a)
 		"roman": room.press_part("roman_%d" % a); g.act(id, a)
-		"year": held_btn = {kind = "year", d = a, t = 0.45}; room.press_part("year_left" if a < 0 else "year_right"); g.act(id, a * (10 if Input.is_key_pressed(KEY_SHIFT) else 1))
+		"year": held_btn = {kind = "year", d = a, t = 0.45}; room.press_part("year_left" if a < 0 else "year_right"); g.act(id, a * (10 if Keys.held("run") else 1))
 		"phone":
 			if str(a) == "H" and s.phone.line == null and not s.ring and you.focus_id != "phone": g.act(id); you.focus("phone"); return
 			g.act(id, a); if you.focus_id != "phone" and not s.over and s.menu == null: you.focus("phone")
@@ -467,12 +484,14 @@ func _holding(dt: float) -> void:
 		if not held_btn.seen.has(hover.arg): held_btn.seen[hover.arg] = true; if g.state.matrix[hover.arg] != held_btn.to: g.act("matrix", hover.arg)
 	elif held_btn.kind == "year":
 		held_btn.t -= dt
-		if held_btn.t <= 0.0: held_btn.t = 0.09; g.act("year", held_btn.d * (10 if Input.is_key_pressed(KEY_SHIFT) else 1))
+		if held_btn.t <= 0.0: held_btn.t = 0.09; g.act("year", held_btn.d * (10 if Keys.held("run") else 1))
 
 func secondary() -> void:
 	match mode:
 		MENU: if paper.shown: paper_back()
-		PAUSE: resume()
+		PAUSE:
+			if from_where != "notebook" and paper.draw_page.get_method() != "pause": paper_back()
+			else: forms.put_away(); resume()
 		PLAY:
 			if g.state.reading != null: g.close_read()
 			elif you.focus_id: leave_focus()
@@ -522,25 +541,32 @@ func _input(e: InputEvent) -> void:
 			elif mode == PLAY and intro <= 0.0 and spin <= 0.0: you.look(e.relative)
 		else: aim = (e.position / sz).clamp(Vector2.ZERO, Vector2.ONE)
 	elif e is InputEventMouseButton:
-		if e.button_index == MOUSE_BUTTON_LEFT: primary() if e.pressed else release()
+		if forms.asking and e.pressed and e.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: forms.answer(-e.button_index)
+		elif e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed and mode in [MENU, PAUSE, CARD] and (testing or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED): aim = (e.position / sz).clamp(Vector2.ZERO, Vector2.ONE)
+			if e.pressed: primary()
+			else: release()
 		elif e.button_index == MOUSE_BUTTON_RIGHT and e.pressed: secondary()
 		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_UP: wheel(-1)
 		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: wheel(1)
+		elif Keys.of(-e.button_index): var k := InputEventKey.new(); k.pressed = e.pressed; _key(k, -e.button_index) # the other buttons are keys like any other
 	elif e is InputEventKey: _key(e)
 
-func _key(e: InputEventKey) -> void:
-	var c := e.physical_keycode; var s := g.state
+func _key(e: InputEventKey, code := 0) -> void:
+	var c := code if code else int(e.physical_keycode); var s := g.state; var act := Keys.of(c)
+	if e.pressed and not e.echo and forms.asking: forms.answer(c); return
+	if mode == PAUSE and paper.shown and forms.book_key(e, c, act): return
 	if e.pressed and (c == KEY_F11 or e.alt_pressed and c == KEY_ENTER):
 		if not e.echo: set_opt("fullscreen", not sett.fullscreen)
 		return
 	if not e.pressed:
-		if c == KEY_E: release()
+		if act == "use": release()
 		return
 	if e.echo and c != KEY_BACKSPACE: return
 	if mode == SCENE:
-		if c in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE, KEY_E] and stage.T > 0.6: stage.skip()
+		if (c in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE] or act == "use") and stage.T > 0.6: stage.skip()
 		return
-	if mode in [MENU, PAUSE, CARD] and c in [KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D] and forms.wheel(1 if c in [KEY_RIGHT, KEY_D] else -1): return
+	if mode in [MENU, PAUSE, CARD] and (c in [KEY_LEFT, KEY_RIGHT] or act in ["left", "right"]) and forms.wheel(1 if c == KEY_RIGHT or act == "right" else -1): return
 	if mode == MENU:
 		if c == KEY_ESCAPE and paper.shown: paper_back()
 		return
@@ -548,7 +574,7 @@ func _key(e: InputEventKey) -> void:
 		if c == KEY_ESCAPE:
 			if paper.draw_page.get_method() == "pause": resume()
 			else: paper_back()
-		elif c in [KEY_N, KEY_J] and paper.draw_page.get_method() == "journal": paper_back()
+		elif act == "journal" and paper.draw_page.get_method() == "pause": forms.show_journal()
 		return
 	if mode == CARD:
 		if c == KEY_R or c == KEY_ENTER: begin()
@@ -562,16 +588,17 @@ func _key(e: InputEventKey) -> void:
 	var digit := c - KEY_0 if c >= KEY_0 and c <= KEY_9 else (c - KEY_KP_0 if c >= KEY_KP_0 and c <= KEY_KP_9 else -1)
 	if s.menu != null:
 		if digit >= 1: g.choose(digit - 1)
-		elif c == KEY_E and ui.hover >= 0: g.choose(ui.hover)
+		elif act == "use" and ui.hover >= 0: g.choose(ui.hover)
 		elif c == KEY_ESCAPE: pause()
 		return
 	if s.reading != null:
 		var n: int = g.doc(s.reading).pages.size()
-		if c in [KEY_ESCAPE, KEY_Q]: g.close_read()
-		elif c in [KEY_D, KEY_RIGHT, KEY_SPACE, KEY_E]:
+		if c == KEY_ESCAPE or act == "next": g.close_read()
+		elif act == "journal": notebook()
+		elif c in [KEY_RIGHT, KEY_SPACE] or act in ["right", "use"]:
 			if forms.page < n - 1: forms.turn(1, n)
 			else: g.close_read()
-		elif c in [KEY_A, KEY_LEFT]: forms.turn(-1, n)
+		elif c == KEY_LEFT or act == "left": forms.turn(-1, n)
 		return
 	var on := you.focus_id
 	if on:
@@ -595,20 +622,23 @@ func _key(e: InputEventKey) -> void:
 			"locker": if digit in range(1, 4): g.act("locker", digit - 1); return
 			"radio": if c in [KEY_LEFT, KEY_RIGHT]: g.act("radio", s.radio.f + (0.1 if c == KEY_RIGHT else -0.1)); return
 			"thermostat": if c in [KEY_UP, KEY_DOWN]: g.act("thermostat", 1 if c == KEY_UP else -1); return
-		if c in [KEY_Q, KEY_W, KEY_A, KEY_S, KEY_D]: leave_focus()
-		elif c == KEY_E: primary()
-		elif c == KEY_F: g.act("flashlight")
+		if act == "next" or act in Keys.WALK and c not in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]: leave_focus()
+		elif act == "use": primary()
+		elif act == "torch": g.act("flashlight")
+		elif act == "journal": notebook()
 		return
 	if hover.get("id") == "keypad" and hover.near and digit >= 0: _part("keypad", digit, {}); return
-	match c:
-		KEY_ESCAPE, KEY_P: pause()
-		KEY_E: primary()
-		KEY_F: g.act("flashlight")
-		KEY_R: if s.held: g.self_use()
-		KEY_TAB: ui.tray = 0.0 if ui.tray > 0.5 else 8.0
-		KEY_N, KEY_J: notebook()
-		KEY_Q: cycle(1)
-		KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT:
+	if c == KEY_ESCAPE: pause(); return
+	match act:
+		"pause": pause()
+		"use": primary()
+		"torch": g.act("flashlight")
+		"self": if s.held: g.self_use()
+		"pockets": ui.tray = 0.0 if ui.tray > 0.5 else 8.0
+		"journal": notebook()
+		"next": cycle(1)
+		"crouch": if not sett.get("crouch_hold", false): low = not low
+		"forward", "back", "left", "right":
 			if s.peeping: g.act("peephole")
 			elif s.sitting: g.act("chair")
-		_: if digit >= 1 and digit <= s.inv.size(): ui.tray = 3.0; g.hold(s.inv[digit - 1])
+		"": if digit >= 1 and digit <= s.inv.size(): ui.tray = 3.0; g.hold(s.inv[digit - 1])

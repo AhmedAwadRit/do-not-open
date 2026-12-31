@@ -17,15 +17,17 @@ var drawer := 0
 var picked := ""
 var sure := 0
 var part := 0 ## of form G-2
-var leaf := 0 ## of the notebook
+var book := Notebook.new()
+var asking := [] ## [what it does, 0 or 1]: the next key that is pressed is for this
+var key_said := "" ## what came of it
 
 ## The wheel and the arrow keys on a paper that has leaves of its own. False: it has none, do something else.
 func wheel(d: int) -> bool:
 	if main == null or not main.paper.shown: return false
 	match String(main.paper.draw_page.get_method()):
 		"reports": _drawer(d)
-		"journal": leaf = maxi(0, leaf + d); main.snd.one("paper", -6); main.paper.turn()
-		"settings": part = wrapi(part + d, 0, 5); sure = 0; main.snd.one("paper", -8, 1.1); main.paper.turn()
+		"journal": book.turn(d)
+		"settings": part = wrapi(part + d, 0, PARTS.size()); sure = 0; asking = []; main.snd.one("paper", -8, 1.1); main.paper.turn()
 		_: return false
 	return true
 
@@ -52,6 +54,8 @@ func turn(d: int, n: int) -> void:
 func _pages() -> int: var id = main.g.state.get("reading"); return main.g.doc(id).pages.size() if id != null and main.g.has_method("doc") else 1
 ## The words on the paper that is up, for the plain type. Forms to be filled in have none.
 func plain(p: Paper) -> Array: return p.words
+func typing() -> bool: return book.writing or asking.size() > 0
+func tick(dt: float) -> void: book.main = main; book.tick(dt)
 
 ## The handbook, 1978: letterpress, a binding margin, justified.
 func _book(p: Paper, pg: Dictionary, _doc: Dictionary, _id: String) -> void:
@@ -197,17 +201,17 @@ func letter(p: Paper, m: Dictionary) -> void:
 	if art: p.shape([3, 2, 1, 4, 5, 6, 9, 8, 7], Vector2(W / 2, maxf(y + 130, 660)), 96, PLUM); p.words.append("(Nine dots and one line: 3, 2, 1, 4, 5, 6, 9, 8, 7.)")
 
 # ------------------------------------------------------------------ how you like it: form G-2, in five parts
-const PARTS := ["A Picture", "B Detail", "C Sound", "D Words", "E You"]
+const PARTS := ["Picture", "Detail", "Sound", "Words", "You", "Keys"]
 const LEVELS := ["Low", "Medium", "High", "Ultra"]
 ## The nine things a level decides, and what each one is.
 const SINGLES := [["Shadows", "shadows"], ["Torch shadow", "torch"], ["Bounced light", "light"], ["Dark corners", "ao"], ["Reflections", "reflections"], ["Air", "fog"], ["Dust and sparks", "fx"], ["Surfaces", "textures"], ["Edges", "aa"]]
 func settings(p: Paper) -> void:
 	p.ground("form"); var x := 62.0; var w := 596.0; p.text("helvb", 21, Vector2(x, 70), "FORM G-2"); p.text("helv", 21, Vector2(x, 70), "Complete all parts that apply", Paper.INK, 2, w); p.fill(Rect2(x, 80, w, 3)); p.text("timesb", 40, Vector2(x, 124), "Request for adjustment"); y_ = 144.0
-	for i in 5:
-		var r := Rect2(x + i * w / 5.0, y_, w / 5.0, 40); if i == part: p.fill(r, Color(0.15, 0.14, 0.15))
+	var n := PARTS.size(); for i in n:
+		var r := Rect2(x + i * w / n, y_, w / n, 40); if i == part: p.fill(r, Color(0.15, 0.14, 0.15))
 		p.box(r); p.text("helvb", 21, Vector2(r.position.x, y_ + 27), PARTS[i], Color(0.90, 0.88, 0.82) if i == part else Paper.INK, 1, r.size.x)
-		if i != part: p.hit(r.grow(-7), func(): part = i; sure = 0; main.snd.one("paper", -8, 1.1); p.turn(), "press", false); if p.over == p.hot.size() - 1: p.fill(Rect2(r.position + Vector2(14, 32), Vector2(r.size.x - 28, 2.4)), Paper.RED)
-	y_ += 40.0; call(["_part_a", "_part_b", "_part_c", "_part_d", "_part_e"][part], p)
+		if i != part: p.hit(r.grow(-7), func(): part = i; sure = 0; asking = []; main.snd.one("paper", -8, 1.1); p.turn(), "press", false); if p.over == p.hot.size() - 1: p.fill(Rect2(r.position + Vector2(14, 32), Vector2(r.size.x - 28, 2.4)), Paper.RED)
+	y_ += 40.0; call(["_part_a", "_part_b", "_part_c", "_part_d", "_part_e", "_part_f"][part], p)
 	p.box(Rect2(x, 184, w, y_ - 184.0), Paper.INK, 2.2); p.text("helv", 21, Vector2(x, 908), "Signature"); p.line(Vector2(x + 104, 910), Vector2(x + 350, 910), 1.4); p.hand("h_quick", 44, Vector2(x + 122, 904), "Guard 0417", Paper.BLUE); p.text("helv", 21, Vector2(x, 950), "10-1978   Granted at once and not discussed", GREY); p.tab(W - 170.0, "Hand it in", func(): main.paper_back())
 var y_ := 0.0 ## how far down the form we are; the rows share it
 ## One ruled line of the form: what it asks. Returns the baseline.
@@ -244,28 +248,67 @@ func _part_b(p: Paper) -> void:
 			if now < 0 and i - 1 == main.level_of(q[1], level): p.ring(r.grow(-4), Color(Paper.PENCIL, 0.75), 2.0)
 			p.hit(r.grow(9), func(): main.set_opt(q[1], i - 1), "press", false); if p.over == p.hot.size() - 1 and now != i - 1: p.box(r.grow(4), Paper.RED, 2.0)
 	p.line(Vector2(248, top - 48), Vector2(248, y_), 1.2); p.line(Vector2(348, top - 48), Vector2(348, y_), 1.2)
-	y_ = p.para("helv", 21, Vector2(74, y_ + 34), "A new level in part A takes all of these back. The pencil shows what the level has chosen for you.", 572, 1.36, GREY) - 8.0
+	y_ = p.para("helv", 21, Vector2(74, y_ + 34), "A new level under Picture takes all of these back. The pencil shows what the level has chosen for you.", 572, 1.36, GREY) - 8.0
 func _part_c(p: Paper) -> void:
 	_slide(p, "Everything", "volume", 0.0, 1.0, "off", "full"); y_ += 12.0; p.line(Vector2(62, y_), Vector2(658, y_), 1.0, Color(0.13, 0.12, 0.13, 0.5))
 	for q in [["Voices", "v_voice"], ["Things you touch", "v_effects"], ["The room", "v_ambience"], ["Music", "v_music"], ["Paper and clicks", "v_ui"]]: _slide(p, q[0], q[1], 0.0, 1.0, "off", "full")
 	_yes(p, "Others are asleep (night mode)", "night"); y_ = p.para("helv", 21, Vector2(74, y_ + 40), "Night mode brings the quiet things up and the loud things down. Headphones are better: half of what happens here happens behind you, and it helps to know which half.", 572, 1.4, GREY)
 func _part_d(p: Paper) -> void:
-	_yes(p, "Show what is said", "captions"); _yes(p, "Show sounds, in brackets", "captions_sound"); _yes(p, "Say who is speaking", "cap_names"); _choose(p, "Size", "cap_size", ["Small", "Medium", "Large"], [0, 1, 2]); _choose(p, "Colour", "cap_color", ["Warm", "By voice", "White on black"], [0, 1, 2]); _slide(p, "Ground behind", "cap_back", 0.0, 1.0, "none", "solid")
-	p.text("helv", 21, Vector2(74, y_ + 30), "Specimen", GREY); p.text("helv", 21, Vector2(74, y_ + 30), "T shows any paper in plain type", GREY, 2, 572); var r := Rect2(74, y_ + 44, 572, 268); p.fill(r, Color(0.29, 0.29, 0.27)); for i in 9: p.fill(Rect2(r.position + Vector2(i * 65, 0), Vector2(32, 268)), Color(0.33, 0.33, 0.30)); p.fill(Rect2(r.position + Vector2(218, 20), Vector2(136, 248)), Color(0.40, 0.41, 0.38)); p.box(Rect2(r.position + Vector2(218, 20), Vector2(136, 248)), Color(0.20, 0.20, 0.19), 3.0)
+	_yes(p, "Show what is said", "captions"); _yes(p, "Show sounds, in brackets", "captions_sound"); _yes(p, "Say who is speaking", "cap_names"); _choose(p, "Size", "cap_size", ["Small", "Medium", "Large", "Extra large"], [0, 1, 2, 3], 150.0); _choose(p, "Colour", "cap_color", ["Warm", "By voice", "Yellow", "White on black"], [0, 1, 3, 2], 150.0); _slide(p, "Ground behind", "cap_back", 0.0, 1.0, "none", "solid")
+	p.text("helv", 21, Vector2(74, y_ + 30), "Specimen", GREY); p.text("helv", 21, Vector2(74, y_ + 30), "%s shows any paper in plain type" % Keys.label("plain"), GREY, 2, 572); var r := Rect2(74, y_ + 44, 572, 268); p.fill(r, Color(0.29, 0.29, 0.27)); for i in 9: p.fill(Rect2(r.position + Vector2(i * 65, 0), Vector2(32, 268)), Color(0.33, 0.33, 0.30)); p.fill(Rect2(r.position + Vector2(218, 20), Vector2(136, 248)), Color(0.40, 0.41, 0.38)); p.box(Rect2(r.position + Vector2(218, 20), Vector2(136, 248)), Color(0.20, 0.20, 0.19), 3.0)
 	if not p.dry and main.get("ui"):
-		var ui: UI = main.ui; var px := [21, 26, 32][clampi(int(main.sett.get("cap_size", 1)), 0, 2)] as int; var y := r.end.y - 12.0
-		if main.sett.get("captions", true): y = ui.caption(p.pad, {who = "door", text = "I can hear you reading that.", left = 9.0, age = 9.0, sound = false}, 360, y, px, 1.0, 540.0) - 6.0; y = ui.caption(p.pad, {who = "control", text = "Please do not answer it.", left = 9.0, age = 9.0, sound = false}, 360, y, px, 1.0, 540.0) - 6.0
+		var ui: UI = main.ui; var px := [21, 25, 30, 37][clampi(int(main.sett.get("cap_size", 1)), 0, 3)] as int; var y := r.end.y - 12.0
+		if main.sett.get("captions", true): y = ui.caption(p.pad, {who = "control", text = "Please do not answer it.", left = 9.0, age = 9.0, sound = false}, 360, y, px, 1.0, 540.0) - 6.0
 		if main.sett.get("captions_sound", false): ui.caption(p.pad, {who = "", text = "[knocking: three, one, behind you]", left = 9.0, age = 9.0, sound = true}, 360, y, px, 1.0, 540.0)
 	y_ += 324.0
 func _part_e(p: Paper) -> void:
-	_slide(p, "Mouse speed", "sens", 0.3, 2.5, "slow", "quick"); _yes(p, "Pull down to look up", "invert"); _yes(p, "Less shaking, and softer flashes", "calm"); var y := _row(p, "Show me the keys again"); var known: bool = main.sett.get("taught", {}).size() > 0
+	_slide(p, "Mouse speed", "sens", 0.3, 2.5, "slow", "quick"); _yes(p, "Pull down to look up", "invert"); _yes(p, "Less shaking, and softer flashes", "calm")
+	_slide(p, "Pointer, size", "pt_size", 0.6, 2.0, "small", "large"); _slide(p, "Pointer, strength", "pt_strength", 0.4, 1.0, "faint", "full"); _yes(p, "Pointer in high contrast", "pt_contrast"); _yes(p, "Mark in the middle of the view", "cross")
+	if not p.dry and main.get("ui"): # as it will look, on white, on dark and on the green of the screen
+		for i in 3: var r := Rect2(74 + i * 196, y_ + 12, 180, 56); p.fill(r, [Color(0.93, 0.91, 0.86), Color(0.07, 0.06, 0.05), Color(0.16, 0.52, 0.30)][i]); main.ui.mark.mark(p.pad, r.position + Vector2(56, 28), 1.0, 0.0, 1.0); main.ui.mark.mark(p.pad, r.position + Vector2(126, 28), 1.0, 1.0, 1.0)
+	y_ += 80.0; p.line(Vector2(62, y_), Vector2(658, y_), 1.0, Color(0.13, 0.12, 0.13, 0.5))
+	var y := _row(p, "Show me the keys again"); var known: bool = main.sett.get("taught", {}).size() > 0
 	if known: p.link("helvb", 21, Vector2(500, y), "Yes, please", func(): main.sett.taught = {}; main.set_opt("taught", {}), Paper.RED)
 	else: p.text("helv", 21, Vector2(440, y), "They will be shown", GREY)
-	y_ += 26.0; p.text("helvb", 21, Vector2(74, y_ + 20), "RECORDS"); y_ += 60.0
-	if sure == 0: p.link("helv", 24, Vector2(74, y_), "Shred every report and start as a new guard", func(): sure = 1; p.turn(), Paper.RED)
+	y_ += 14.0; p.text("helvb", 21, Vector2(74, y_ + 20), "RECORDS"); y_ += 54.0
+	if sure == 0: p.link("helv", 24, Vector2(74, y_), "Clear the journal", func(): sure = 3; p.turn(), Paper.RED); p.link("helv", 24, Vector2(74, y_ + 38), "Shred every report and start as a new guard", func(): sure = 1; p.turn(), Paper.RED); y_ += 38.0
+	elif sure == 3: var s := "Everything in it, your own notes too?"; p.text("helv", 24, Vector2(74, y_), s); var q := 94 + Paper.width("helv", 24, s); p.link("helvb", 24, Vector2(q, y_), "Clear", func(): sure = 4; clear_journal(), Paper.RED); p.link("helvb", 24, Vector2(q + 84, y_), "Keep", func(): sure = 0; p.turn())
+	elif sure == 4: p.text("helv", 24, Vector2(74, y_), "Done. The reports are all still there.")
 	elif sure == 1: var s := "All %d of them?" % main.g.found_count(); p.text("helv", 24, Vector2(74, y_), s); var q := 110 + Paper.width("helv", 24, s); p.link("helvb", 24, Vector2(q, y_), "Shred", func(): sure = 2; main.shred(), Paper.RED); p.link("helvb", 24, Vector2(q + 120, y_), "Keep", func(): sure = 0; p.turn())
 	else: p.text("helv", 24, Vector2(74, y_), "Done. You were never here.")
-	y_ = p.para("helv", 21, Vector2(74, y_ + 48), "Your notebook goes with them. Records does not keep copies, and has asked us to say that it did not enjoy reading them.", 572, 1.4, GREY)
+	y_ = p.para("helv", 21, Vector2(74, y_ + 40), "Your journal goes with the reports. Records does not keep copies.", 572, 1.4, GREY) - 10.0
+## Forgets what was found out. Reports stay.
+func clear_journal() -> void:
+	var g: GameRules = main.g; book.forget()
+	if g.has_method("clear_journal"): g.call("clear_journal")
+	else: g.save.seen = {}; g.save.read_upto = 0; g.save.own_notes = ""
+	g.save.erase("book"); main.keep(); main.snd.one("scrape"); main.paper.turn()
+## Which key does what. Two for each thing. A key that is wanted twice is shown in red in both places.
+func _part_f(p: Paper) -> void:
+	var cols := [356.0, 512.0]; var h := 37.0; p.text("helv", 21, Vector2(74, y_ + 27), "Click on a key, then press the new one.", GREY); y_ += h; p.line(Vector2(62, y_), Vector2(658, y_), 1.6); var bad := ""
+	for q: Array in Keys.LIST:
+		var id: String = q[0]; var y := _row(p, q[1], h) - 1.0; if id == "use": p.text("helv", 21, Vector2(74, y), "left button", GREY, 2, 262)
+		if id == "lean": p.text("helv", 21, Vector2(74, y), "right button", GREY, 2, 262)
+		if id == "pause": p.text("helv", 21, Vector2(74, y), "Esc", GREY, 2, 262)
+		for i in 2:
+			var r := Rect2(cols[i], y - 20, 138, 26); var ask: bool = asking.size() > 0 and asking[0] == id and asking[1] == i; var code: int = Keys.now[id][i]; var rivals: Array = Keys.rivals(id, i); var word := "press a key" if ask else Keys.word(code) if code else "none"
+			if rivals.size(): bad = "%s: %s and %s. Only the first happens." % [Keys.word(code), Keys.LIST.filter(func(z): return z[1] in rivals or z[0] == id)[0][1], Keys.LIST.filter(func(z): return z[1] in rivals or z[0] == id)[1][1]]
+			if ask: p.fill(r, Color(0.93, 0.80, 0.47))
+			p.box(r, Paper.RED if rivals.size() else Color(Paper.INK, 1.0 if code or ask else 0.4), 2.4 if rivals.size() else 1.3); var fs := 21.0; while Paper.width("helvb", fs, word) > 130.0: word = word.left(-1)
+			p.text("helvb" if code else "helv", fs, Vector2(r.position.x, y), word, Paper.RED if rivals.size() else Paper.INK if code or ask else GREY, 1, 138)
+			p.hit(r.grow(-7), func(): asking = [id, i]; key_said = ""; main.snd.one("tick", -8); p.turn(), "press", false); if p.over == p.hot.size() - 1 and not ask: p.box(r.grow(3), Paper.RED, 2.0)
+	_choose(p, "To crouch", "crouch_hold", ["press once", "hold the key down"], [false, true], 300.0)
+	var tell := "Esc: leave it as it is.   Delete: no key." if asking else key_said if key_said else bad; p.text("helvb" if bad and not asking and key_said == "" else "helv", 21, Vector2(74, y_ + 30), tell, Paper.RED if (bad or key_said) and not asking else GREY)
+	if tell == "" and Keys.changed().size(): p.link("helv", 21, Vector2(74, y_ + 30), "Put all keys back as they were", func(): main.set_opt("keys", {}), Paper.RED)
+	y_ += 42.0
+## A key was pressed while the form asked for one.
+func answer(code: int) -> void:
+	var q := asking; asking = []; key_said = ""
+	if code == KEY_ESCAPE: main.paper.turn(); return
+	if code in [KEY_DELETE, KEY_BACKSPACE]: Keys.put(q[0], q[1], 0)
+	elif not Keys.can_have(code): key_said = "%s is needed for something else." % (Keys.word(code) if Keys.word(code) else "That key"); main.snd.one("tick", -6, 0.7); main.paper.turn(); return
+	else: Keys.put(q[0], q[1], code)
+	main.set_opt("keys", Keys.changed())
 
 # ------------------------------------------------------------------ the drawer of reports
 func reports(p: Paper) -> void:
@@ -296,47 +339,27 @@ func reports(p: Paper) -> void:
 func _drawer(d: int) -> void: drawer += d; picked = ""; main.snd.one("drawer", -6); main.paper.turn()
 
 # ------------------------------------------------------------------ what has been found out, in the guard's own hand
-## Fed by save.seen (id -> the night, in the order they were learned) and Journal: grouped as Journal.GROUPS, oldest first. What is new since save.read_upto is still wet.
-func journal(p: Paper) -> void:
-	p.ground("squared"); var J: GDScript = GameRules._Journal; var seen: Dictionary = main.g.save.get("seen", {}); var x := 104.0; var w := 562.0; var pitch := 36.0; var ink := Color(0.12, 0.15, 0.34); var leaves := [[]]; var y := 0.0; var most := 21; var used := 0; var all := 0; var order := seen.keys(); var old: int = wet_from if wet_from >= 0 else int(main.g.save.get("read_upto", order.size()))
-	for group: String in J.GROUPS:
-		var ids := order.filter(func(id): return J.ENTRIES.has(id) and J.ENTRIES[id].group == group); var first := true
-		for id: String in ids:
-			var r := Paper.rows("h_quick", 34, J.ENTRIES[id].text, w - 30); var need := r.size() + (2 if first else 0)
-			if used + need > most: leaves.append([]); used = 0; if not first: need += 2; first = true
-			if first: leaves[-1].append([group if id == ids[0] else group + ", more", true, ""]); first = false
-			leaves[-1].append([J.ENTRIES[id].text, false, id]); used += need; all += 1
-	if leaf < 0: # where something was written last
-		for id: String in order:
-			for i in leaves.size(): if leaves[i].any(func(l): return l[2] == id): leaf = i
-	leaf = clampi(leaf, 0, leaves.size() - 1); y = 92.0; p.words = ["Notebook"]
-	if all == 0: p.para("h_quick", 40, Vector2(x, 164), "Nothing yet.", w, 1.0, ink); p.words.append("Nothing yet.")
-	for q: Array in leaves[leaf]:
-		if q[1]: y += pitch if y > 100.0 else 0.0; p.hand("h_quick", 42, Vector2(x - 2, y), q[0], Color(0.52, 0.12, 0.10)); p.pen(Vector2(x, y + 8), Vector2(x + Paper.width("h_quick", 42, q[0]), y + 6), 2.2, Color(0.52, 0.12, 0.10, 0.85)); y += pitch
-		else:
-			var wet := order.find(q[2]) >= old; var c := Color(0.05, 0.07, 0.27) if wet else ink; if wet: p.para("h_quick", 34, Vector2(x + 26.7, y - 1.6), q[0], w - 30, pitch / 34.0, Color(c, 0.55))
-			p.disc(Vector2(x + 8, y - 9), 3.2 if wet else 2.6, c); y = p.para("h_quick", 34, Vector2(x + 26, y - 2), q[0], w - 30, pitch / 34.0, c) + 2.0
-		p.words.append(q[0])
-	p.tab(170, "Close the notebook", func(): main.paper_back())
-	if leaf > 0: p.tab(400, "Turn back", func(): leaf -= 1; main.snd.one("paper", -6); p.turn())
-	if leaf < leaves.size() - 1: p.tab(560, "Turn over", func(): leaf += 1; main.snd.one("paper", -6); p.turn())
-func show_journal() -> void:
-	var s: Dictionary = main.g.save; leaf = -1; wet_from = int(s.get("read_upto", 0)); s.read_upto = s.get("seen", {}).size(); Store.write(s, main.sett); main.snd.one("paper", -4); main.paper.open(journal)
-var wet_from := -1 ## what was written since the last look into it: still wet
+## The book itself: notebook.gd. Kept as a page of this file because everything that is held up is.
+func journal(p: Paper) -> void: book.main = main; book.draw(p)
+func show_journal() -> void: book.main = main; back_to_book = false; book.open(); main.snd.one("paper", -4); main.paper.open(journal, false, true)
+func book_key(e: InputEventKey, c: int, act: String) -> bool: return main.paper.draw_page.get_method() == "journal" and book.key(e, c, act)
+func put_away() -> void: asking = []; book.shut()
+var back_to_book := false ## the drawer of reports was opened out of the journal
 
 # ------------------------------------------------------------------ stopping for a minute
 func pause(p: Paper) -> void:
 	p.ground("form"); var g: GameRules = main.g; var x := 62.0; var w := 596.0; p.text("helvb", 21, Vector2(x, 70), "FORM B-9"); p.text("helv", 21, Vector2(x, 70), "Shift %d    %s on the clock" % [g.save.runs, g.clock()], Paper.INK, 2, w); p.fill(Rect2(x, 80, w, 3)); p.text("timesb", 46, Vector2(x, 132), "Request for a break"); p.text("times", 22, Vector2(x, 162), "Tick one. The door will wait."); var y := 212.0
-	var list := [["Back to work", func(): main.resume()], ["Read my notebook", func(): show_journal()], ["Look through the reports", func(): main.show_reports()], ["Adjust something", func(): main.show_settings()], ["Start this shift again", func(): main.begin()], ["Quit", func(): main.quit_job()]]
+	var list := [["Back to work", func(): main.resume()], ["Read my journal", func(): show_journal()], ["Look through the reports", func(): main.show_reports()], ["Adjust something", func(): main.show_settings()], ["Start this shift again", func(): main.begin()], ["Quit", func(): main.quit_job()]]
 	for q in list:
 		var r := Rect2(x + 4, y - 22, 25, 25); p.box(r, Paper.INK, 1.8); p.text("times", 32, Vector2(x + 50, y), q[0]); p.hit(Rect2(x, y - 27, 50 + Paper.width("times", 32, q[0]), 33), q[1], "press", false)
 		if p.over == p.hot.size() - 1: p.tick(r)
 		y += 50.0
 	p.fill(Rect2(x, y - 20, w, 1.6)); p.text("helvb", 21, Vector2(x, y + 12), "HOW A GUARD IS OPERATED"); y += 28.0
-	var keys := [["W A S D", "walk. Shift to hurry"], ["Mouse", "look, and point the torch"], ["Left button / E", "use what you point at, or hold it"], ["Right button", "lean in, and step back from things"], ["F", "torch on and off"], ["Wheel / 1-9", "take something out of your pockets"], ["R", "use what you hold on yourself"], ["Tab", "turn out your pockets"], ["N / J", "your notebook"], ["T", "the words of a paper in plain type"]]
+	var keys := [[Keys.walk(), "walk. %s to hurry, %s to crouch" % [Keys.label("run"), Keys.label("crouch")]], ["Mouse", "look, and point the torch"], ["Left button / " + Keys.label("use"), "use what you point at, or hold it"], ["Right button", "lean in, and step back from things"], [Keys.label("torch"), "torch on and off"], ["Wheel / 1-9", "take something out of your pockets"], [Keys.label("self"), "use what you hold on yourself"], [Keys.label("pockets"), "turn out your pockets"], [Keys.label("journal"), "your journal"], [Keys.label("plain"), "the words of a paper in plain type"]]
 	var rh := 37.0; p.box(Rect2(x, y, w, rh * keys.size()), Paper.INK, 1.6); p.line(Vector2(x + 180, y), Vector2(x + 180, y + rh * keys.size()), 1.2)
 	for i in keys.size():
-		p.text("helvb", 21, Vector2(x + 12, y + 26), keys[i][0]); p.text("helv", 21, Vector2(x + 194, y + 26), keys[i][1]); y += rh
+		var cap: String = keys[i][0]; while Paper.width("helvb", 21, cap) > 164.0: cap = cap.left(-1)
+		p.text("helvb", 21, Vector2(x + 12, y + 26), cap); p.text("helv", 21, Vector2(x + 194, y + 26), keys[i][1]); y += rh
 		if i < keys.size() - 1: p.line(Vector2(x, y), Vector2(x + w, y), 0.9, Color(0.13, 0.12, 0.13, 0.45))
 
 # ------------------------------------------------------------------ how it ended
@@ -350,7 +373,7 @@ func report(p: Paper, e: Dictionary, is_new: bool) -> void:
 	p.box(Rect2(x, 786, w, 72), Paper.INK, 1.4); p.text("helv", 21, Vector2(x + 8, 812), "Records"); p.text("helvb", 21, Vector2(x + 104, 812), "%d of %d filed" % [g.found_count(), E.TOTAL]); p.text("helv", 21, Vector2(x + 104, 843), "We owe you %d favour%s" % [g.save.hints, "" if g.save.hints == 1 else "s"] if g.save.hints > 0 else "We owe you nothing")
 	if p.age > 0.95: var k := clampf((p.age - 0.95) * 7.0, 0, 1); p.stamp(Vector2(486, 842) if is_new else Vector2(470, 842), "FILED" if is_new else "AGAIN", lerpf(72, 42, k), -0.10, Color(Paper.RED, k))
 	var y := 906.0; p.link("helvcb", 34, Vector2(x + 4, y + 4), "START AGAIN", func(): main.begin()); p.link("helvb", 22, Vector2(x + 226, y), "See that again", func(): again()); p.link("helvb", 22, Vector2(x + 412, y), "Reports", func(): main.show_reports()); p.link("helvb", 22, Vector2(x + 522, y), "Home", func(): main.go_home())
-	p.text("helv", 21, Vector2(x + 4, 954), "R  start again        Esc  home        T  plain type", GREY)
+	p.text("helv", 21, Vector2(x + 4, 954), "R  start again        Esc  home        %s  plain type" % Keys.label("plain"), GREY)
 ## The last seconds once more. Skipping them again brings the same report.
 func again() -> void:
 	if main.ending.is_empty() or main.mode != main.CARD: return
