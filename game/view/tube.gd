@@ -10,6 +10,7 @@ const SHOWN_BY_CAMERA := ["behindme", "offscreen", "channelfour", "lookedaway", 
 const W := 640.0
 const H := 408.0
 const DIM := Color(1, 1, 1, 0.45)
+const SOFT := Color(1, 1, 1, 0.72)
 const FULL := Color(1, 1, 1, 0.95)
 const FAINT := Color(1, 1, 1, 0.18)
 
@@ -85,10 +86,10 @@ func _draw() -> void:
 	var x := 26.0
 	for i in 3:
 		if p.knobs[i] != "-":
-			var words := "%s %s %d" % ["ABC"[i], p.knobs[i], m.k[i]]
-			_write(x, 370, words, 26, DIM)
+			var words := "%s %s %d" % ["ABC"[i], p.knobs[i], Machine.shown(m, i)]
+			_write(x, 370, words, 26, SOFT)
 			x += font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x + 26.0
-	_write(26, 370, "SEND: %s" % p.sends, 26, DIM, HORIZONTAL_ALIGNMENT_RIGHT, W - 52)
+	_write(26, 370, "SEND: %s" % p.sends, 26, SOFT, HORIZONTAL_ALIGNMENT_RIGHT, W - 52)
 	if m.msg != "":
 		_write(26, 397, m.msg, 30)
 	elif fmod(_t, 1.0) < 0.55:

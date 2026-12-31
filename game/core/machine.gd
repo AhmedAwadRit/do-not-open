@@ -52,7 +52,7 @@ static func spots() -> Dictionary:
 	}
 	for i in 3:
 		out["mu_" + "abc"[i]] = {
-			name = func(s, _g): return "Knob %s" % "ABC"[i] if s.mon.prog == "" or PROGRAMS[s.mon.prog].knobs[i] == "-" else "%s, %d" % [PROGRAMS[s.mon.prog].knobs[i].capitalize(), s.mon.k[i]],
+			name = func(s, _g): return "Knob %s" % "ABC"[i] if s.mon.prog == "" or PROGRAMS[s.mon.prog].knobs[i] == "-" else "%s, %d" % [PROGRAMS[s.mon.prog].knobs[i].capitalize(), shown(s.mon, i)],
 			focus = true, verb = "Turn", act = func(g, by): _knob(g, i, by),
 		}
 	for item: String in CARDS:
@@ -125,6 +125,11 @@ static func load_number(g, no: String) -> Array:
 			_run(g, id)
 			return ["BIG TUBE: %s %s." % [PROGRAMS[id].no, PROGRAMS[id].name]]
 	return ["NO PROGRAM %s." % no.left(4)]
+
+
+## What a knob says: pages, columns and rows are counted from one.
+static func shown(m: Dictionary, i: int) -> int:
+	return int(m.k[i]) + (1 if m.prog in ["archive", "net"] else 0)
 
 
 static func _knob(g, i: int, by) -> void:

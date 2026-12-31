@@ -23,6 +23,11 @@ func _ready() -> void:
 			"place": var f := v.split_floats(","); m.you.place(Vector3(f[0], 0, f[1]), f[2], f[3])
 			"aim": var f := v.split_floats(","); m.aim = Vector2(f[0], f[1])
 			"act": var p := v.split(":"); m.g.act(p[0], null if p.size() < 2 else (p[1].to_float() if p[1].is_valid_float() else p[1])) 
+			"walk": # steps in the language of core/walkthroughs.gd: "walk=do p_pc_cal; knobs 2,7,4"; "@CAL" stands for its snippets
+				var w := load("res://core/walkthroughs.gd"); var c: Dictionary = w.get_script_constant_map()
+				if v.begins_with("@"): v = c["_" + v.substr(1).get_slice(";", 0)] + v.substr(v.find(";") if v.contains(";") else v.length())
+				for label in w.expand(v, m.g): var verb: String = label.get_slice(" ", 0); var bad: String = w._run(m.g, verb, label.substr(verb.length() + 1)); if bad != "": print("ERROR walk ", label, ": ", bad); break
+			"monpng": await RenderingServer.frame_post_draw; m.room.mon.get_texture().get_image().save_png(out + "/" + v + ".png")
 			"give": m.g.give(v); m.g.state.held = v
 			"focus": m.you.focus(v)
 			"end": m.g.start(); m.mode = m.PLAY; m.g.end(v)
