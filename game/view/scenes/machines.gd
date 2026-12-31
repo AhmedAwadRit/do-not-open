@@ -73,6 +73,7 @@ func nestedgame() -> void:
 	K._drop(st); K._torch(st, false); st.hide_hands = true; var t := _term(st, "> OPEN DOOR\n\n      +------+\n      |      |\n      |    o |\n      |      |\n      +------+"); var c := Chamber.new(); st.add_child(c); c.position = Stage.FAR; c.build("screenroom", st.room); st.undo.append(func() -> void: c.queue_free()); var clock := {t = 0.0}
 	st.every(func(_t: float, d: float) -> void: clock.t += d; if clock.t < 3.6: c.update(d)) # then nobody in there moves
 	var p: Person = null; for x in c.get_children(): if x is Person: p = x
+	if p: p.place(Stage.FAR + Vector3(-0.06, 0, -3.19), PI) # people sit down behind their feet: this far forward they are on the seat and not in its back
 	var X := Stage.look(Stage.FAR + Vector3(0.22, 1.62, -0.55), Stage.FAR + Vector3(-0.06, 1.02, -3.6)); var v := K._view(st, Vector2i(560, 400), X, 60.0, 0.08); var gm := K._glass(v, Color(2.0, 1.25, 0.45)); var pic := K._quad(st, gm, Vector2(0.216, 0.154), Vector3(0, 0, 0.0065), Vector3.ZERO, st.room.n.terminal); st.undo.append(func() -> void: if is_instance_valid(pic): pic.queue_free())
 	pic.visible = false; await st.move(Vector3(1.40, 1.17, -1.14), TERM, 1.0); K._snd(st, "key_dn", 0, 1.0, TERM); await st.wait(0.45); K._snd(st, "creak", -14, 1.8, TERM); pic.visible = true; pic.scale = Vector3(0.02, 0.6, 1); await st.tw(0.55, func(k: float) -> void: pic.scale = Vector3(maxf(0.02, k), 0.6 + 0.4 * k, 1.0)); t.visible = false; st.mark("reveal")
 	# you, from behind, for the screen in there

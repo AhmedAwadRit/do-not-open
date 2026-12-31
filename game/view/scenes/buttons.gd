@@ -8,6 +8,17 @@ const BTN := Vector3(-0.17, 0.955, -1.407)
 const COUNT := Vector3(-0.17, 0.872, -1.231)
 
 # ------------------------------------------------------------------ helpers
+## Turns the wrists of somebody before their arms go where hand_to() wants them: where the fingers point, where the back of the hand looks (both in the world), how much of it
+class Wrist extends SkeletonModifier3D:
+	var who: Person
+	var want := {} ## "l" or "r" -> [fingers, back, 0..1]
+	func _process_modification() -> void:
+		var s := get_skeleton(); if who == null or who.bones == null: return
+		var gi := s.global_transform.basis.orthonormalized().inverse()
+		for h: String in want:
+			var q: Array = want[h]; var i := s.find_bone("hand_" + h); var g := who.bones.grip(h).basis; var to := Hands.lay(who.bones.palm[h][0], g.y, gi * (q[0] as Vector3), gi * (q[1] as Vector3))
+			who.bones.world_turn(i, Basis(Quaternion(s.get_bone_global_pose(i).basis.orthonormalized()).slerp(Quaternion(to.orthonormalized()), clampf(q[2], 0.0, 1.0))))
+static func _wrists(p: Person) -> Wrist: var w := Wrist.new(); w.who = p; p.sk.add_child(w); p.sk.move_child(w, p.bones.get_index()); return w
 static func _w(at: Vector3, fingers: Vector3, back: Vector3) -> Transform3D: return Transform3D(Hands.lay(Vector3.FORWARD, Vector3.UP, fingers, back), at)
 ## Where the wrist has to be so that a fingertip (1 thumb ... 5 little finger) touches `at`
 static func _tip(a: Arm, pose: PackedFloat32Array, f: int, at: Vector3, fingers: Vector3, back: Vector3) -> Transform3D:
@@ -150,9 +161,9 @@ func paused() -> void:
 	for i in 2: for j in 21: var k := j / 20.0; st.D.ball(Mats.flat(Color(0.34, 0.02, 0.05), 0.95), 0.017, (pts[i] as Vector3).lerp(pts[i + 1], k) + Vector3(0, 0.86 - 0.20 * sin(k * PI), 0), Vector3(1.9, 1, 1))
 	st.note("PLEASE DO NOT\nTOUCH THE NUMBER", 0.34, 0.17, Vector3(0.44, 0.96, -0.60), 0.25, 0.036, Color(0.03, 0.03, 0.035), Color(0.92, 0.82, 0.55), "archivo", -0.35); st.D.cyl(brass, 0.010, 0.92, Vector3(0.44, 0.46, -0.62)); st.D.cyl(brass, 0.10, 0.016, Vector3(0.44, 0.008, -0.62))
 	var kids: Array[Person] = []; for i in 4: var p := st.D.person("child_%d" % (i + 1), Vector3(-0.95 + i * 0.50, 0, 0.12 + 0.10 * (i % 2)), PI + 0.25 - i * 0.16, "", 1.0, 2); st.hat(p, Color(1.0, 0.76, 0.05)); p.look_at_point(COUNT); kids.append(p)
-	var g := st.D.person("guard_1974", Vector3(-1.78, 0, -0.55), PI / 2 - 0.15, "hands_behind", 1.0, 2); g.look_at_point(Vector3(-0.3, 1.0, 0.1)); var teacher := st.D.person("cleaner", Vector3(0.98, 0, 0.55), -PI / 2 - 0.55, "", 1.0, 2); teacher.look_at_point(Vector3(-0.2, 0.9, 0.1))
-	st.cut(Vector3(1.55, 1.50, 1.45), Vector3(-0.45, 0.88, -0.75)); st.fov = -8.0; st.light(0, Color(1.0, 0.90, 0.70), 0.0, Vector3(-0.17, 2.25, -0.55)); st.light(1, Color(1.0, 0.92, 0.80), 0.0, Vector3(0.6, 2.3, 0.9)); _snd(st, "switch", 0, 0.9, Vector3(0, 2.2, 0)); st.later(0.22, func() -> void: st.mark("key")); st.dim(0.9, 0.12); st.tw(0.18, func(k: float) -> void: st.room.light_fx[0].light_energy = 1.7 * k; st.room.light_fx[1].light_energy = 0.8 * k)
-	st.move(Vector3(1.30, 1.42, 1.20), Vector3(-0.45, 0.88, -0.75), 3.2, Stage.LIN); await st.wait(1.7); kids[2].act("point"); await st.wait(0.75); teacher.act("hush"); await st.wait(0.45); kids[0].look_at_point(teacher.bone_at("head")); kids[1].look_at_point(teacher.bone_at("head")); await st.wait(0.8)
+	var g := st.D.person("guard_1974", Vector3(-1.78, 0, -0.55), PI / 2 - 0.15, "hands_behind", 1.0, 2); g.look_at_point(Vector3(-0.3, 1.0, 0.1)); var teacher := st.D.person("cleaner", Vector3(1.12, 0, 0.12), -PI / 2 - 0.30, "", 1.0, 2); teacher.look_at_point(Vector3(-0.2, 0.9, 0.1))
+	st.cut(Vector3(0.30, 1.52, 1.72), Vector3(-0.32, 0.80, -0.75)); st.fov = -4.0; st.light(0, Color(1.0, 0.90, 0.70), 0.0, Vector3(-0.17, 2.25, -0.55)); st.light(1, Color(1.0, 0.92, 0.80), 0.0, Vector3(0.6, 2.3, 0.9)); _snd(st, "switch", 0, 0.9, Vector3(0, 2.2, 0)); st.later(0.22, func() -> void: st.mark("key")); st.dim(0.9, 0.12); st.tw(0.18, func(k: float) -> void: st.room.light_fx[0].light_energy = 1.25 * k; st.room.light_fx[1].light_energy = 0.45 * k)
+	st.move(Vector3(0.18, 1.44, 1.45), Vector3(-0.34, 0.80, -0.75), 3.2, Stage.LIN); await st.wait(1.7); kids[2].act("point"); await st.wait(0.75); teacher.act("hush"); await st.wait(0.45); kids[0].look_at_point(teacher.bone_at("head")); kids[1].look_at_point(teacher.bone_at("head")); await st.wait(0.8)
 	for p in kids: p.look_at_point(COUNT)
 	st.tw(2.4, func(k: float) -> void: st.fov = -8.0 - 12.0 * k); await st.move(Vector3(-0.02, 1.34, -0.72), COUNT + Vector3(0, 0.02, 0), 2.4); st.mark("peak"); await st.wait(0.6); st.mark("resolve"); await st.wait(1.0)
 
@@ -303,7 +314,15 @@ func overkill() -> void:
 func followwire() -> void:
 	_drop(st); _torch(st, false); st.hide_hands = true; _snd(st, "screwdrop", -4); var red := Mats.flat(Color(0.62, 0.05, 0.04), 0.4); var c := st.load_set("bedroom"); var C := c.global_transform; var bed := Vector3(-1.30, 0, -2.85)
 	for x in c.get_children(): if x is Node3D and x.position.distance_to(bed) < 0.01 and x.find_child("*quilt*", true, false): x.visible = false
-	var p := Place.new(c); p.prop("quiltbody", bed, 0, Color("#a83c34")); p.lying("pyjamas", bed + Vector3(0, 0.50, 0), 0.0)
+	for x in c.get_children(): if String(x.name).begins_with("s_slippers"): x.visible = false
+	# one sleeper, on the edge of the bed, the head on the pillow, the rest under the quilt; the arm that comes out later is their own
+	var p := Place.new(c); var qu := p.prop("quiltbody", bed + Vector3(0, -0.055, 0.17), 0, Color("#a83c34")); qu.scale = Vector3(1.0, 1.15, 1.0); p.prop("slippers", bed + Vector3(0.70, 0.012, -0.22), 1.25, Color("#5a7a9a"))
+	var zz := Person.new(); c.add_child(zz); zz.build("pyjamas", 2); zz.position = bed; zz.express("blink", 1.0); zz.auto = false; zz.tick(0.1); var zw := _wrists(zz); var zn := [0]
+	var zat := C * Transform3D(Basis(Vector3.BACK, -0.42), bed + Vector3(0.13, 0.565, -0.70)) * Transform3D(Basis(Vector3.RIGHT, -0.24), Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0, 1.55))
+	st.every(func(_t: float, d: float) -> void:
+		zn[0] += 1
+		if zn[0] == 4: zz.global_transform = zat; zz.bones.forget() # laid down when the bones have settled
+		if zn[0] >= 4: zz.tick(d))
 	var shade: StandardMaterial3D = Chamber.own("m_shade"); var glow := shade.emission_energy_multiplier; shade.emission_energy_multiplier = 0.0; st.undo.append(func() -> void: shade.emission_energy_multiplier = glow); var night: OmniLight3D; var full := 1.5
 	for x in c.get_children(): if x is OmniLight3D and x.position.distance_to(Vector3(-0.52, 0.93, -3.62)) < 0.05: night = x; full = night.light_energy; night.light_energy = 0.0
 	# the bell on its board over the bed
@@ -319,10 +338,13 @@ func followwire() -> void:
 	st.mark("key"); ring.a = 1.3; st.shake = 0.10; await st.move(C * Vector3(-0.72, 1.40, -2.95), C * Vector3(-1.22, 1.34, -3.95), 1.5, Stage.OUT); st.mark("peak")
 	if night: night.light_energy = full
 	shade.emission_energy_multiplier = glow; await st.wait(0.35)
-	# a hand comes out from under the quilt and feels about for its slippers
-	var a := _arm(st, true, Color(0.75, 0.85, 1.25)); var flat := Hands.shape("open"); var claw := Hands.shape("claw"); var slip := C * Vector3(-0.60, 0.065, -2.33); var h := {out = 0.0, x = 0.0, y = 1.0, grip = 0.0}
-	st.every(func(_t: float, _d: float) -> void: var to: Vector3 = slip + C.basis * Vector3(0.05 + 0.20 * float(h.x), 0.050 + 0.12 * float(h.y), -0.10 - 0.18 * float(h.x)); var from: Vector3 = C * Vector3(-0.98, 0.62, -2.66); a.visible = h.out > 0.02; a.set_pose(_mix(flat, claw, h.grip)); a.put(_w(from.lerp(to, h.out), C.basis * Vector3(0.30, -0.42, 0.86), C.basis * Vector3(0.05, 0.9, 0.42)), C * Vector3(-1.22, 0.66, -2.95), Vector3(0, 1, 0)))
-	st.move(C * Vector3(0.02, 0.95, -1.78), C * Vector3(-0.68, 0.18, -2.42), 1.6); await st.wait(1.15); await _to(st, h, "out", 1.0, 0.9)
+	# an arm comes out from under the quilt and feels about for the slippers
+	var h := {out = 0.0, x = 0.0, y = 1.0, grip = 0.0}
+	st.every(func(_t: float, _d: float) -> void:
+		if h.out <= 0.0: return
+		var to: Vector3 = C * (bed + Vector3(0.62, 0.15 + 0.07 * float(h.y), -0.36 + 0.13 * float(h.x))); var from: Vector3 = C * (bed + Vector3(0.40, 0.62, -0.20)); zz.hand_to("l", from.lerp(to, h.out) + Vector3(0.10, 0.10, 0) * sin(float(h.out) * PI)); zw.want["l"] = [C.basis * Vector3(0.45, -0.60 - 0.4 * float(h.out), 0.25), C.basis * Vector3(0.85, 0.45, -0.1), h.out])
+	var seen := c.lamp(Color(1.0, 0.80, 0.60), 0.0, Vector3(-0.10, 1.35, -2.75), 2.4); seen.light_specular = 0.1; st.tw(0.8, func(k: float) -> void: seen.light_energy = 0.55 * k)
+	st.move(C * Vector3(0.08, 1.06, -2.92), C * Vector3(-0.90, 0.46, -3.24), 1.6); await st.wait(1.15); await _to(st, h, "out", 1.0, 0.9)
 	await _to(st, h, "y", 0.0, 0.10, Stage.IN)
 	for x: float in [0.9, 0.0]: await _to(st, h, "y", 0.35, 0.10, Stage.OUT); await _to(st, h, "x", x, 0.20); await _to(st, h, "y", 0.0, 0.10, Stage.IN)
 	await _to(st, h, "grip", 1.0, 0.3); st.mark("resolve"); await st.wait(1.2)
@@ -336,11 +358,14 @@ func _wire(m: Material, way: Array) -> Curve3D:
 
 ## One man, out of breath, with a hat.
 func response() -> void:
-	_drop(st); st.hide_hands = true; var k := st.D.person("keith", Vector3(-2.62, 0, 0.80), PI / 2, "", 1.0, 2); st.heard(k); var hat := _hard_hat(); k.put_on(hat, 0.072); var rad := st.D.node(); rad.reparent(k, false); rad.position = Vector3(-0.095, 1.335, 0.150); rad.rotation.x = -0.16; st.D.box(Mats.flat(Color(0.045, 0.047, 0.05), 0.5), Vector3(0.052, 0.092, 0.028), Vector3.ZERO, Vector3.ZERO, rad); st.D.cyl(Mats.flat(Color(0.03, 0.03, 0.03), 0.6), 0.004, 0.085, Vector3(0.018, 0.085, -0.004), Vector3.ZERO, 0.003, rad); for i in 4: st.D.box(Mats.flat(Color(0.012, 0.012, 0.014), 0.8), Vector3(0.036, 0.0028, 0.001), Vector3(0, -0.006 - i * 0.008, 0.0145), Vector3.ZERO, rad)
+	_drop(st); st.hide_hands = true; var k := st.D.person({"tape": 6, "head": "e", "wear": "uniform", "shirt": "#8894a2", "legs": "#2a2d33", "size": 0.98}, Vector3(-2.62, 0, 0.80), PI / 2, "", 1.0, 2); st.heard(k); var hat := _hard_hat(); k.put_on(hat, 0.072); var rad := st.D.node(); rad.reparent(k, false); rad.position = Vector3(-0.105, 1.245, 0.148); rad.rotation.x = -0.10; st.D.box(Mats.flat(Color(0.045, 0.047, 0.05), 0.5), Vector3(0.052, 0.092, 0.028), Vector3.ZERO, Vector3.ZERO, rad); st.D.cyl(Mats.flat(Color(0.03, 0.03, 0.03), 0.6), 0.0045, 0.040, Vector3(0.018, 0.064, -0.004), Vector3.ZERO, 0.0035, rad); for i in 4: st.D.box(Mats.flat(Color(0.012, 0.012, 0.014), 0.8), Vector3(0.036, 0.0028, 0.001), Vector3(0, -0.006 - i * 0.008, 0.0145), Vector3.ZERO, rad)
 	var led := st.D.ball(Mats.flat(Color(0.5, 0.05, 0.02), 0.3, 0.0, 6.0, Color(1.0, 0.16, 0.05)), 0.0035, Vector3(-0.014, 0.030, 0.0145), Vector3.ONE, rad); led.visible = false; k.pin_to(rad, "spine_03"); k.loop("breathless", 1.15); k.express("fear", 0.35); k.express("wide", 0.4); st.light(0, Color(1.0, 0.90, 0.76), 0.9, Vector3(-0.5, 2.2, 0.3)); st.light(1, Color(1.0, 0.92, 0.80), 0.5, Vector3(-2.7, 2.05, 0.8))
-	await st.move(Vector3(0.78, 1.60, 0.10), Vector3(-2.2, 1.35, 0.85), 1.0); st.sfx("ding"); _lift(st, 1.0); await st.wait(0.40); st.mark("reveal"); await st.wait(0.35); st.mark("key"); await st.wait(2.35); k.look_at_point(k.bone_at("head") + Vector3(0.22, -0.42, 0.0)); led.visible = true; await st.wait(0.75); k.loop(""); k.look_at_point(Vector3(0, 1.4, 1.95)); k.walk_along([Vector3(-1.30, 0, 0.98), Vector3(-0.02, 0, 1.40)], 1.35, 0.0); st.move(Vector3(0.98, 1.56, 0.62), Vector3(-0.10, 1.36, 1.62), 2.5); await st.wait(2.65); k.act("knock", Vector3(-0.12, 1.36, 1.925)); st.later(0.75, func() -> void: _snd(st, "doorknock", -2, 1.0, Vector3(-0.1, 1.36, 1.93))); st.later(1.15, func() -> void: _snd(st, "doorknock", -3, 1.02, Vector3(-0.1, 1.36, 1.93)))
+	await st.move(Vector3(0.78, 1.60, 0.10), Vector3(-2.2, 1.35, 0.85), 1.0); st.sfx("ding"); _lift(st, 1.0); await st.wait(0.40); st.mark("reveal"); await st.wait(0.35); st.mark("key"); await st.wait(2.35); k.look_at_point(k.bone_at("head") + Vector3(0.22, -0.42, 0.0)); led.visible = true; await st.wait(0.75); k.loop(""); k.look_at_point(Vector3(0, 1.4, 1.95)); k.walk_along([Vector3(-1.30, 0, 0.98), Vector3(-0.02, 0, 1.40)], 1.35, 0.0); st.move(Vector3(0.98, 1.56, 0.62), Vector3(-0.10, 1.36, 1.62), 2.5); await st.wait(2.65); k.act("knock", Vector3(-0.12, 1.36, 1.925)); var soft := st.D.lamp(Color(1.0, 0.90, 0.78), 0.0, Vector3(0.95, 1.50, 0.45), 2.4); soft.light_specular = 0.1; st.tw(1.2, func(j: float) -> void: soft.light_energy = 0.55 * j); st.later(0.75, func() -> void: _snd(st, "doorknock", -2, 1.0, Vector3(-0.1, 1.36, 1.93))); st.later(1.15, func() -> void: _snd(st, "doorknock", -3, 1.02, Vector3(-0.1, 1.36, 1.93)))
 	await st.wait(1.9); st.mark("peak"); k.look_at_point(Vector3(1.6, 1.3, 1.95)); k.express("squint", 0.6); await st.wait(0.6); k.express("squint", 0.0); k.look_at_point(st.base.origin); _snd(st, "vq_other", -4, 1.05, k.bone_at("head")); k.turn_to(PI * 0.62); await st.wait(0.8)
-	k.look_at_point(Vector3(0.4, 2.4, 1.0)); await st.wait(0.45); k.act("cap_off"); await st.wait(0.62); _in_hand(k, hat, "r"); k.pose("cap_held", 0.6); await st.wait(0.7); k.look_at_point(k.bone_at("hand_r")); st.later(0.3, func() -> void: k.look_at_point(k.bone_at("hand_r"))); k.express("sad", 0.6); st.move(Vector3(0.80, 1.50, 0.72), k.bone_at("head") + Vector3(0.0, -0.22, 0), 1.4); await st.wait(1.3); st.mark("resolve"); await st.wait(1.2)
+	k.look_at_point(Vector3(0.4, 2.4, 1.0)); await st.wait(0.45); k.act("cap_off"); await st.wait(0.62); var with_ := st.D.node(); with_.global_transform = hat.global_transform; _in_hand(k, with_, "r"); hat.reparent(st.D); k.pose("carry", 1.5)
+	# from the head down before the belt, and there both hands have it by the brim
+	var hq := {k = 0.0}; st.every(func(_t: float, _d: float) -> void: var goal := k.global_transform * Transform3D(Basis(Vector3.RIGHT, Vector3(0, 0.45, 0.89), Vector3(0, -0.89, 0.45)), Vector3(0.0, 1.06, 0.30)); hat.global_transform = with_.global_transform.interpolate_with(goal, hq.k); if hq.k > 0.35: k.hand_to("l", hat.global_transform.orthonormalized() * Vector3(0.122, 0.0, 0.015)); k.hand_to("r", hat.global_transform.orthonormalized() * Vector3(-0.122, 0.0, 0.015)))
+	await st.wait(0.15); _to(st, hq, "k", 1.0, 0.95); await st.wait(0.55); var down := k.global_transform * Vector3(0.0, 1.02, 0.62); k.look_at_point(down); k.express("sad", 0.6); st.move(Vector3(0.80, 1.50, 0.72), k.bone_at("head") + Vector3(0.0, -0.22, 0), 1.4); await st.wait(1.3); st.mark("resolve"); await st.wait(1.2)
 func _hard_hat(col := Color(0.95, 0.74, 0.05)) -> Node3D:
 	var o := st.D.node(); var m := Mats.flat(col, 0.35); var dome := SphereMesh.new(); dome.radius = 0.115; dome.height = 0.115; dome.is_hemisphere = true; st.D._mesh(dome, m, Vector3.ZERO, Vector3.ZERO, o).scale = Vector3(0.90, 0.86, 1.08); st.D.cyl(m, 0.132, 0.007, Vector3(0, 0.002, 0.016), Vector3.ZERO, -1.0, o).scale = Vector3(0.88, 1, 1.12); st.D.box(m, Vector3(0.016, 0.018, 0.22), Vector3(0, 0.098, 0), Vector3.ZERO, o); return o
 ## Puts something that somebody wears into their hand, from exactly where it is.
