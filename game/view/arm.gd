@@ -82,9 +82,16 @@ func solids(o: Node3D, wrist: Transform3D) -> Array:
 		if mi.mesh == null or not mi.visible: continue
 		var x := Transform3D(); var q: Node = mi
 		while q != o.get_parent() and q is Node3D: x = (q as Node3D).transform * x; q = q.get_parent()
-		var tm := mi.mesh.generate_triangle_mesh()
-		if tm: out.append([tm, x.affine_inverse() * w * (Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) if flip else Transform3D())])
+		var tm := _skin(mi.mesh)
+		if tm: out.append([tm, BIG * x.affine_inverse() * w * (Transform3D(Basis.from_scale(Vector3(-1, 1, 1)), Vector3.ZERO) if flip else Transform3D())])
 	return out
+## A hundred times as large: the engine's test misses triangles as small as those of a mug. Made once for every mesh and kept with it.
+const BIG := Transform3D(Vector3(100, 0, 0), Vector3(0, 100, 0), Vector3(0, 0, 100), Vector3.ZERO)
+static func _skin(m: Mesh) -> TriangleMesh:
+	if m.has_meta("grip"): return m.get_meta("grip")
+	var f := m.get_faces(); if f.is_empty(): return null
+	for k in f.size(): f[k] *= 100.0
+	var t := TriangleMesh.new(); t.create_from_faces(f); m.set_meta("grip", t); return t
 static func _hit(s: Array, a: Vector3, b: Vector3) -> bool:
 	for t in s: if not (t[0] as TriangleMesh).intersect_segment(t[1] * a, t[1] * b).is_empty(): return true
 	return false
