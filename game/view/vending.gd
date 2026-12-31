@@ -84,7 +84,7 @@ func build(r: Room) -> void:
 			a = i; za = rows[code][i].position.z
 	var driver: Node3D = r.item("screwdriver"); rows.C3[0].add_child(driver); driver.name = "goods"; driver.position = Vector3(0, 0.003, 0); driver.rotation = Vector3(0, 0.3, 0)
 	# a strip that lights evenly but draws no shadow (its own would be speckled), and a bare point that draws a clean one. They see the machine only
-	for mi: MeshInstance3D in ([body] if body is MeshInstance3D else []) + body.find_children("*", "MeshInstance3D", true, false): mi.layers |= INSIDE
+	for mi: MeshInstance3D in ([body] if body is MeshInstance3D else []) + body.find_children("*", "MeshInstance3D", true, false): Mats.relayer(mi, mi.layers | INSIDE)
 	tube = AreaLight3D.new(); tube.area_size = Vector2(0.02, 0.92); tube.area_range = 0.95; tube.light_specular = 0.8;
 	point = OmniLight3D.new(); point.omni_range = 1.15; point.omni_attenuation = 0.5; point.shadow_enabled = true; point.shadow_bias = 0.012; point.shadow_normal_bias = 0.4; point.shadow_blur = 0.0; point.light_specular = 0.0
 	for l: Light3D in [tube, point]: l.light_color = Color(0.82, 0.905, 1.0); l.light_volumetric_fog_energy = 0.0; l.light_cull_mask = INSIDE; body.add_child(l)

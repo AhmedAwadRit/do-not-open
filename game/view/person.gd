@@ -113,7 +113,7 @@ func build(k: Variant, d := 2) -> Person:
 
 ## what the cameras of the game see it as: 1 everybody, 2 only cameras and mirrors, 4 only the monitor
 func layers(mask: int) -> void:
-	for m in meshes: m.layers = mask
+	for m in meshes: Mats.relayer(m, mask)
 
 ## the same person in other colours: clothes times tint, as the old models did it
 static func tinted(k: String, tint: Color, sc := 1.0) -> Dictionary:

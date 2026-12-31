@@ -32,7 +32,7 @@ func build(left := false, model := "arm", look := "hand_skin") -> Arm:
 	for i in sk.get_bone_count(): ix[sk.get_bone_name(i)] = i; rest.append(sk.get_bone_global_rest(i)); loc.append(sk.get_bone_rest(i))
 	var s := rest[ix.upper].origin; var e := rest[ix.fore].origin; _u0 = (e - s).normalized(); _r0 = -e.normalized(); _l1 = e.distance_to(s); _l2 = e.length(); _n0 = _u0.cross(_r0).normalized(); return self
 
-func layer(bits: int) -> void: for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false): mi.layers = bits
+func layer(bits: int) -> void: for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false): Mats.relayer(mi, bits)
 
 static func mirror(x: Transform3D) -> Transform3D: var m := Basis.from_scale(Vector3(-1, 1, 1)); return Transform3D(m * x.basis * m, m * x.origin)
 static func rad(a: float) -> float: return deg_to_rad(a)

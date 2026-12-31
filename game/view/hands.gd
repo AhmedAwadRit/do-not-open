@@ -128,7 +128,7 @@ func hold(i: String, o: Node3D) -> void:
 	id = i; for c in left.get_children(): c.queue_free()
 	if o == null: return
 	var g: Array = GRIP.get(i, ELSE); left.add_child(o); o.position = g[0]; o.rotation = g[1]; o.scale = Vector3.ONE * g[2]
-	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.layers = 1 | Player.IN_HAND
+	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; Mats.relayer(mi, 1 | Player.IN_HAND)
 	if not _grips.has(i): var t0 := Time.get_ticks_usec(); _grips[i] = grip_of(i, o); cost = (Time.get_ticks_usec() - t0) / 1000.0
 	_l_grip = _grips[i][0]; _l_pose = _grips[i][1]; _up = 0.0; _mid = box(o)[0]
 var _up := 1.0 ## 0 just picked up, 1 in its place

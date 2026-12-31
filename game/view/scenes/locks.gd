@@ -74,7 +74,7 @@ func wetpaint() -> void:
 	_snd("squelch", -10, 0.7); await st.wait(0.35); st.move(Vector3(-0.05, 1.59, 0.55), Vector3(0.0, 1.42, 2.2), 1.4); await st.wait(0.7); _snd("cover_stuck", -2, 0.7); st.room.door_shake = 0.6; await st.swing(0.12, 0.9, Stage.OUT); await st.wait(0.25); _snd("squelch", 0, 0.8); st.swing(1.95, 1.5, Stage.OUT); await st.wait(0.6); st.mark("reveal"); st.light(0, Color(1.0, 0.92, 0.84), 0.9, Vector3(-0.45, 1.95, 1.15)); _lower(0.9); await st.move(Vector3(0.02, 1.54, 1.70), Vector3(0.02, 1.42, 2.3), 1.7)
 	var a := K._arm(st, true); var face := _in(Vector3(-0.135, 1.42, -0.1985)); var q := {k = 0.0, up = 0.0}; var dc := Decal.new(); st.D.add_child(dc); dc.size = Vector3(0.12, 0.07, 0.22); dc.cull_mask = 1 << 13; dc.normal_fade = 0.25; dc.upper_fade = 0.01; dc.lower_fade = 0.01; dc.visible = false; dc.modulate = Color("#e0406c"); dc.albedo_mix = 0.94
 	var im := Image.create(64, 64, false, Image.FORMAT_RGBA8); var no := FastNoiseLite.new(); no.frequency = 0.09; for x in 64: for y in 64: var e := minf(minf(x, 63 - x), minf(y, 63 - y)) / 8.0; im.set_pixel(x, y, Color(1, 1, 1, clampf(e, 0.0, 1.0) * clampf(1.35 + no.get_noise_2d(x, y) * 1.6, 0.0, 1.0)))
-	dc.texture_albedo = ImageTexture.create_from_image(im); for v: VisualInstance3D in a.find_children("*", "MeshInstance3D", true, false): v.layers = 1 | (1 << 13)
+	dc.texture_albedo = ImageTexture.create_from_image(im); for v: VisualInstance3D in a.find_children("*", "MeshInstance3D", true, false): Mats.relayer(v, 1 | (1 << 13))
 	var on := K._w(face + Vector3(0.012, -0.078, -0.036), Vector3(-0.04, 1.0, 0.10), Vector3(0, 0.12, -1)); var off := K._w(face + Vector3(0.20, -0.42, -0.50), Vector3(-0.1, 0.8, 0.6), Vector3(0.1, 0.4, -1)); var see := K._w(Vector3(0.13, 1.28, 2.04), Vector3(-0.10, 0.96, 0.22), Vector3(0.20, -0.22, 1.0))
 	st.every(func(t: float, _d: float) -> void: var w := off.interpolate_with(on, q.k).interpolate_with(see, q.up); w.origin.y += 0.0012 * sin(t * 2.2); K._reach(st, a, w, 0.30); a.set_pose(K._mix(Hands.shape("open"), Hands.shape("flat"), clampf(q.k - q.up * 0.7, 0.0, 1.0))); a.visible = q.k > 0.01; dc.global_transform = w * Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, -0.012, -0.085)))
 	await K._to(st, q, "k", 1.0, 1.1); st.mark("key"); await st.wait(1.7); if mine: mine.visible = true
@@ -86,7 +86,7 @@ func behindyou() -> void:
 		if p.seated: seated = p
 		else: me = p
 	var only := 1 << 12; var pic: Camera3D = c.find_children("*", "Camera3D", true, false)[0]; var off := pic.global_position - me.global_position; me.look_at_point(seated.bone_at("head"))
-	var third := K._arm(st, false); for v: VisualInstance3D in third.find_children("*", "MeshInstance3D", true, false): v.layers = only
+	var third := K._arm(st, false); for v: VisualInstance3D in third.find_children("*", "MeshInstance3D", true, false): Mats.relayer(v, only)
 	third.visible = false; _snd("lp_crt", -20, 1.0); st.dim(0.35, 1.2); await st.wait(0.3); st.move(Vector3(-0.18, 1.58, 0.45), Vector3(-0.1, 1.40, 2.2), 1.5); await st.wait(0.6); st.swing(1.6, 3.2); _snd("creak", -9, 0.7); await st.wait(1.5); st.mark("reveal")
 	if pic.attributes: (pic.attributes as CameraAttributesPractical).exposure_multiplier = 1.5
 	# the picture is nearer to your back and has more black in it; a small lamp on the camera that lights only you and the hand

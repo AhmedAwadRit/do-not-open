@@ -20,6 +20,11 @@ static func flat(color: Color, rough := 0.5, metal := 0.0, glow := 0.0, glow_col
 	return m
 
 static func lamp(n: String) -> StandardMaterial3D: return get_mat(n)
+## Another layer for something lamps already shine on. Godot 4.7 lets go of its lamps by the layer a thing has now, not the one it had when they met
+## ("softshadow_count == 0 - BUG!", hundreds of times, and slow to print). Hidden first, it lets go properly.
+static func relayer(v: VisualInstance3D, to: int) -> void:
+	if v.layers == to: return
+	var on := v.visible; v.visible = false; v.layers = to; v.visible = on
 static func foam() -> ShaderMaterial:
 	if not cache.has("foam"): var m := ShaderMaterial.new(); m.shader = load("res://shaders/foam.gdshader"); cache["foam"] = m
 	return cache["foam"]
