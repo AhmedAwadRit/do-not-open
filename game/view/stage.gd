@@ -464,9 +464,9 @@ func play(ending: Dictionary, card: Callable) -> void:
 	D = Chamber.new(); D.room = room; add_child(D)
 	if Chamber.props == null: Chamber.props = load("res://assets/models/setprops.glb").instantiate(); Mats.dress(Chamber.props)
 	var sc: Dictionary = ending.scene
-	if sc.get("title", false): skip(); return
-	if room.visitor: room.visitor.queue_free(); room.visitor = null; room.lift_force = -1.0
 	find_directors()
+	if sc.get("title", false) and not directors.get(id): skip(); return
+	if room.visitor: room.visitor.queue_free(); room.visitor = null; room.lift_force = -1.0
 	if directors.get(id): director = directors[id].new(); director.st = self; await director.call(id if director.has_method(id) else id + "_")
 	else: dress(); await _run(sc)
 	if my == token: skip()
