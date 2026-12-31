@@ -30,7 +30,7 @@ func build(model: Node3D) -> void:
 	hot = SpotLight3D.new()
 	hot.light_projector = load("res://assets/tex/beam.png")
 	hot.spot_range = REACH; hot.spot_angle = 41.0; hot.spot_angle_attenuation = 0.12; hot.spot_attenuation = 1.45
-	hot.light_color = Color(1.0, 0.95, 0.86); hot.light_size = 0.02; hot.shadow_enabled = true; hot.shadow_bias = 0.015; hot.shadow_normal_bias = 0.5; hot.shadow_blur = 1.0
+	hot.light_color = Color(1.0, 0.95, 0.86); hot.light_size = 0.02; hot.shadow_enabled = true; hot.shadow_bias = 0.015 if plain == 1.0 else 0.06; hot.shadow_normal_bias = 0.5 if plain == 1.0 else 2.5; hot.shadow_blur = 1.0
 	hot.light_volumetric_fog_energy = 0.9; hot.light_specular = 0.22; hot.light_indirect_energy = 1.0
 	hot.position = Vector3(0, 0, -0.10)
 	add_child(hot)
