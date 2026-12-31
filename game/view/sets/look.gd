@@ -2,8 +2,10 @@ extends Node
 ## Every place behind the door from where the player stands, without playing an ending.
 ## godot --path game res://view/sets/look.tscn -- --fresh out=ABS_DIR [q=2] [size=1280x720] [at=1.6,4.2] [torch=0] [speed=2.5] [free=x,y,z,tx,ty,tz] kind kind ...
 ## slow=1 [pics=kind,kind]: builds each place behind the shut door as the game does, opens the door and prints the longest picture of both.
+## mem=1: no pictures; what every place adds to the memory of the graphics card when nothing of it was there before, and what the read-ahead keeps there for all of them.
 ## kind is a place, or kind@view with a view from VIEWS. Prints how long it took to build, triangles, lights and the time on the graphics card.
 const R := preload("res://view/sets/rehearse.gd")
+const P := preload("res://view/person.gd")
 var m: Node
 const STAND := [Vector3(0, 1.55, 1.02), Vector3(0, 1.32, 5.4)]
 const VIEWS := { # where stage.gd puts the camera
@@ -11,7 +13,7 @@ const VIEWS := { # where stage.gd puts the camera
 	locker = [Vector3(-1.62, 1.52, 1.45), Vector3(0.0, 1.2, 1.75)], fall = [Vector3(0, 1.62, 0.2), Vector3(0, 1.3, 5)], crack = [Vector3(-0.42, 1.5, 1.35), Vector3(-0.62, 1.48, 2.6)], slam = [Vector3(0, 1.6, 0.9), Vector3(0, 1.42, 2.0)], left = [Vector3(0.45, 1.55, 1.5), Vector3(-1.6, 1.3, 5.4)], right = [Vector3(-0.45, 1.55, 1.5), Vector3(1.6, 1.3, 5.4)], vent = [Vector3(1.45, 2.30, 2.85), Vector3(0, 1.0, 4.10)]}
 const USUAL := {stars = "stars", flicker = "stars", outside = "half", colours = "half", final = "half", inside = "inside", bluegiant = "flap", hallwayman = "locker", dot = "crack", slam = "slam", pinkroom = "vent"}
 func _ready() -> void:
-	Store.ephemeral = true; var out := "user://places"; var q := 2; var ws := Vector2i(1280, 720); var at := PackedFloat64Array([2.2, 4.6]); var torch := true; var speed := 2.5; var free := []; var kinds := []; var slow := false; var pics := []
+	Store.ephemeral = true; var out := "user://places"; var q := 2; var ws := Vector2i(1280, 720); var at := PackedFloat64Array([2.2, 4.6]); var torch := true; var speed := 2.5; var free := []; var kinds := []; var slow := false; var mem := false; var pics := []
 	for a in OS.get_cmdline_user_args():
 		var v := a.get_slice("=", 1)
 		if a.begins_with("--"): continue
@@ -22,6 +24,7 @@ func _ready() -> void:
 		elif a.begins_with("torch="): torch = v == "1"
 		elif a.begins_with("speed="): speed = v.to_float()
 		elif a.begins_with("slow="): slow = v == "1"
+		elif a == "mem=1": mem = true
 		elif a.begins_with("pics="): pics = Array(v.split(","))
 		elif a.begins_with("free="): var f := v.split_floats(","); free = [Vector3(f[0], f[1], f[2]), Vector3(f[3], f[4], f[5])]
 		else: kinds.append(a)
@@ -31,6 +34,7 @@ func _ready() -> void:
 	m.tuning = false; m._quality(q); AudioServer.set_bus_mute(0, true); await get_tree().create_timer(0.3).timeout; m.title.leave(); m.begin(); await get_tree().create_timer(0.4).timeout
 	Engine.time_scale = speed; var id := get_viewport().get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(id, true); var st: Stage = m.stage
 	if kinds == ["all"]: kinds = Chamber.kinds()
+	if mem: await memory(kinds); get_tree().quit(); return
 	if slow: await slowly(kinds); kinds = pics; Engine.time_scale = speed; Engine.max_fps = 0; m.room.door_angle = 0.0; st.ch.free(); st.ch = null
 	if kinds.is_empty(): get_tree().quit(); return
 	for k: String in kinds:
@@ -62,7 +66,7 @@ func slowly(kinds: Array) -> void: # before each place the same time with nothin
 		while last - t0 < sec * 1e6: await get_tree().process_frame; var now := Time.get_ticks_usec(); worst = maxi(worst, now - last); last = now
 		return worst / 1000.0
 	while get_node_or_null("/root") and m.find_children("*", "", false, false).any(func(q: Node) -> bool: return q.get_script() and q.get_script().resource_path.ends_with("warm.gd")): await get_tree().process_frame
-	base = await wait.call(2.0); print("@ rehearsal while loading %.1f s; the shut door alone: longest picture %.1f ms, pictures in memory %d MB" % [Chamber.mats.get("rehearsal", 0) / 1000.0, base, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576])
+	base = await wait.call(2.0); print("@ rehearsal while loading: %s; the shut door alone: longest picture %.1f ms, pictures in memory %d MB" % [Chamber.mats.get("rehearsal", "none"), base, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576])
 	for kind: String in kinds:
 		if st.ch: st.ch.free(); st.ch = null
 		var still: float = await wait.call(1.2); idle.append(still); var c := Chamber.new()
@@ -86,3 +90,19 @@ func news(c: Node, ms: float, when: String) -> void:
 		if v is Light3D: k += " shadow %d picture %d size %d" % [int(v.shadow_enabled), int(v.light_projector != null), int(v.light_size > 0.0)]
 		if not known.has(k): known[k] = true; out.append(k)
 	if ms > 90.0: print("    %s %.0f ms, new: %s" % [when, ms, "  +  ".join(out) if out else "nothing"])
+func used() -> Vector3: return Vector3(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED)) / 1048576.0
+func forget() -> void:
+	Chamber.mats.clear(); Chamber.where.clear(); if Chamber.props: Chamber.props.free(); Chamber.props = null
+	P.mats.clear()
+	for i in 6: await get_tree().process_frame
+func memory(kinds: Array) -> void:
+	if kinds.is_empty(): kinds = Chamber.kinds()
+	var st: Stage = m.stage; m.mode = m.SCENE; m.you.enabled = false; st.stop(); st.active = true; st.done = true; st.id = "look"; st.D = Chamber.new(); st.D.room = m.room; st.add_child(st.D); st.base = Stage.look(STAND[0], STAND[1])
+	while m.find_children("*", "", false, false).any(func(q: Node) -> bool: return q.get_script() and q.get_script().resource_path.ends_with("warm.gd")): await get_tree().process_frame
+	var ahead := used(); await forget(); var base := used(); print("@ level %d: with everything read ahead %.0f MB (pictures %.0f, shapes %.0f); without the places %.0f MB (pictures %.0f, shapes %.0f): all places together keep %.0f MB" % [Chamber.quality, ahead.x, ahead.y, ahead.z, base.x, base.y, base.z, ahead.x - base.x])
+	var most := 0.0; var over := 0
+	for kind: String in kinds:
+		await forget(); var b := used(); var c := Chamber.new(); st.ch = c; st.add_child(c); c.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 2.10)); c.build(kind, m.room); m.room.door_angle = 1.95
+		for i in 12: await get_tree().process_frame
+		var a := used() - b; most = maxf(most, a.x); over += int(a.x > 250.0); print("@ %-12s adds %4.0f MB  pictures %4.0f  shapes %4.0f%s" % [kind, a.x, a.y, a.z, "  TOO MUCH" if a.x > 250.0 else ""]); m.room.door_angle = 0.0; st.ch = null; c.free()
+	print("MEMORY ", "PASS" if over == 0 else "FAIL", "  level %d, %d places, the largest adds %.0f MB, %d add more than 250 MB" % [Chamber.quality, kinds.size(), most, over])

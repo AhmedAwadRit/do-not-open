@@ -1,15 +1,16 @@
 extends SceneTree
 ## Builds every place without a window and says what it costs. Finds errors that only show when the code runs.
-## bash tools/gd.sh --headless --script res://view/sets/check.gd [-- q=2 top kind kind ...]
+## bash tools/gd.sh --headless --script res://view/sets/check.gd [-- q=2 top letters kind kind ...]
 ## cold: the first time, with reading from disk. again: the second time. step: the longest piece of work between two rests when it is built slowly.
 ## Triangles are those drawn from where the player stands, with the simpler copies the engine picks at 1080 lines (all = their number without them).
 func _init() -> void: go.call_deferred()
 func go() -> void:
 	var g := GameRules.new(); g.reset(); var room := Room.new(); root.add_child(room); room.build(g); await process_frame
-	var list := []; var top := false
+	var list := []; var top := false; var letters := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("q="): Chamber.quality = a.substr(2).to_int(); Chamber.shadows = Chamber.quality
 		elif a == "top": top = true
+		elif a == "letters": letters = true
 		else: list.append(a)
 	if list.is_empty(): list = Chamber.kinds()
 	var worst := 0; var over := 0; var slow := 0; var lng := 0; var limit := 120000 if Chamber.quality == 0 else 250000
@@ -22,6 +23,7 @@ func go() -> void:
 		for i in 60: c.update(0.12)
 		var who := {}; var n := cost(c, who); worst = maxi(worst, n[0]); slow = maxi(slow, int(step)); var bad: String = ("  TOO MANY TRIANGLES" if n[0] > limit else "") + ("  TOO MANY LIGHTS" if n[1] > 8 else "") + ("  LONG STEP" if step > 30 else ""); over += int(n[0] > limit or n[1] > 8); lng += int(step > 30)
 		print("@ %-12s cold %5d ms  again %4d ms  step %5.1f ms  %6d tris (all %6d)  %d lights  %d with shadows  %4d meshes%s" % [kind, cold, warm, step, n[0], n[4], n[1], n[2], n[3], bad]); if top: var k := who.keys(); k.sort_custom(func(a, b): return who[a] > who[b]); print("    ", ", ".join(k.slice(0, 9).map(func(q): return "%s %dk" % [q, who[q] / 1000])))
+		if letters: wide(c, kind)
 		c.free(); await process_frame
 	print("SETS %s  quality %d, %d kinds, most triangles %d, %d over the limit of triangles or lights; longest step %d ms, %d places with a step over 30 ms (this depends on what else the PC is doing)" % ["PASS" if over == 0 else "FAIL", Chamber.quality, list.size(), worst, over, slow, lng])
 	if Chamber.props: Chamber.props.free(); Chamber.props = null
@@ -56,3 +58,23 @@ static func drawn(m: Mesh, k: float) -> Array:
 			pick = l[1]
 		n += pick / 3; all += s[0] / 3
 	return [n, all]
+## letters: writing that is wider or higher than the board or paper it stands on.
+func wide(c: Chamber, kind: String) -> void:
+	var boxes := []
+	for m: MeshInstance3D in c.find_children("*", "MeshInstance3D", true, false):
+		var z := Vector3.ZERO
+		if m.mesh is BoxMesh: z = m.mesh.size
+		elif m.mesh is QuadMesh: z = Vector3(m.mesh.size.x, m.mesh.size.y, 0.0)
+		if z != Vector3.ZERO: boxes.append([m.global_transform, z / 2.0])
+	for l: Label3D in c.find_children("*", "Label3D", true, false):
+		if l.text.strip_edges() == "" or not l.is_visible_in_tree(): continue
+		var q := Place.span(l); var x0 := -q.x / 2.0 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else (0.0 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT else -q.x); var mid := l.global_transform * Vector3(x0 + q.x / 2.0, 0, 0); var best := []; var size := INF
+		for b: Array in boxes:
+			var p: Vector3 = (b[0] as Transform3D).affine_inverse() * mid; var h: Vector3 = b[1]
+			if absf(p.x) > h.x + 0.02 or absf(p.y) > h.y + 0.02 or absf(p.z) > h.z + 0.02: continue
+			var f := h.x * h.y + h.y * h.z + h.x * h.z; if f < size: size = f; best = b
+		if best.is_empty(): continue
+		var h2: Vector3 = best[1]; var thin := h2.min_axis_index(); var by := 0.0; var inv := (best[0] as Transform3D).affine_inverse()
+		for e: Vector2 in [Vector2(x0, 0.36 * l.font_size * l.pixel_size), Vector2(x0 + q.x, -0.36 * l.font_size * l.pixel_size)]:
+			var p: Vector3 = inv * (l.global_transform * Vector3(e.x, e.y, 0)); for ax in 3: if ax != thin: by = maxf(by, absf(p[ax]) - h2[ax])
+		if by > 0.002: print("    WIDE %s: '%s' stands out by %.0f mm" % [kind, l.text.replace("\n", " / ").left(50), by * 1000.0])

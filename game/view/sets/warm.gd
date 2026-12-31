@@ -10,6 +10,7 @@ var kept := {}
 var pause := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS; Chamber.mats.kept = kept
+	for s: String in Chamber.LIBS: todo.append("res://view/sets/%s.gd" % s) # the scripts of the places themselves: reading them took more than a second
 	for s: String in ["place", "place_sky", "place_ball", "place_tea", "place_fire", "face", "tooth", "wet", "eye"]: todo.append("res://shaders/%s.gdshader" % s)
 	for s: String in Chamber.SHEETS: todo.append("res://assets/models/%s.glb" % s)
 	for s in ["mouth", "mouth_face", "eye", "guard", "figure"]: todo.append("res://assets/models/%s.glb" % s)

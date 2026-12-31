@@ -13,8 +13,8 @@ func finish() -> void:
 	if not s.bufs.is_empty(): s.commit()
 	for p: ReflectionProbe in c.find_children("*", "ReflectionProbe", true, false): p.visible = true
 	for v: GeometryInstance3D in c.find_children("*", "GeometryInstance3D", true, false):
-		if v.has_meta("only"): v.layers = v.get_meta("only")
-		else: v.layers |= Chamber.OWN
+		var want: int = v.get_meta("only") if v.has_meta("only") else v.layers | Chamber.OWN
+		if want != v.layers: Chamber.relayer(v, want)
 		if Chamber.quality == 0 and v.lod_bias == 1.0: v.lod_bias = 0.4
 	harden()
 	for k: Node3D in c.find_children("knurl*", "MeshInstance3D", true, false): k.visible = false # made for the hand in front of your eyes
@@ -38,7 +38,7 @@ func harden() -> void:
 		_hard(b, Transform3D(x.basis.orthonormalized(), x * bb.get_center()), size.maxf(0.01))
 static func _hard(b: StaticBody3D, x: Transform3D, size: Vector3) -> void: var o := b.create_shape_owner(b); b.shape_owner_set_transform(o, x); var q := BoxShape3D.new(); q.size = size; b.shape_owner_add_shape(o, q)
 static func weight(l: Light3D) -> float: return 1000.0 if l is DirectionalLight3D else l.light_energy * (l.omni_range if l is OmniLight3D else l.spot_range * 0.5 if l is SpotLight3D else l.area_range * 0.5)
-func stays(l: Light3D) -> void: l.light_cull_mask = Chamber.OWN; seen_only.append(l)
+func stays(l: Light3D) -> void: var was := l.visible; l.visible = false; l.light_cull_mask = Chamber.OWN; l.visible = was; seen_only.append(l) # hidden meanwhile: see Chamber.relayer
 
 # ------------------------------------------------------------------ short names
 static func surf(n: String, col := Color.WHITE, o := {}) -> ShaderMaterial: return Chamber.surf(n, col, o)
@@ -151,11 +151,22 @@ func on_leaf(o: Node3D, at: Vector2, out_ := 0.004) -> void:
 ## A board with lettering: plate, edge, text. Hangs with its middle at `at`, faces +z when yaw is 0.
 func sign_(t: String, at: Vector3, size: Vector2, h: float, col := Color(0.92, 0.90, 0.84), ink := Color(0.62, 0.05, 0.04), yaw := 0.0, face := "archivo", into: Node3D = null) -> Node3D:
 	var o := c.node(at, yaw); if into: o.reparent(into, false); o.position = at; o.rotation.y = yaw
-	c.box(Mats.flat(col, 0.45), Vector3(size.x, size.y, 0.012), Vector3.ZERO, Vector3.ZERO, o); c.box(Mats.flat(col.darkened(0.55), 0.5), Vector3(size.x + 0.012, size.y + 0.012, 0.008), Vector3(0, 0, -0.004), Vector3.ZERO, o); write(t, Vector3(0, 0, 0.0075), h, ink, 0, 1.0, o, face); return o
+	c.box(Mats.flat(col, 0.45), Vector3(size.x, size.y, 0.012), Vector3.ZERO, Vector3.ZERO, o); c.box(Mats.flat(col.darkened(0.55), 0.5), Vector3(size.x + 0.012, size.y + 0.012, 0.008), Vector3(0, 0, -0.004), Vector3.ZERO, o); fit(write(t, Vector3(0, 0, 0.0075), h, ink, 0, 1.0, o, face), size * Vector2(0.90, 1.05)); return o
+## Writing no larger than the space it has: too wide or too high, and all of it gets smaller.
+static func fit(l: Label3D, space: Vector2) -> Label3D:
+	var q := Place.span(l); l.pixel_size *= minf(1.0, minf(space.x / maxf(q.x, 0.001), space.y / maxf(q.y, 0.001))); return l
+static func span(l: Label3D) -> Vector2: return l.font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, -1, l.font_size) * l.pixel_size
+## Writing round something round, letter by letter. at = the middle of the thing at the height of the first line, r = how far the letters are from its middle, w = how wide a line may be along the curve.
+func round_write(lines: PackedStringArray, at: Vector3, r: float, w: float, h: float, col: Color, face := "archivo") -> void:
+	var f := Chamber.font(face); var most := 0.0; for t in lines: most = maxf(most, f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x * h / 72.0)
+	var k := minf(1.0, w / most)
+	for i in lines.size():
+		var full := f.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x * h * k / 72.0; var x := -full / 2.0
+		for ch in lines[i]: var b := f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x * h * k / 72.0; var a := (x + b / 2.0) / r; x += b; if ch != " ": write(ch, at + Vector3(sin(a) * r, -i * h * k * 1.15, cos(a) * r), h * k, col, a, 1.0, null, face)
 ## A sheet of paper with writing on it.
 func note(t: String, at: Vector3, size: Vector2, h: float, rot := Vector3.ZERO, face := "h_quick", ink := Color(0.06, 0.07, 0.20), col := Color(0.86, 0.84, 0.76), into: Node3D = null) -> Node3D:
 	var o := c.node(at); if into: o.reparent(into, false); o.position = at
-	o.rotation = rot; c.box(Mats.flat(col, 0.95), Vector3(size.x, size.y, 0.0015), Vector3.ZERO, Vector3.ZERO, o); write(t, Vector3(0, 0, 0.002), h, ink, 0, 1.0, o, face); return o
+	o.rotation = rot; c.box(Mats.flat(col, 0.95), Vector3(size.x, size.y, 0.0015), Vector3.ZERO, Vector3.ZERO, o); fit(write(t, Vector3(0, 0, 0.002), h, ink, 0, 1.0, o, face), size * Vector2(0.86, 0.94)); return o
 func picture(i: int, at: Vector3, yaw := 0.0, sc := 1.0) -> Node3D:
 	var o := prop("frame", at, yaw, Color.WHITE, sc); var q: Node = o.find_child("s_frame_pic*", true, false); if q is MeshInstance3D: q.set_surface_override_material(0, Chamber.pic(i))
 	return o

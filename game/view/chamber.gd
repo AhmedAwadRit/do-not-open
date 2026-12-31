@@ -143,11 +143,15 @@ func person(kind: Variant, at: Vector3, yaw := 0.0, how := "", sc := 1.0, near :
 	return o
 func thing(at: Vector3, yaw := 0.0, lean := false, sc := 1.0) -> Node3D:
 	var o := person("figure", at, yaw, "", sc, 2); o.stoop(1.0 if lean else 0.0); return o
+## Another layer for something that lamps already shine on. Godot 4.7 lets go of its lamps by the layer it has now, not the one it had: changed in full view, the two never part
+## ("softshadow_count == 0 - BUG!", hundreds of times, and half a minute to print them). Hidden first, it lets go properly.
+static func relayer(v: VisualInstance3D, to: int) -> void: var was := v.visible; v.visible = false; v.layers = to; v.visible = was
 func _all_seen(o: Node) -> void: for mi in ([o] if o is MeshInstance3D else []) + o.find_children("*", "MeshInstance3D", true, false): mi.layers = 1
 ## A copy of the whole door in its frame. It faces you when yaw is 0.
 func door(at: Vector3, sc := 1.0, yaw := 0.0, sign_text := "") -> Node3D:
 	var w := node(at, yaw + PI); w.scale = Vector3.ONE * sc; var d: Node3D = room.get_node("A_door").duplicate(); w.add_child(d); d.position = Vector3(0, 0, -2.0)
 	for a in d.find_children("*", "Area3D", true, false) + d.find_children("*", "StaticBody3D", true, false): a.queue_free()
+	for v: MeshInstance3D in d.find_children("*", "MeshInstance3D", true, false): var vm := v.get_active_material(0) if v.mesh and v.mesh.get_surface_count() else null; if vm is ShaderMaterial and vm.shader.resource_path.ends_with("uv.gdshader"): v.queue_free() # the violet writing stays on the real door
 	var leaf: Node3D = d.find_child("door_leaf", true, false); if leaf: leaf.transform = room.home("door_leaf")
 	if sign_text: write(sign_text, Vector3(0, 1.68, -2.0 + 1.9), 0.09, Color(0.7, 0.1, 0.08), PI, 1.0, w)
 	return w
@@ -157,6 +161,15 @@ static func font(n: String) -> Font:
 ## Lettering, h metres high. Over 1 in e it shines.
 func write(s: String, at: Vector3, h: float, c: Color, yaw := 0.0, e := 1.0, into: Node3D = null, face := "archivo") -> Label3D:
 	var l := Label3D.new(); l.text = s; l.font = font(face); l.font_size = 72; l.pixel_size = h / 72.0; l.modulate = Color(c.r * e, c.g * e, c.b * e); l.outline_size = 0; l.shaded = e <= 1.0; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; l.double_sided = false; (into if into else self).add_child(l); l.position = at; l.rotation.y = yaw; return l
+## How large something is where it stands: the sum of its parts, in its own directions.
+func box_of(o: Node3D) -> Vector3:
+	var b := AABB(); var first := true
+	for m: MeshInstance3D in ([o] if o is MeshInstance3D else []) + o.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null: continue
+		var x := Transform3D(); var p: Node = m
+		while p != o: x = (p as Node3D).transform * x; p = p.get_parent()
+		var q := x * m.get_aabb(); b = q if first else b.merge(q); first = false
+	return b.size * o.scale
 func rnd(a: float, b: float) -> float: return rng.randf_range(a, b)
 func stars(n: int, r0: float, r1: float) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; var b := QuadMesh.new(); b.size = Vector2.ONE * 0.09; mm.mesh = b; mm.instance_count = n
@@ -199,10 +212,19 @@ static func kinds() -> Array:
 ## Afterwards the pieces wait far below the floor, where no camera sees them: when a setting changes, the card prepares them again by itself, in the background.
 static func rehearse(under: Node, cam: Camera3D) -> void:
 	var p := "res://view/sets/rehearse.scn"; if DisplayServer.get_name() == "headless" or not ResourceLoader.exists(p): return
-	var t0 := Time.get_ticks_msec(); var o: Node3D = load(p).instantiate(); under.add_child(o); o.global_transform = cam.global_transform * Transform3D(Basis(), Vector3(0, 0, -1.2))
-	for i in 5: await under.get_tree().process_frame
-	for v in o.get_children(): if v is Light3D or v is FogVolume or v is GPUParticles3D: v.free()
-	o.global_transform = Transform3D(Basis(), Vector3(0, -80, 0)); mats.rehearsal = Time.get_ticks_msec() - t0
+	var tree := under.get_tree(); var t0 := Time.get_ticks_msec(); ResourceLoader.load_threaded_request(p)
+	while ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: await tree.process_frame
+	var o: Node3D = (ResourceLoader.load_threaded_get(p) as PackedScene).instantiate(); var t1 := Time.get_ticks_msec(); var kids := o.get_children(); for v in kids: v.owner = null; o.remove_child(v)
+	under.add_child(o); o.global_transform = cam.global_transform * Transform3D(Basis(), Vector3(0, 0, -1.2))
+	# a second, small camera, as the monitors in some places have one
+	var sv := SubViewport.new(); sv.size = Vector2i(64, 40); sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; sv.msaa_3d = Viewport.MSAA_DISABLED; sv.positional_shadow_atlas_size = 512; under.add_child(sv); var eye := Camera3D.new(); sv.add_child(eye); eye.global_transform = cam.global_transform
+	var n := 1; var last := Time.get_ticks_msec(); var worst := 0
+	while kids.size(): # one at a time while they take long, more when they are quick: the window keeps answering
+		for i in mini(n, kids.size()): o.add_child(kids.pop_front())
+		await tree.process_frame; var now := Time.get_ticks_msec(); worst = maxi(worst, now - last); n = mini(n * 2, 16) if now - last < 40 else 1; last = now
+	for i in 4: await tree.process_frame
+	for v in o.get_children(): if v is Light3D or v is FogVolume or v is GPUParticles3D or v is ReflectionProbe: v.free()
+	sv.free(); o.global_transform = Transform3D(Basis(), Vector3(0, -80, 0)); var t2 := Time.get_ticks_msec(); mats.rehearsal = "%.1f s to read, %.1f s to draw, longest picture %.1f s" % [(t1 - t0) / 1000.0, (t2 - t1) / 1000.0, worst / 1000.0]
 ## Reads everything the places need in the background. main.gd calls it once, when the menu stands.
 static func warm(under: Node) -> void: under.add_child(load("res://view/sets/warm.gd").new())
 func update(dt: float) -> void:

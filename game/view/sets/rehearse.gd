@@ -59,11 +59,8 @@ func run() -> void:
 					var tiny := QuadMesh.new(); tiny.size = Vector2.ONE * 0.004; gp.draw_pass_1 = tiny; put(gp)
 				many = true
 			elif v is Label3D:
-				var lk := "label %d %d %d %d %d" % [int(v.shaded), v.billboard, v.alpha_cut, int(v.double_sided), int(v.no_depth_test)]
-				if not seen.has(lk):
-					var l := Label3D.new(); seen[lk] = kind; l.text = "8"; l.pixel_size = 0.0002
-					for p in ["shaded", "billboard", "alpha_cut", "double_sided", "no_depth_test"]: l.set(p, v.get(p))
-					put(l)
+				var lk := "label %d %d %d %d %d %d %d %d" % [int(v.shaded), v.billboard, v.alpha_cut, int(v.double_sided), int(v.no_depth_test), v.texture_filter, v.alpha_antialiasing_mode, int(v.font is FontFile and v.font.multichannel_signed_distance_field)]
+				if not seen.has(lk): var l: Label3D = v.duplicate(0); seen[lk] = kind; l.text = "8"; l.pixel_size = 0.0002; l.transform = Transform3D(); put(l)
 			if mesh == null: continue
 			for i in mesh.get_surface_count():
 				var m: Material = v.get_active_material(i) if v is MeshInstance3D else (v.material_override if v.material_override else mesh.surface_get_material(i))
@@ -89,6 +86,7 @@ func run() -> void:
 			var qm := QuadMesh.new(); qm.size = Vector2.ONE * 0.01; qm.material = bare(sm); var o := MeshInstance3D.new(); o.mesh = qm; put(o); seen[k] = f.get_file()
 	# a lamp with a picture in front of it, a sun, fog in a box: each makes the card prepare something of its own
 	var sp := SpotLight3D.new(); sp.light_projector = dot; sp.shadow_enabled = true; sp.light_size = 0.05; sp.spot_range = 0.5; sp.light_energy = 0.1; put(sp); var su := DirectionalLight3D.new(); su.shadow_enabled = true; su.light_energy = 0.05; put(su)
+	var rp := ReflectionProbe.new(); rp.size = Vector3.ONE; rp.interior = true; rp.box_projection = true; rp.ambient_mode = ReflectionProbe.AMBIENT_COLOR; rp.enable_shadows = false; put(rp); var ar := AreaLight3D.new(); ar.shadow_enabled = true; ar.light_energy = 0.05; put(ar)
 	var fo := FogVolume.new(); fo.size = Vector3.ONE * 0.1; fo.material = FogMaterial.new(); put(fo)
 	var ps := PackedScene.new(); print("@ pack ", ps.pack(top), "  save ", ResourceSaver.save(ps, OUT, ResourceSaver.FLAG_COMPRESS)); print("@ %d kinds of material, %d things to draw" % [kept.size(), top.get_child_count()])
 	for k: String in seen: print("@   %-11s %s" % [seen[k], k.left(170)])
