@@ -2411,6 +2411,8 @@ static func on_tick(g, dt: float, minutes: float) -> void:
 static func _tick_covers(g, _dt: float, _minutes: float) -> void:
 	if g.panels:
 		_Panels.tick(g)
+		if g.state.ch == 5 and g.monitor_on() and g.panel_open("eye") and g.state.shutter and not g.save.seen.has("code_8162"):
+			_Chains.channel_five(g) # it was dark there until now
 		g._Pace.tick(g)
 		if g._Pace.calm(g):
 			g._Quiet.tick(g)

@@ -421,6 +421,12 @@ func doc(id: String) -> Dictionary:
 	return _Texts.DOCS[id] if _Texts.DOCS.has(id) else _Pace.alter(self, id, _Documents.DOCS[id])
 
 
+## The notebook has been looked through. What comes after this is new.
+func shut_notebook() -> void:
+	save.read_upto = save.seen.size()
+	save_changed.emit(save)
+
+
 func close_read() -> void:
 	if state.reading == null:
 		return
