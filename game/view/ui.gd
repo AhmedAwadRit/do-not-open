@@ -324,17 +324,17 @@ func _paint_words() -> void:
 	elif cat_a > 0.0: var kh := 32.0 * S; var px := int(22.0 * S); var t := "plain type"; var at := Vector2(cap.size.x - 44.0 * S - _w(t, px, f) - kh - 9.0 * S, cap.size.y - 66.0 * S); _plate(cap, Rect2(at - Vector2(12, 9) * S, Vector2(_w(t, px, f) + kh + 33.0 * S, 50.0 * S)), Color(DARK, 0.5), cat_a); _key(cap, at, "T", kh, cat_a); _write(cap, at + Vector2(kh + 9.0 * S, 24.0 * S), t, px, Color(WARM, 0.86 * cat_a), f)
 	if plain: return
 	var show := on_glass()
-	if not menu.is_empty() and menu_pages.size():
+	if not menu.is_empty() and menu_pages.size() and String(menu.get("text", "")) != "": # a letter is read on its own paper: main.gd empties the text
 		var i := 0; while i < menu_pages.size() - 1 and menu_age > menu_pages[i + 1].from: i += 1
 		show = [{who = menu.who, text = menu_pages[i].text, left = 9.0, age = menu_age - menu_pages[i].from + 0.05, sound = false}]
 	elif quiet: return
-	if menu.is_empty(): show = show.filter(func(l): return l.sound or captions)
+	if menu.is_empty() or String(menu.get("text", "")) == "": show = show.filter(func(l): return l.sound or captions)
 	var y := (base_y if base_y > 0.0 else cap.size.y - 44.0 * S) - 30.0 * S; if menu.is_empty() and hint_a <= 0.0 and tray_a <= 0.0: y -= 22.0 * S
 	for i in range(show.size() - 1, -1, -1): y = caption(cap, show[i], cap.size.x / 2.0, y, cap_px(), S) - 9.0 * S
 
 ## Draws one caption standing on y, returns its top. Also used for the sample on the settings form.
 func caption(on: Control, l: Dictionary, x: float, y: float, px: int, s: float, wide := -1.0) -> float:
-	var a := clampf(l.age * 12.0, 0.0, 1.0) * clampf(l.left * 5.0, 0.0, 1.0); var mode := clampi(int(sett.get("cap_color", 0)), 0, 2); var back: float = pow(clampf(sett.get("cap_back", 0.45), 0.0, 1.0), 0.55); var tint: Color = VOICE.get(l.who, WARM); var name: String = NAMES.get(l.who, "") if sett.get("cap_names", true) else ""
+	var a := clampf(l.age * 12.0, 0.0, 1.0) * clampf(l.left * 5.0, 0.0, 1.0); var mode := clampi(int(sett.get("cap_color", 0)), 0, 2); var back: float = pow(clampf(sett.get("cap_back", 0.45), 0.0, 1.0), 0.40); var tint: Color = VOICE.get(l.who, WARM); var name: String = NAMES.get(l.who, "") if sett.get("cap_names", true) else ""
 	var font: Font = fi if l.who in WIRED else f; var col := (Color.WHITE if mode == 2 else tint if mode == 1 else WARM); if l.sound: px = int(px * 0.84); col = Color(WARM, 0.9)
 	var r := rows(l.text, px, wide if wide > 0.0 else room_for_words() * 1.03); if r.is_empty(): r = PackedStringArray([l.text])
 	var lh := px * 1.28; var np := maxi(int(px * 0.66), ceili(21.0 * s)); var nh := np * 1.45 if name else 0.0; var w := _w(name, np, fb) if name else 0.0

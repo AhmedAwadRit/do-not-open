@@ -194,7 +194,7 @@ func _calendar(p: Paper, pg: Dictionary, _doc: Dictionary, _id: String) -> void:
 ## A letter that came through the door.
 func letter(p: Paper, m: Dictionary) -> void:
 	p.ground("letter"); p.words = ["Letter", m.text]; var art: bool = m.get("art") == "S"; var fs := Paper.fit("h_old", 47, [m.text], 600, 430 if art else 720, 1.18); var y := p.para("h_old", fs, Vector2(62, 190), m.text, 600, 1.18, PLUM)
-	if art: p.shape([3, 2, 1, 4, 5, 6, 9, 8, 7], Vector2(W / 2, maxf(y + 130, 690)), 96, PLUM); p.words.append("(Nine dots and one line: 3, 2, 1, 4, 5, 6, 9, 8, 7.)")
+	if art: p.shape([3, 2, 1, 4, 5, 6, 9, 8, 7], Vector2(W / 2, maxf(y + 130, 660)), 96, PLUM); p.words.append("(Nine dots and one line: 3, 2, 1, 4, 5, 6, 9, 8, 7.)")
 
 # ------------------------------------------------------------------ how you like it: form G-2, in five parts
 const PARTS := ["A Picture", "B Detail", "C Sound", "D Words", "E You"]
