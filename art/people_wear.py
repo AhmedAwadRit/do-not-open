@@ -206,11 +206,11 @@ def coat(X):
     return L
 def lab(X):
     """a long coat: laboratory, robe. The jacket, carried on to the knee as one closed skirt"""
-    L = suit(X); S = Skin([L[0], L[2]], 420000); m, n = 57, 15; th = np.linspace(-np.pi - .02, np.pi + .16, m) + np.pi; ys = np.linspace(.915, .475, n); t = np.linspace(0, 1, n); G = np.zeros((m, n, 3)); from scipy.spatial import ConvexHull
+    L = suit(X); S = Skin([L[0], L[2]], 420000); m, n = 57, 15; th = np.linspace(-np.pi - .02, np.pi + .16, m) + np.pi; ys = np.linspace(.965, .475, n); t = np.linspace(0, 1, n); G = np.zeros((m, n, 3)); from scipy.spatial import ConvexHull
     R = np.zeros((m, n)); C_ = np.zeros((n, 3))
     for j, y in enumerate(ys):
         yy = max(y, .60); q = S.P[(np.abs(S.P[:, 1] - yy) < .014) & (np.abs(S.P[:, 0]) < .22) & (S.W[:, [pm.IX[b + s_] for b in ('hand_', 'lowerarm_', 'elbow_') for s_ in 'lr']].sum(1) < .05)][:, [0, 2]]; c = (q.max(0) + q.min(0)) / 2; h = ConvexHull(q - c); d = np.stack([np.sin(th), np.cos(th)], 1); k = d @ h.equations[:, :2].T; r = np.where(k > 1e-6, -h.equations[:, 2] / np.maximum(k, 1e-6), np.inf).min(1); R[:, j] = r; C_[j] = [c[0], y, c[1]]
-    R = nd.gaussian_filter(R, (1.2, .8), mode=('wrap', 'nearest')); R = np.maximum.accumulate(R * [1] + 0, axis=1); R += .0055 + .030 * t ** 1.2 + (.0070 * np.sin(th * 7 + .6) + .0045 * np.sin(th * 4 + 2)) [:, None] * ss(.12, 1., t) + .0035 * ss(np.pi * 1.94, np.pi * 2.0, th)[:, None]
+    R = nd.gaussian_filter(R, (1.2, .8), mode=('wrap', 'nearest')); R = np.maximum.accumulate(R * [1] + 0, axis=1); R += .0025 + .0035 * ss(0, .10, t) + .030 * np.maximum(t - .10, 0) ** 1.2 / .9 ** 1.2 + (.0070 * np.sin(th * 7 + .6) + .0045 * np.sin(th * 4 + 2)) [:, None] * ss(.12, 1., t) + .0035 * ss(np.pi * 1.94, np.pi * 2.0, th)[:, None]
     for j in range(n): G[:, j] = C_[j] + np.stack([np.sin(th) * R[:, j], 0 * th, np.cos(th) * R[:, j]], 1)
     x = G[..., 0]; a = (.10 + .86 * ss(.0, .75, t))[None] * (.55 + .45 * np.abs(np.cos(th)))[:, None]; l = ss(-.085, .085, x); W = np.zeros((m, n, len(pm.NAMES))); W[..., pm.IX['hips']] = 1 - a; W[..., pm.IX['thigh_l']] = a * l; W[..., pm.IX['thigh_r']] = a * (1 - l); sk = slab('p_suit', G, np.stack([np.sin(th), 0 * th, np.cos(th)], 1)[:, None], .0022, 'skirt', W.reshape(-1, len(pm.NAMES)), back=True); L.append(sk)
     for i in range(3): q = G[-3, 1 + i * 3]; L.append(button(Skin([sk], 60000), [q[0], q[1], q[2] + .01], 'p_linen', .0085, .002, 'button')); L[-1].UV = [u * 0 + [.905, .335] for u in L[-1].UV]

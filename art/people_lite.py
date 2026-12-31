@@ -1,5 +1,5 @@
 """Blender: fewer triangles where nobody sees the difference (hands, shoes, the plain cloth of shirts and jackets).
-bash tools/blend.sh art/people_lite.py   reads and writes art/build/people/wear_*.pkl and hands.pkl"""
+bash tools/blend.sh art/people_lite.py [-- lab suit]   reads and writes art/build/people/wear_*.pkl and hands.pkl"""
 import os, sys, pickle; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, numpy as np, people_base as pb, people_mesh as pm, people_cast as pc
 def lighter(p, ratio):
@@ -19,4 +19,5 @@ if __name__ == '__main__':
     p = pickle.load(open(os.path.join(pb.OUT, 'hands.pkl'), 'rb')); os.makedirs(os.path.join(pb.OUT, 'lite'), exist_ok=True); pickle.dump(lighter(p, .52), open(os.path.join(pb.OUT, 'lite', 'hands.pkl'), 'wb'))
     for f in sorted(os.listdir(pb.OUT)):
         if not (f.startswith('wear_') and f.endswith('.pkl')) or 'cap' in f: continue
+        if '--' in sys.argv and f[5:-4] not in sys.argv[sys.argv.index('--') + 1:]: continue
         L = pickle.load(open(os.path.join(pb.OUT, f), 'rb')); print(f, sum(p.tris() for p in L)); L = [lighter(p, RATIO.get(p.mat, 1.)) if p.tris() > 1500 and RATIO.get(p.mat, 1.) < 1 else p for p in L]; print('  now', sum(p.tris() for p in L)); os.makedirs(os.path.join(pb.OUT, 'lite'), exist_ok=True); pickle.dump(L, open(os.path.join(pb.OUT, 'lite', f), 'wb'))

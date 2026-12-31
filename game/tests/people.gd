@@ -83,25 +83,56 @@ func do_square(k: String) -> void:
 			if i % 20 == 10: var c := p.position; see(c + Vector3(2.4, 1.5, 3.0), c + Vector3(0, 0.85, 0), 29.0); L.append(await snap())
 		s.sort(); if s.size(): print("feet  %-18s standing foot: mean %.3f  95%% %.3f  worst %.3f m/s  (%d samples)" % [q[3], s.reduce(func(a, b): return a + b) / s.size(), s[int(s.size() * 0.95)], s[-1], s.size()])
 	sheet(L, "square_" + k, 12)
-## every clip, seven moments each
+## every clip, eight moments each: thirteen people side by side, each doing another thing. acts=all, or the names with commas
 func do_acts(k: String) -> void:
-	await size(200, 300); await fresh(k); var n := 0; var L := []; var names: Array = Person.info.keys(); names = names.filter(func(x): return not x in ["walk", "walk_back", "strafe_l", "strafe_r", "hurry", "crouch_walk", "crouch_back", "still"]); var part := 0
-	for m: String in names:
-		var i: Dictionary = Person.info[m]; var t := 0.0; await run(0.5); p.bones.forget()
-		if i.get("pose", false) or m == "talk": p.pose(m) if i.layer == "upper" else p.loop(m) if i.layer == "full" else p.torch(true); await run(0.5)
-		elif m in ["sit_down", "sit"]: p.sit(true)
-		elif m == "stand_up": p.sit(false)
-		elif m == "crouch": p.crouch(true)
-		else: p.act(m)
-		for j in 7: await run(maxf(float(i.dur), 0.6) / 7.2); see(Vector3(1.9, 1.3, 2.9), Vector3(0, 0.88, 0), 33.0); L.append(await snap())
-		if i.get("pose", false) or m == "talk": p.pose(""); p.loop(""); p.torch(false)
-		if m == "crouch": p.crouch(false)
-		if m == "sit_down": await run(0.4)
-		else: await run(0.5)
-		if m == "sit": await run(0.1)
-		print("clip ", L.size() / 7, " ", m)
-		if L.size() >= 7 * 14: sheet(L, "acts_%d" % part, 14); part += 1; L = []
-	if L.size(): sheet(L, "acts_%d" % part, 14)
+	await size(1300, 210); if p: p.queue_free(); p = null
+	var skip := ["walk", "walk_back", "strafe_l", "strafe_r", "hurry", "crouch_walk", "crouch_back", "still"]; var names: Array = Array(k.split(",")) if k != "all" and k != "guard" else Person.info.keys().filter(func(x): return not x in skip) if Person.info else []
+	if names.is_empty(): var w := Person.new(); add_child(w); w.build("guard"); w.free(); names = Person.info.keys().filter(func(x): return not x in skip)
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 2.1; cam.look_at_from_position(Vector3(0, 2.2, 6), Vector3(0, 0.93, 0))
+	for part in ceili(names.size() / 13.0):
+		var L := []; var all: Array[Person] = []; var m: Array = names.slice(part * 13, part * 13 + 13)
+		for i in m.size(): var q := Person.new(); add_child(q); q.build("guard_1974" if String(m[i]).begins_with("cap") else "relief" if i % 2 else "guard", 2); q.place(Vector3((i - 6) * 1.0, 0, 0), 0.65); all.append(q)
+		await some(all, 0.4)
+		for i in m.size():
+			var q := all[i]; var n := String(m[i])
+			if n in ["sit_down", "sit"]: q.sit(true, n == "sit")
+			elif n == "stand_up": q.sit(true, true)
+			elif n == "crouch": q.crouch(true)
+			elif n == "torch": q.torch(true)
+			else: q.act(n)
+		for j in 8:
+			await some(all, 0.05 if j == 0 else 0.33); L.append(await snap())
+			if j == 0 and m.has("stand_up"): all[m.find("stand_up")].sit(false)
+		sheet(L, "acts_%d" % part, 1); print("acts ", part, ": ", m)
+		for q in all: q.free()
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+func some(all: Array[Person], t: float) -> void:
+	for i in maxi(1, roundi(t * 30)):
+		for q in all: q.drive(Vector3.ZERO, q.facing, 0.0, 1 / 30.0)
+		await get_tree().process_frame
+## sitting, for the skirt of a long coat
+func do_sat(k: String) -> void:
+	await size(420, 480); await fresh(k); p.sit(true, true); await run(1.2); var L := []
+	for a: float in [0.0, 0.8, 1.571, 2.6]: see(Vector3(sin(a) * 2.6, 1.0, cos(a) * 2.6), Vector3(0, 0.62, 0), 32.0); await run(0.05); L.append(await snap())
+	sheet(L, "sat_" + k)
+## walk_to(): three legs and a side step, seen from above and in front; the standing foot is measured
+func do_stroll(k: String) -> void:
+	await size(320, 420); await fresh(k); var L := []; var s := []; var last := {}; p.place(Vector3(-1.4, 0, -0.8), 0.0); await get_tree().process_frame; var t := 0.0;
+	for q: Array in [[Vector3(0.6, 0, -0.8), 1.2, INF, "", 0.0], [Vector3(0.6, 0, 0.7), 1.0, 0.0, "", 0.0], [Vector3(0.25, 0, 0.7), 1.0, 0.0, "", 0.0], [Vector3(0.25, 0, -0.2), 0.8, 0.0, "back", 0.0], [Vector3(-1.2, 0, 0.6), 1.0, 0.5, "", 3.0]]:
+		var from := t; var on := [true]; p.arrived.connect(func(): on[0] = false, CONNECT_ONE_SHOT); p.walk_to(q[0], q[1], q[2], q[3], q[4])
+		while on[0] and t - from < 12.0:
+			await get_tree().process_frame; var d := get_process_delta_time(); t += d
+			for h: String in ["l", "r"]:
+				var low := INF; var sp := INF
+				for b: String in ["foot_", "ball_"]:
+					var w := p.bone_at(b + h); var y := w.y - (0.07 if b == "foot_" else 0.028); var kk := b + h
+					if last.has(kk) and y < 0.03: sp = minf(sp, Vector2(w.x - last[kk].x, w.z - last[kk].z).length() / d)
+					last[kk] = w; low = minf(low, y)
+				if low < 0.012 and sp < INF: s.append(sp)
+			if t > L.size() * 0.42: see(Vector3(-0.3, 1.9, 5.2), Vector3(-0.35, 0.72, 0), 36.0); L.append(await snap())
+		print("stroll to ", q[0], " in ", snappedf(t - from, 0.01), " s, off by ", snappedf(p.position.distance_to(q[0]), 0.001), " m, yaw ", snappedf(p.rotation.y, 0.01), " asked ", q[2])
+	s.sort(); if s.size(): print("feet  %-18s standing foot: mean %.3f  95%% %.3f  worst %.3f m/s  (%d samples)" % ["walk_to", s.reduce(func(x, y): return x + y) / s.size(), s[int(s.size() * 0.95)], s[-1], s.size()])
+	sheet(L, "stroll_" + k, 12)
 ## hard cases for the joints
 func do_poses(k: String) -> void:
 	await size(420, 560); await fresh(k); var L := []

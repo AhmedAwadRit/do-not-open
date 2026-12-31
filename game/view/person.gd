@@ -21,6 +21,19 @@ const CAST := {
 	"cleaner": {"head": "d", "wear": "coat", "shirt": "#7d95a8", "apron": "#3f6b78", "legs": "#35383d", "size": 0.95},
 	"lab": {"head": "d", "wear": "lab", "suit": "#e6e8e4", "legs": "#2b2e36", "size": 0.97},
 	"robe": {"head": "c", "wear": "lab", "suit": "#5a1520", "legs": "#1a1012"},
+	"officer": {"head": "f", "wear": "tunic", "suit": "#141d36", "legs": "#121a30", "size": 1.02, "cap": true},
+	"officer_2": {"head": "c", "wear": "tunic", "suit": "#141d36", "legs": "#121a30", "size": 1.04, "cap": true},
+	"soldier": {"head": "c", "wear": "tunic", "suit": "#4a5632", "legs": "#3e4829"},
+	"keith": {"head": "e", "wear": "uniform", "shirt": "#d08a4e", "legs": "#2a2d33", "size": 0.98},
+	"starter": {"head": "b", "wear": "uniform", "shirt": "#b4c9df", "legs": "#1d222d", "size": 0.985},
+	"pyjamas": {"head": "g", "wear": "lab", "suit": "#56688c", "legs": "#8c9cb6", "size": 0.98},
+	"workman": {"head": "f", "wear": "lab", "suit": "#776744", "legs": "#3a3833"},
+	"workman_2": {"head": "g", "wear": "lab", "suit": "#776744", "legs": "#2f3238", "size": 0.98},
+	"commuter": {"head": "d", "wear": "lab", "suit": "#6a2232", "legs": "#1d1b1f", "size": 0.95},
+	"child_1": {"head": "g", "wear": "lab", "suit": "#d9a51b", "legs": "#29303e", "size": 0.60, "child": 1.30},
+	"child_2": {"head": "b", "wear": "lab", "suit": "#d9a51b", "legs": "#3a2f38", "size": 0.57, "child": 1.32},
+	"child_3": {"head": "a", "wear": "lab", "suit": "#c4472e", "legs": "#29303e", "size": 0.62, "child": 1.29},
+	"child_4": {"head": "f", "wear": "lab", "suit": "#d9a51b", "legs": "#2d3a33", "size": 0.58, "child": 1.31},
 	"guest_1": {"head": "g", "wear": "suit", "suit": "#3b1f2a", "legs": "#1a1718", "size": 0.98},
 	"guest_2": {"head": "c", "wear": "suit", "suit": "#15161a", "legs": "#15161a", "size": 1.05},
 	"guest_3": {"head": "d", "wear": "suit", "suit": "#4a4636", "legs": "#2a2822", "size": 0.95},
@@ -34,6 +47,8 @@ const TOP := ["neck_01", "neck_02", "head", "jaw", "eye_l", "eye_r"]
 const UPPER := ["spine_02", "spine_03", "neck_01", "neck_02", "head", "jaw", "eye_l", "eye_r"]
 ## the end of a walk_to() or turn_to()
 signal arrived
+## a foot has come down, for the sound of it
+signal step(at: Vector3)
 static var moves: AnimationLibrary
 static var info: Dictionary
 static var mats: Dictionary
@@ -92,7 +107,8 @@ func build(k: Variant, d := 2) -> Person:
 			var n := {}
 			for i in mi.mesh.get_blend_shape_count(): n[String(mi.mesh.get_blend_shape_name(i))] = i
 			faces.append([mi, n])
-	_animate(c); bones = Bones.new(); bones.who = self; bones.far = d == 0; sk.add_child(bones); bones.setup(sk); layers(1); return self
+	_animate(c); if c.has("child"): sk.set_bone_pose_scale(sk.find_bone("head"), Vector3.ONE * float(c.child))
+	bones = Bones.new(); bones.who = self; bones.far = d == 0; sk.add_child(bones); bones.setup(sk); layers(1); return self
 
 ## what the cameras of the game see it as: 1 everybody, 2 only cameras and mirrors, 4 only the monitor
 func layers(mask: int) -> void:
@@ -186,6 +202,7 @@ func drive(velocity: Vector3, yaw: float, pitch: float, dt: float) -> void:
 ##   await p.walk_to(Vector3(0.2, 0, -1.4), 1.2, PI)
 ## how: "" as people do (a step to the side when it is less than half a metre), "back" backwards, "keep" without turning. seconds: be there in this time, whatever the speed
 func walk_to(target: Vector3, speed := 1.2, end := INF, how := "", seconds := 0.0) -> Signal:
+	if sk == null: return arrived
 	var d := target - global_position; var far := Vector2(d.x, d.z).length(); auto = true; sit(false)
 	if how == "" and far < 0.45: how = "keep"
 	if seconds > 0.0:
@@ -193,7 +210,12 @@ func walk_to(target: Vector3, speed := 1.2, end := INF, how := "", seconds := 0.
 		if how != "keep": t -= maxf(absf(wrapf(to + (PI if how == "back" else 0.0) - yaw, -PI, PI)) - 0.8, 0.0) / 2.4; yaw = to
 		if end < INF: t -= maxf(absf(wrapf(end - yaw, -PI, PI)) - 0.3, 0.0) / 2.4 + 0.2
 		t = maxf(t, 0.4); speed = clampf((t - sqrt(maxf(t * t - 2.45 * far, 0.0))) / 1.225, 0.25, 2.7)
-	walk = {"to": target, "v": minf(Vector2(vel.x, vel.z).length(), speed), "w": 0.0, "speed": speed, "end": end, "how": how, "all": maxf(far, 0.001), "y": global_position.y}; return arrived
+	walk = {"to": target, "via": [], "v": minf(Vector2(vel.x, vel.z).length(), speed), "w": 0.0, "speed": speed, "end": end, "how": how, "all": maxf(far, 0.001), "y": global_position.y}; return arrived
+## the same past several points, without a stop between them: await p.walk_along([Vector3(-1.5, 0, 1.2), Vector3(0.1, 0, 1.0)], 1.1, PI / 2)
+func walk_along(points: Array, speed := 1.2, end := INF) -> Signal:
+	var all := 0.0; var at := global_position
+	for q: Vector3 in points: all += at.distance_to(q); at = q
+	walk_to(points[0], speed, end); walk.how = ""; walk.via = points.slice(1); walk.to = points[0]; walk.last = points[-1]; walk.all = maxf(all, 0.001); return arrived
 ## turns on the spot, to a yaw or towards a point of the world
 func turn_to(to: Variant) -> Signal: return walk_to(global_position, 1.0, atan2(to.x - global_position.x, to.z - global_position.z) if to is Vector3 else float(to), "keep")
 func halt() -> void:
@@ -201,12 +223,18 @@ func halt() -> void:
 func _stroll(dt: float) -> void:
 	if walk.is_empty() or dt <= 0.0: return
 	if is_visible_in_tree() and String(sm.get_current_node()) in ["sit", "sit_down", "stand_up"]: return
-	var d: Vector3 = walk.to - global_position; d.y = 0.0; var left := d.length(); var yaw := global_rotation.y; var want := yaw; var way := atan2(d.x, d.z)
+	var d: Vector3 = walk.to - global_position; d.y = 0.0; var near := d.length()
+	if walk.via and near < 0.35: walk.to = walk.via.pop_front(); d = walk.to - global_position; d.y = 0.0; near = d.length()
+	var left := near; var at: Vector3 = walk.to
+	for q: Vector3 in walk.via: left += at.distance_to(q); at = q
+	var yaw := global_rotation.y; var want := yaw; var way := atan2(d.x, d.z)
 	if left > 0.25 and walk.how != "keep": want = way + (PI if walk.how == "back" else 0.0)
 	elif float(walk.end) < INF: want = walk.end
 	var off := wrapf(want - yaw, -PI, PI); var top: float = float(walk.speed) * (1.0 - smoothstep(0.5, 1.2, absf(off))) if left > 0.25 else float(walk.speed)
 	walk.v = move_toward(walk.v, minf(top, sqrt(2.6 * left) + 0.03), dt * 2.2); walk.w = move_toward(walk.w, clampf(off * 4.5, -2.6, 2.6), dt * 12.0); rotation.y += float(walk.w) * dt; bones.turn = clampf(off, -1.1, 1.1)
-	var go := minf(float(walk.v) * dt, left); left -= go; var p := global_position + (d.normalized() * go if go > 0.0 else Vector3.ZERO); p.y = lerpf((walk.to as Vector3).y, walk.y, clampf(left / float(walk.all), 0.0, 1.0)); global_position = p
+	var go := minf(float(walk.v) * dt, near); left -= go
+	if walk.how == "" and left > 0.3: way = lerp_angle(way, yaw, 0.65 * smoothstep(0.3, 0.8, near)) # round the corner, not across it
+	var p := global_position + Vector3(sin(way), 0, cos(way)) * go; p.y = lerpf((walk.get("last", walk.to) as Vector3).y, walk.y, clampf(left / float(walk.all), 0.0, 1.0)); global_position = p
 	if left < 0.004 and absf(off) < 0.02: walk = {}; bones.turn = 0.0; arrived.emit()
 func _process(dt: float) -> void:
 	_stroll(dt)
@@ -257,9 +285,9 @@ func pose(n: String, after := 0.0) -> void:
 	if n: ((tree.tree_root as AnimationNodeBlendTree).get_node("pose_clip") as AnimationNodeAnimation).animation = n
 	if n and pose_to == 0.0 and after > 0.0: pose_w = 0.6
 	pose_name = n; pose_to = 1.0 if n else 0.0
-## a loop for the whole body that is not walking: wheel, wheel_hold, "" to stop
-func loop(n: String) -> void:
-	if n: doing_full = true; ((tree.tree_root as AnimationNodeBlendTree).get_node("full_clip") as AnimationNodeAnimation).animation = n; tree.set("parameters/full_seek/scale", 1.0); tree.set("parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+## a loop for the whole body that is not walking: wheel, wheel_hold, climb, tiptoe, breathless, "" to stop. pace: how fast it goes
+func loop(n: String, pace_ := 1.0) -> void:
+	if n: doing = ""; doing_full = true; ((tree.tree_root as AnimationNodeBlendTree).get_node("full_clip") as AnimationNodeAnimation).animation = n; tree.set("parameters/full_seek/scale", pace_); tree.set("parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	else: tree.set("parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 ## hands stay on two points of the world for as long as wanted (INF lets go)
 func hand_to(hand: String, p: Vector3) -> void:
@@ -280,6 +308,26 @@ func cap_to_hand(hand := "r") -> void:
 	var h := sk.find_bone("head"); var g := sk.global_transform; var on: Transform3D = g * sk.get_bone_global_pose(h) if bones.done.is_empty() else bones.done[h]; var i := sk.find_bone("hand_" + hand); var at: Transform3D = g * sk.get_bone_global_pose(i) if bones.done.is_empty() else bones.done[i]
 	for m in caps: var a := BoneAttachment3D.new(); a.bone_name = "hand_" + hand; sk.add_child(a); m.skeleton = NodePath(""); m.skin = null; m.get_parent().remove_child(m); a.add_child(m); m.transform = at.affine_inverse() * on * sk.get_bone_global_rest(h).affine_inverse()
 	caps.clear()
+## how high the top of the head is, standing straight
+func crown() -> float:
+	var y := 0.0; for m in meshes: if m.name.begins_with("Skin") or m.name.begins_with("Head"): y = maxf(y, m.mesh.get_aabb().end.y)
+	return y * model.scale.y * (sk.motion_scale if sk.motion_scale > 0.0 else 1.0) if y > 0.5 else 1.74 * model.scale.y
+## a hat, a helmet: the node's own middle comes `sink` below the top of the head and stays with it
+func put_on(node: Node3D, sink := 0.03) -> void:
+	if node.get_parent() and node.get_parent() != self: node.get_parent().remove_child(node)
+	if node.get_parent() == null: add_child(node)
+	node.position = Vector3(node.position.x, crown() - sink, node.position.z); pin_to(node, "head")
+## stands still for ever, as a picture or a figure does: no breath, no blink, no work for the computer
+func freeze() -> void: auto = false; halt(); tick(0.0)
+## of stone, of wax, of anything: every part gets the material, the hair keeps its shape and takes the colour
+func carve(m: Material, hair: Color) -> void:
+	for x in meshes:
+		if x.name in ["Lashes", "Cornea"]: x.visible = false; continue
+		for i in x.mesh.get_surface_count():
+			var o := x.get_surface_override_material(i)
+			if o is ShaderMaterial and x.name.begins_with("Hair"): var h: ShaderMaterial = o.duplicate(); h.set_shader_parameter("tint", hair); h.set_shader_parameter("grey", 0.0); x.set_surface_override_material(i, h)
+			else: x.set_surface_override_material(i, m)
+	freeze()
 ## bent forward from the waist with the face up, 0..1: how the tall one looks down at people
 func stoop(amount: float) -> void: bones.stoop = amount
 func torch(on: bool) -> void: lit_to = 1.0 if on else 0.0
@@ -296,7 +344,7 @@ func look_at_point(p: Vector3) -> void: bones.look = p
 ## blink smile sad fear angry purse wide squint, 0..1
 func express(n: String, amount: float) -> void: mood[n] = clampf(amount, 0.0, 1.0)
 ## after a jump to another place: forget where the feet were
-func place(p: Vector3, yaw: float) -> void: global_position = p; facing = yaw; rotation.y = yaw; placed = true; vel = Vector3.ZERO; bones.forget()
+func place(p: Vector3, yaw: float) -> void: global_position = p; facing = yaw; rotation.y = yaw; placed = true; vel = Vector3.ZERO; walk = {}; bones.done.clear(); bones.forget()
 ## where a bone was drawn last, in the world: head, hand_r, grip_r (the middle of the grip), index_03_r, foot_l, ball_l ...
 func bone_at(n: String) -> Vector3: var i := sk.find_bone(n); return (sk.global_transform * sk.get_bone_global_pose(i)).origin if bones.done.is_empty() else (bones.done[i] as Transform3D).origin
 func _face(dt: float) -> void:
@@ -339,8 +387,8 @@ class Bones extends SkeletonModifier3D:
 			for q: Array in [["spine_01", 0.26], ["spine_02", 0.24], ["spine_03", 0.20], ["neck_01", -0.14], ["neck_02", -0.18], ["head", -0.26]]: add_turn(ix[q[0]], Basis(Vector3.RIGHT, stoop * q[1]))
 		_head(d)
 		if not far: _legs(d); _arms(d)
-		_helpers(); var g := s.global_transform; done.resize(rest.size())
-		for i in rest.size(): done[i] = g * s.get_bone_global_pose(i)
+		_helpers(); var g := s.global_transform; done.resize(rest.size() if not far else 0)
+		for i in done.size(): done[i] = g * s.get_bone_global_pose(i)
 	func _head(d: float) -> void:
 		var y := turn; var p := nod; var gy := 0.0; var gp := 0.0
 		if look.is_finite():
@@ -357,7 +405,7 @@ class Bones extends SkeletonModifier3D:
 			if (f.p as Vector3).distance_to(w) > 0.7 * k: f.on = false; f.off = Vector3.ZERO; f.bo = 0.0; f.step = -1.0
 			if f.step >= 0.0:
 				f.step += d / 0.30; var t := smoothstep(0.0, 1.0, minf(f.step, 1.0)); f.p = (f.from as Vector3).lerp(w, t); f.b = Basis(Quaternion(f.fb).slerp(Quaternion(b), t)); var up := sin(PI * minf(f.step, 1.0)) * 0.05 * k
-				if f.step >= 1.0: f.step = -1.0; f.on = true; f.p = w; f.b = b
+				if f.step >= 1.0: f.step = -1.0; f.on = true; f.p = w; f.b = b; who.step.emit(w)
 				want[h] = [gi * ((f.p as Vector3) + Vector3.UP * up), g.basis.inverse() * (f.b as Basis)]; continue
 			var down: bool = high < (0.03 if still else 0.075); var slow: bool = v.length() < (0.42 if not still else 9.0) * maxf(k, 0.6)
 			if f.on:
@@ -365,7 +413,7 @@ class Bones extends SkeletonModifier3D:
 				if still and high < 0.05:
 					if (e.length() > 0.085 * k or a > 0.50) and float(o.step) < 0.0: f.step = 0.0; f.from = f.p; f.fb = f.b
 				elif not down or not slow or e.length() > 0.14 * k: f.on = false; f.off = Vector3(f.p.x - w.x, 0, f.p.z - w.z); f.bo = 1.0; f.fb = f.b
-			elif down and slow and (f.off as Vector3).length() < 0.03: f.on = true; f.p = w + f.off; f.b = b
+			elif down and slow and (f.off as Vector3).length() < 0.03: f.on = true; f.p = w + f.off; f.b = b; who.step.emit(w)
 			if f.on: f.p.y = w.y; var q: Basis = f.b if still else b; want[h] = [gi * (f.p as Vector3), g.basis.inverse() * q]
 			else: f.off = (f.off as Vector3).lerp(Vector3.ZERO, 1.0 - exp(-d * 11.0)); var fp: Vector3 = w + (f.off as Vector3); want[h] = [gi * fp, g.basis.inverse() * b]; f.p = fp
 		for h: String in want: var l: Limb = leg[h]; var o := s.get_bone_global_pose(l.a).origin; var q: Vector3 = want[h][0] - o; var r := (l.la + l.lb) * 0.997; need = maxf(need, -q.y - sqrt(maxf(r * r - q.x * q.x - q.z * q.z, 0.0)))
