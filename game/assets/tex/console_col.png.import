@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b66y3uyb6acmn"
-path.bptc="res://.godot/imported/console_col.png-f57a80c1fdd20a990aeadc81a13a67fc.bptc.ctex"
+path.s3tc="res://.godot/imported/console_col.png-f57a80c1fdd20a990aeadc81a13a67fc.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/console_col.png"
-dest_files=["res://.godot/imported/console_col.png-f57a80c1fdd20a990aeadc81a13a67fc.bptc.ctex"]
+dest_files=["res://.godot/imported/console_col.png-f57a80c1fdd20a990aeadc81a13a67fc.s3tc.ctex"]
 
 [params]
 

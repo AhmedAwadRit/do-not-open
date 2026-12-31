@@ -76,6 +76,7 @@ var mir_mid := Vector3.ZERO
 var mir_size := Vector2.ONE
 var col_lit := [0.0, 0.0, 0.0, 0.0]
 var puffs := []
+var desk := Desk.new() ## the covers and everything on the console that is not one straight line
 var pressed := {} ## node name -> how far a button is still down
 
 func build(rules: GameRules) -> void:
@@ -100,6 +101,7 @@ func build(rules: GameRules) -> void:
 	_labels()
 	_place()
 	_spots()
+	desk.build(self)
 	_mirror()
 	vending.build(self); Fur.grow(n.cat)
 	k.chair = Vector2(0.12, -0.55)
@@ -271,7 +273,7 @@ func _place() -> void:
 	_put("p_redcard", "redcard", "at_p_redcard", Transform3D(Basis(Vector3.UP, 0.3), Vector3(0, 0, 0))); _put("p_signhalf", "signhalf", "at_p_signhalf", Transform3D(Basis(Vector3.BACK, 0.1) * Basis(Vector3.RIGHT, -0.15), Vector3(0, 0.005, -0.02)).scaled_local(Vector3.ONE * 0.72)); _put("p_pizza", "pizza", "at_lift", lie.call(0.4))
 	# the handbook lives in the paper rest at the right end of the desk
 	var hb := item("handbookc"); add_child(hb); hb.transform = desk_at(0.925, -0.185, -0.014); placed.handbook = hb; n["handbook@"] = hb
-	var gb := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.030; cy.bottom_radius = 0.033; cy.height = 0.026; gb.mesh = cy; gb.material_override = Mats.flat(Color(1.0, 0.70, 0.22), 0.16, 1.0, 0.25, Color(1.0, 0.65, 0.15)); add_child(gb); gb.transform = desk_at(-0.44, -0.25, -0.02); placed.gold = gb; n["gold@"] = gb
+	var gb := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.030; cy.bottom_radius = 0.033; cy.height = 0.026; gb.mesh = cy; gb.material_override = Mats.flat(Color(1.0, 0.70, 0.22), 0.16, 1.0, 0.25, Color(1.0, 0.65, 0.15)); add_child(gb); gb.transform = desk_at(-0.010, -0.300, -0.036); placed.gold = gb; n["gold@"] = gb
 
 ## A place on the sloping desk top: right, away from you, up out of the panel.
 static func desk_at(u: float, v: float, w: float) -> Transform3D:
@@ -419,7 +421,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	for i in 49: _paint("mx_%02d" % i, Mats.get_mat("m_matrix_on" if s.matrix[i] and power else "m_matrix"))
 	labels.code.text = "" if not power else (s.kp_msg if s.kp_msg else String(s.kp).rpad(4, "-")); labels.year.text = str(s.year) if power else ""
 	labels.count.text = "" if not power else (count_text if count_text else ("%03d" % ceili(s.cd) if s.cd != null and s.cd is float else ("%03d" % int(s.cd) if s.cd != null else "---")))
-	var gp := glide("gold", 1.0 if s.hb.size() >= 7 else 0.0, 1.6, dt); placed.gold.transform = desk_at(-0.44, -0.25, -0.022 + 0.034 * gp); placed.gold.visible = gp > 0.02
+	var gp := glide("gold", 1.0 if s.hb.size() >= 7 else 0.0, 1.6, dt); placed.gold.transform = desk_at(-0.010, -0.300, -0.036 + 0.048 * smoothstep(0.35, 1.0, gp)); placed.gold.visible = gp > 0.02
 	if led_done != g.found_count():
 		led_done = g.found_count()
 		for i in 26: _paint("led_%02d" % i, Mats.get_mat("m_led_on" if i < ceili(led_done / 6.0) else "m_led"))
@@ -479,6 +481,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	for i in 4:
 		col_lit[i] = maxf(0.0, col_lit[i] - dt); var cm: StandardMaterial3D = Mats.get_mat("m_col%d" % i); cm.emission_enabled = true; cm.emission = COLS[i]; cm.emission_energy_multiplier = 3.2 * minf(1.0, col_lit[i] * 8.0)
 	k.dial = lerpf(k.get("dial", 0.0), k.get("dial_to", 0.0), 1.0 - exp(-dt * 14.0)); _turn("safe_dial", Vector3.BACK, k.dial * TAU / 100.0)
+	desk.update(dt)
 	_puff(dt); _people(dt)
 	_figure(s); _chair(dt, s); _cctv(dt, s, cam); _reflect(cam); _rest()
 

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cen0reybhodaj"
-path.bptc="res://.godot/imported/monitor_col.png-b5faf0687658ea6d0ed4da4c77ea8dfc.bptc.ctex"
+path.s3tc="res://.godot/imported/monitor_col.png-b5faf0687658ea6d0ed4da4c77ea8dfc.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/monitor_col.png"
-dest_files=["res://.godot/imported/monitor_col.png-b5faf0687658ea6d0ed4da4c77ea8dfc.bptc.ctex"]
+dest_files=["res://.godot/imported/monitor_col.png-b5faf0687658ea6d0ed4da4c77ea8dfc.s3tc.ctex"]
 
 [params]
 
