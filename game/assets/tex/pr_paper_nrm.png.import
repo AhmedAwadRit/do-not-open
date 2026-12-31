@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cn64n0bf30fwb"
-path.bptc="res://.godot/imported/pr_paper_nrm.png-f2e9b6031565fc3da510c4ef263ad72f.bptc.ctex"
+path.s3tc="res://.godot/imported/pr_paper_nrm.png-f2e9b6031565fc3da510c4ef263ad72f.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/pr_paper_nrm.png"
-dest_files=["res://.godot/imported/pr_paper_nrm.png-f2e9b6031565fc3da510c4ef263ad72f.bptc.ctex"]
+dest_files=["res://.godot/imported/pr_paper_nrm.png-f2e9b6031565fc3da510c4ef263ad72f.s3tc.ctex"]
 
 [params]
 

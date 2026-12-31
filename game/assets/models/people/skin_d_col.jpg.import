@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1cycp5j21bid"
-path.s3tc="res://.godot/imported/skin_d_col.jpg-3842b9d911ee8f6bbc3ce9f76990e57d.s3tc.ctex"
+path.bptc="res://.godot/imported/skin_d_col.jpg-3842b9d911ee8f6bbc3ce9f76990e57d.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/models/people/skin_d_col.jpg"
-dest_files=["res://.godot/imported/skin_d_col.jpg-3842b9d911ee8f6bbc3ce9f76990e57d.s3tc.ctex"]
+dest_files=["res://.godot/imported/skin_d_col.jpg-3842b9d911ee8f6bbc3ce9f76990e57d.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

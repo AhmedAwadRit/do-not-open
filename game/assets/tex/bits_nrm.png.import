@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwmm2dxsaprsi"
-path.bptc="res://.godot/imported/bits_nrm.png-f4523dcc74c3fe01da4f12087dadb513.bptc.ctex"
+path.s3tc="res://.godot/imported/bits_nrm.png-f4523dcc74c3fe01da4f12087dadb513.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/bits_nrm.png"
-dest_files=["res://.godot/imported/bits_nrm.png-f4523dcc74c3fe01da4f12087dadb513.bptc.ctex"]
+dest_files=["res://.godot/imported/bits_nrm.png-f4523dcc74c3fe01da4f12087dadb513.s3tc.ctex"]
 
 [params]
 

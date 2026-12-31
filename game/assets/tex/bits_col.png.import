@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/bits_col.png-3415b0312bc83ba94d584a2952db9dcc
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

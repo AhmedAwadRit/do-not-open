@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/w_plaster_a.webp-d31c41bec3b733ab8b0cb348b50e
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

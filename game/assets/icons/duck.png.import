@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://1naod5w4oryj"
-path.s3tc="res://.godot/imported/duck.png-0af0207b6cf3be14d3b7e2cecdff63b6.s3tc.ctex"
+path.bptc="res://.godot/imported/duck.png-0af0207b6cf3be14d3b7e2cecdff63b6.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/duck.png"
-dest_files=["res://.godot/imported/duck.png-0af0207b6cf3be14d3b7e2cecdff63b6.s3tc.ctex"]
+dest_files=["res://.godot/imported/duck.png-0af0207b6cf3be14d3b7e2cecdff63b6.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

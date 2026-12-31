@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/t_rock.png-1dca5e208c794a808b84c05ad5d87eeb.b
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

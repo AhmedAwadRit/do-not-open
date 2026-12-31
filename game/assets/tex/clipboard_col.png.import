@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/clipboard_col.png-4d3994fcb8e48e6bf3fc0e0bcc1
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

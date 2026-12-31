@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0vqbgy7g44vf"
-path.bptc="res://.godot/imported/pr_wall_nrm.png-6159ead0bd903680afe54526b58e6345.bptc.ctex"
+path.s3tc="res://.godot/imported/pr_wall_nrm.png-6159ead0bd903680afe54526b58e6345.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/pr_wall_nrm.png"
-dest_files=["res://.godot/imported/pr_wall_nrm.png-6159ead0bd903680afe54526b58e6345.bptc.ctex"]
+dest_files=["res://.godot/imported/pr_wall_nrm.png-6159ead0bd903680afe54526b58e6345.s3tc.ctex"]
 
 [params]
 

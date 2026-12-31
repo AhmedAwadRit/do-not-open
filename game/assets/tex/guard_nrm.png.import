@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cf3o6iuab3uq7"
-path.bptc="res://.godot/imported/guard_nrm.png-1bc9a4dcc023e9df8551c68640912869.bptc.ctex"
+path.s3tc="res://.godot/imported/guard_nrm.png-1bc9a4dcc023e9df8551c68640912869.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/guard_nrm.png"
-dest_files=["res://.godot/imported/guard_nrm.png-1bc9a4dcc023e9df8551c68640912869.bptc.ctex"]
+dest_files=["res://.godot/imported/guard_nrm.png-1bc9a4dcc023e9df8551c68640912869.s3tc.ctex"]
 
 [params]
 

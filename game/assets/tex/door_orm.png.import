@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0y2krqcft8ms"
-path.bptc="res://.godot/imported/door_orm.png-8cc422ea180d23ce4ce639b813a24d12.bptc.ctex"
+path.s3tc="res://.godot/imported/door_orm.png-8cc422ea180d23ce4ce639b813a24d12.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/door_orm.png"
-dest_files=["res://.godot/imported/door_orm.png-8cc422ea180d23ce4ce639b813a24d12.bptc.ctex"]
+dest_files=["res://.godot/imported/door_orm.png-8cc422ea180d23ce4ce639b813a24d12.s3tc.ctex"]
 
 [params]
 

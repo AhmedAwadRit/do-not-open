@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjqbs2qc6g5dx"
-path.bptc="res://.godot/imported/west_orm.png-2313e76f65b37e840ffb31df5f01e30c.bptc.ctex"
+path.s3tc="res://.godot/imported/west_orm.png-2313e76f65b37e840ffb31df5f01e30c.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/west_orm.png"
-dest_files=["res://.godot/imported/west_orm.png-2313e76f65b37e840ffb31df5f01e30c.bptc.ctex"]
+dest_files=["res://.godot/imported/west_orm.png-2313e76f65b37e840ffb31df5f01e30c.s3tc.ctex"]
 
 [params]
 

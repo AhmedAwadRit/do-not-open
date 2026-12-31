@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/w_grass_b.webp-d4b3b4e0e411d067da364bf7c59a1e
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

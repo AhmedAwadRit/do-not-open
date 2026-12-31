@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/t_tally.png-6d8294bef38839ec1c35ff8a0972135a.
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

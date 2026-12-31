@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/p_ogee.webp-f412acb3ab8ca0cd0b42a63de3a784fa.
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cicum1pspl6jj"
-path.s3tc="res://.godot/imported/photo_n.webp-a67b8a09686204214eabbe30b7409263.s3tc.ctex"
+path.bptc="res://.godot/imported/photo_n.webp-a67b8a09686204214eabbe30b7409263.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/doc/photo_n.webp"
-dest_files=["res://.godot/imported/photo_n.webp-a67b8a09686204214eabbe30b7409263.s3tc.ctex"]
+dest_files=["res://.godot/imported/photo_n.webp-a67b8a09686204214eabbe30b7409263.bptc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

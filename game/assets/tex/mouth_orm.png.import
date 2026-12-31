@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://v5yn86j3ib8b"
-path.bptc="res://.godot/imported/mouth_orm.png-2ef61663510eff9a30726b8c434608a7.bptc.ctex"
+path.s3tc="res://.godot/imported/mouth_orm.png-2ef61663510eff9a30726b8c434608a7.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/mouth_orm.png"
-dest_files=["res://.godot/imported/mouth_orm.png-2ef61663510eff9a30726b8c434608a7.bptc.ctex"]
+dest_files=["res://.godot/imported/mouth_orm.png-2ef61663510eff9a30726b8c434608a7.s3tc.ctex"]
 
 [params]
 

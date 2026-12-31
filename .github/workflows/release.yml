@@ -10,6 +10,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - name: Get Godot and its Windows template
@@ -26,9 +27,12 @@ jobs:
       - name: Play every ending against the rules
         run: ./godot --headless --path game --script res://tests/run.gd
       - name: Export
+        # With a picture, drawn by the processor: without one Godot leaves the shaders uncompiled and every first door stops the game for seconds.
         run: |
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libxcursor1 libxinerama1 libxrandr2 libxi6 libxkbcommon0 libxkbcommon-x11-0 > /dev/null
           mkdir -p build
-          ./godot --headless --path game --export-release Windows "$PWD/build/DoNotOpen.exe"
+          xvfb-run -a ./godot --path game --rendering-driver vulkan --audio-driver Dummy --export-release Windows "$PWD/build/DoNotOpen.exe"
+          grep -a -c "shader_cache" build/DoNotOpen.exe
           test $(stat -c %s build/DoNotOpen.exe) -gt 150000000
           cp docs/README.txt "build/READ ME.txt"
           mkdir build/Licences

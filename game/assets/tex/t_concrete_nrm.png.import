@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqsmes184xamc"
-path.bptc="res://.godot/imported/t_concrete_nrm.png-7249f58a5ca03272534a24ea39700bbf.bptc.ctex"
+path.s3tc="res://.godot/imported/t_concrete_nrm.png-7249f58a5ca03272534a24ea39700bbf.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/t_concrete_nrm.png"
-dest_files=["res://.godot/imported/t_concrete_nrm.png-7249f58a5ca03272534a24ea39700bbf.bptc.ctex"]
+dest_files=["res://.godot/imported/t_concrete_nrm.png-7249f58a5ca03272534a24ea39700bbf.s3tc.ctex"]
 
 [params]
 

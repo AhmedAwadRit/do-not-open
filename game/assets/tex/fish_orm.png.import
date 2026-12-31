@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb0oc16jdo7yd"
-path.bptc="res://.godot/imported/fish_orm.png-1516d489dc51166664ede2058b2eaaa7.bptc.ctex"
+path.s3tc="res://.godot/imported/fish_orm.png-1516d489dc51166664ede2058b2eaaa7.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/fish_orm.png"
-dest_files=["res://.godot/imported/fish_orm.png-1516d489dc51166664ede2058b2eaaa7.bptc.ctex"]
+dest_files=["res://.godot/imported/fish_orm.png-1516d489dc51166664ede2058b2eaaa7.s3tc.ctex"]
 
 [params]
 

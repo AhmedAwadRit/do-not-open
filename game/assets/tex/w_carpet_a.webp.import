@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/w_carpet_a.webp-03d8b0deae35987b3033bc2751e18
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

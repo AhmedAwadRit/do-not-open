@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/pr_plate.png-b99a8e8bca33457721c52c704bae5874
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

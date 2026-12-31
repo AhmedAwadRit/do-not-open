@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/door_col.png-f3259a114b97d615b317c87ca59ead84
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

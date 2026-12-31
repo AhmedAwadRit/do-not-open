@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dt205tupyp728"
-path.bptc="res://.godot/imported/t_tile_nrm.png-a01a2563bbfa2963813bd3bb5b299d4b.bptc.ctex"
+path.s3tc="res://.godot/imported/t_tile_nrm.png-a01a2563bbfa2963813bd3bb5b299d4b.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/t_tile_nrm.png"
-dest_files=["res://.godot/imported/t_tile_nrm.png-a01a2563bbfa2963813bd3bb5b299d4b.bptc.ctex"]
+dest_files=["res://.godot/imported/t_tile_nrm.png-a01a2563bbfa2963813bd3bb5b299d4b.s3tc.ctex"]
 
 [params]
 

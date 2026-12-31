@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dl2i61dxmda5h"
-path.bptc="res://.godot/imported/cabinet_nrm.png-6d268a3ff5e2cc9c4fe4e8c18c3b07c9.bptc.ctex"
+path.s3tc="res://.godot/imported/cabinet_nrm.png-6d268a3ff5e2cc9c4fe4e8c18c3b07c9.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/cabinet_nrm.png"
-dest_files=["res://.godot/imported/cabinet_nrm.png-6d268a3ff5e2cc9c4fe4e8c18c3b07c9.bptc.ctex"]
+dest_files=["res://.godot/imported/cabinet_nrm.png-6d268a3ff5e2cc9c4fe4e8c18c3b07c9.s3tc.ctex"]
 
 [params]
 

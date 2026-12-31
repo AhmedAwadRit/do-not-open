@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/w_panels_a.webp-d3ec91026b01b1e3ee00792bbb803
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

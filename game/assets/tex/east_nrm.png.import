@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbx6vq7uu5734"
-path.bptc="res://.godot/imported/east_nrm.png-d0dd818c83f2efc1b68ed0067a82f88c.bptc.ctex"
+path.s3tc="res://.godot/imported/east_nrm.png-d0dd818c83f2efc1b68ed0067a82f88c.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/east_nrm.png"
-dest_files=["res://.godot/imported/east_nrm.png-d0dd818c83f2efc1b68ed0067a82f88c.bptc.ctex"]
+dest_files=["res://.godot/imported/east_nrm.png-d0dd818c83f2efc1b68ed0067a82f88c.s3tc.ctex"]
 
 [params]
 

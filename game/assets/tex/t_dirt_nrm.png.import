@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://caq43m3i54dq1"
-path.bptc="res://.godot/imported/t_dirt_nrm.png-1e7197a5a78f9c14ce4a93547a245626.bptc.ctex"
+path.s3tc="res://.godot/imported/t_dirt_nrm.png-1e7197a5a78f9c14ce4a93547a245626.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/t_dirt_nrm.png"
-dest_files=["res://.godot/imported/t_dirt_nrm.png-1e7197a5a78f9c14ce4a93547a245626.bptc.ctex"]
+dest_files=["res://.godot/imported/t_dirt_nrm.png-1e7197a5a78f9c14ce4a93547a245626.s3tc.ctex"]
 
 [params]
 

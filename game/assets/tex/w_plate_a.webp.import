@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/w_plate_a.webp-8b8e97c34220cc3df72bd676bdd33a
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

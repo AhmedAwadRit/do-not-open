@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb3snaeo8bfqp"
-path.bptc="res://.godot/imported/tools_orm.png-f5aa58f6acc58909b173ee69fb9fc425.bptc.ctex"
+path.s3tc="res://.godot/imported/tools_orm.png-f5aa58f6acc58909b173ee69fb9fc425.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/tools_orm.png"
-dest_files=["res://.godot/imported/tools_orm.png-f5aa58f6acc58909b173ee69fb9fc425.bptc.ctex"]
+dest_files=["res://.godot/imported/tools_orm.png-f5aa58f6acc58909b173ee69fb9fc425.s3tc.ctex"]
 
 [params]
 

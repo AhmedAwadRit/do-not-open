@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuti14p5ueyby"
-path.bptc="res://.godot/imported/bulb_orm.png-d0f83a6affc3c68a56dab80eebd9b907.bptc.ctex"
+path.s3tc="res://.godot/imported/bulb_orm.png-d0f83a6affc3c68a56dab80eebd9b907.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/bulb_orm.png"
-dest_files=["res://.godot/imported/bulb_orm.png-d0f83a6affc3c68a56dab80eebd9b907.bptc.ctex"]
+dest_files=["res://.godot/imported/bulb_orm.png-d0f83a6affc3c68a56dab80eebd9b907.s3tc.ctex"]
 
 [params]
 

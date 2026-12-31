@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/w_styro_a.webp-0a40049164e12a519ff85124cfb12d
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

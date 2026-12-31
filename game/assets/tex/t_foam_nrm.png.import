@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3ykmkdl3p582"
-path.bptc="res://.godot/imported/t_foam_nrm.png-7f5edd956eb500e1a4b1fd8140b79db9.bptc.ctex"
+path.s3tc="res://.godot/imported/t_foam_nrm.png-7f5edd956eb500e1a4b1fd8140b79db9.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/t_foam_nrm.png"
-dest_files=["res://.godot/imported/t_foam_nrm.png-7f5edd956eb500e1a4b1fd8140b79db9.bptc.ctex"]
+dest_files=["res://.godot/imported/t_foam_nrm.png-7f5edd956eb500e1a4b1fd8140b79db9.s3tc.ctex"]
 
 [params]
 

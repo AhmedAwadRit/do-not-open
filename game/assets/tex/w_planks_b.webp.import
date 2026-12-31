@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/w_planks_b.webp-dc7e8ec5ae27446878dd208cfbe00
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

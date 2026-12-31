@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cb0a7k0hi87f7"
-path.bptc="res://.godot/imported/t_carpet_nrm.png-046aa7b81d996f461c8711c6872e30ab.bptc.ctex"
+path.s3tc="res://.godot/imported/t_carpet_nrm.png-046aa7b81d996f461c8711c6872e30ab.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/t_carpet_nrm.png"
-dest_files=["res://.godot/imported/t_carpet_nrm.png-046aa7b81d996f461c8711c6872e30ab.bptc.ctex"]
+dest_files=["res://.godot/imported/t_carpet_nrm.png-046aa7b81d996f461c8711c6872e30ab.s3tc.ctex"]
 
 [params]
 
