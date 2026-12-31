@@ -1,85 +1,242 @@
 """Things you can pick up, the plant, the cat and Gerald. Every item sits at its own pivot, spread out so they do not shade each other."""
 from kit import *
-from props import blade, r_
+from shapes import *; from shapes import _bridge; import packs as K
 def meta(p, m, blobs, res=.012, M=None):
     """smooth lumps melted together: animals and rubber ducks"""
     d = bpy.data.metaballs.new('mb'); d.resolution = res; d.render_resolution = res; d.threshold = .35; o = bpy.data.objects.new('mb', d); bpy.context.scene.collection.objects.link(o)
     for (x, y, z), r, s_ in blobs: e = d.elements.new(); e.type = 'ELLIPSOID'; e.co = (x, y, z); e.radius = r * 1.75; e.size_x, e.size_y, e.size_z = s_
     bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); b = bmesh.new(); b.from_mesh(me); bpy.data.meshes.remove(me); bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); return p._take(b, m, M)
 
+ROLES.update({
+    'china':    ('#c9c3b2', '#bdb6a3', '#e6e1d4', .16, .0, .10, .55, .03, 'plain'),
+    'clay':     ('#9c8468', '#86705a', '#b8a187', .90, .0, .10, .60, .30, 'plain'),
+    'amber':    ('#c2561a', '#aa4714', '#e0935a', .16, .0, .30, .45, .02, 'plain'),
+    'anod':     ('#3b3e44', '#33363b', '#c4c8cc', .34, .45, .62, .45, .05, 'metal'),
+    'bare':     ('#8b8e92', '#7c8084', '#d4d7da', .30, .70, .40, .60, .06, 'metal'),
+    'mirror':   ('#c4c8cc', '#b4b8bc', '#eef0f2', .08, 1.0, .05, .25, .00, 'metal'),
+    'duckskin': ('#d9a91c', '#cc9a14', '#ecca5c', .36, .0, .20, .50, .03, 'plain'),
+    'bill':     ('#c9541a', '#b34614', '#e58a54', .38, .0, .15, .40, .03, 'plain'),
+    'navycloth':('#26304a', '#1f2840', '#6c7488', .72, .0, .70, .60, .30, 'cloth'),
+    'pages':    ('#c2b99c', '#aea486', '#d6ceb4', .95, .0, .00, .60, .40, 'plain'),
+    'hickory':  ('#8a6238', '#6f4c29', '#b58e5c', .46, .0, .45, .70, .20, 'wood'),
+    'forged':   ('#8b1f1a', '#711814', '#b9bcc0', .42, .0, .75, .60, .30, 'paint'),
+    'ground':   ('#a4a8ac', '#92969a', '#e4e6e8', .26, .85, .30, .50, .10, 'metal'),
+    'shell_':   ('#1b1c20', '#17181b', '#4a4d54', .42, .0, .30, .40, .06, 'plain')})
+DETAIL.update(china=(PLASTIC, .2, 5), clay=(CONCRETE, .5, 10), amber=(PLASTIC, .3, 6), anod=(BRUSHED, .25, 8), bare=(BRUSHED, .4, 7), duckskin=(PLASTIC, .6, 9), bill=(PLASTIC, .6, 9), navycloth=(WEAVE, .5, 16), pages=(PAPER, .8, 8), hickory=(GRAIN, .8, 4), forged=(CAST, .6, 6), ground=(BRUSHED, .7, 6), shell_=(PLASTIC, .7, 8))
+def card_(p, name, w, h, t, m='white', r=.003):
+    """a laminated card, face up"""
+    p.slab(m, rr(-w / 2, -h / 2, w / 2, h / 2, r), t, (0, 0, t), (-PI / 2, 0, 0), bev=.0002, seg=1); p.decal(name, w - .0016, h - .0016, loc=(0, 0, t + .00012), rot=(-PI / 2, 0, 0))
+def flatkey(p, m, bow, blade, t, hole, z=0):
+    """a key stamped from sheet, lying in xy, its shaft along +y"""
+    return plate(p, m, blade, hole, t, .0004, (0, 0, z + t), (-PI / 2, 0, 0))
+
+def ease(L, k):
+    """k points for every one of L, on a smooth line through them"""
+    Q = []; n = len(L)
+    for i in range(n - 1):
+        a, b, c, d = L[max(0, i - 1)], L[i], L[i + 1], L[min(n - 1, i + 2)]
+        for j in range(k): t = j / k; Q.append(tuple(.5 * (2 * q + (e - p) * t + (2 * p - 5 * q + 4 * e - f) * t * t + (3 * q - p - 3 * e + f) * t ** 3) for p, q, e, f in zip(a, b, c, d)))
+    return Q + [L[-1]]
+
 def items():
-    A = Asset('items', 1024); k = [0]
+    A = Asset('items', 2048); k = [0]; F0 = (-PI / 2, 0, 0); Fr = (PI / 2, 0, 0); rs = random.Random(3)
     def I(n): i = k[0]; k[0] += 1; return A.part('i_' + n, ((i % 7) * .6 - 1.8, 10 + (i // 7) * .6, 0))
-    def card(n, m, dec): p = I(n); p.box(m, (.086, .054, .0022), (0, 0, .0011), bev=.001); p.decal(dec, .084, .052, loc=(0, 0, .0025), rot=(-PI / 2, 0, 0)); p.torus('steel', .006, .001, (0, .024, .0015), seg=10, rs=4)
-    card('keycard', 'white', 'i_guard'); card('redcard', 'red', 'i_red')
-    p = I('pen'); p.cyl('blue', .0045, .13, (0, 0, .065), seg=10); p.cyl('steel', .0045, .016, (0, 0, -.006), r2=.001, rot=(PI, 0, 0), seg=10); p.box('steel', (.003, .006, .04), (0, -.005, .115), bev=.001)
-    p = I('mug'); p.lathe('cream', [(0, .0), (.036, .0), (.040, .006), (.041, .092), (.038, .094), (.036, .088), (.035, .010), (0, .008)], seg=26); p.torus('cream', .026, .0055, (.050, 0, .048), (PI / 2, 0, 0), seg=18, rs=8)
-    with p.at(T(0, 0, .050)):
-        r = print_rect('i_mug'); b = bmesh.new(); uv = b.loops.layers.uv.new('UVMap'); n = 10; vs = [[b.verts.new((math.sin((i / n - .5) * 1.7) * .0416, -math.cos((i / n - .5) * 1.7) * .0416, (j - .5) * .032)) for i in range(n + 1)] for j in (0, 1)]
-        for i in range(n):
-            f = b.faces.new((vs[0][i], vs[0][i + 1], vs[1][i + 1], vs[1][i]))
-            for l, (a, c) in zip(f.loops, ((i, 0), (i + 1, 0), (i + 1, 1), (i, 1))): l[uv].uv = (r['u0'] + (r['u1'] - r['u0']) * a / n, r['v0'] + (r['v1'] - r['v0']) * c)
-        p._take(b, 'print')
-    p = I('mug_liquid'); b = bmesh.new(); bmesh.ops.create_circle(b, cap_ends=True, segments=20, radius=.0355); p._take(b, 'm_liquid', T(0, 0, .078))
-    p = I('form'); p.box('paper', (.155, .21, .0012), (0, 0, .0006), bev=0); p.decal('i_form', .155, .21, loc=(0, 0, .0015), rot=(-PI / 2, 0, 0))
-    p = I('leaflet'); p.box('blue', (.11, .15, .002), (0, 0, .001), bev=0); p.decal('po_memo', .10, loc=(0, 0, .0023), rot=(-PI / 2, 0, 0))
-    p = I('envelope'); p.box('cream', (.18, .115, .003), (0, 0, .0015), bev=.001); p.tube('blue', [(math.cos(a * .5) * a * .0021, math.sin(a * .5) * a * .0021, .0034) for a in range(1, 26)], .0011, 4)
-    p = I('fishfood'); p.cyl('orange', .027, .085, (0, 0, .0425), seg=20); p.cyl('red', .028, .016, (0, 0, .092), seg=20); p.decal('i_food', .046, loc=(0, -.0275, .045))
-    def key(n, m, L, bow, teeth): p = I(n); p.cyl(m, .0034 if L < .07 else .0055, L, (0, L / 2, .004), (PI / 2, 0, 0), seg=8); p.torus(m, bow, .0032 if L < .07 else .005, (0, -bow, .004), seg=18, rs=6); [p.box(m, (w, .004, .0035), (w / 2, L - y, .004), bev=.0005) for y, w in teeth]; return p
-    key('brasskey', 'brass', .035, .011, ((.003, .008), (.010, .006))); key('ironkey', 'iron', .09, .020, ((.006, .022), (.018, .016), (.027, .022))); p = key('matkey', 'steel', .045, .013, ((.004, .009), (.011, .007), (.017, .009))); p.tube('blue', [(0, -.026, .004), (.012, -.045, .002), (-.004, -.062, .003), (.010, -.080, .002)], .0018, 5, smooth=4)
-    p = I('coin'); p.cyl('gold', .0135, .0024, (0, 0, .0012), seg=24, bev=.0004); p.box('brass', (.006, .012, .0006), (0, 0, .0027), bev=0)
-    p = I('tape'); p.box('black', (.10, .064, .011), (0, 0, .0055), bev=.0015); p.decal('i_tape', .092, .056, loc=(0, 0, .0115), rot=(-PI / 2, 0, 0)); [p.cyl('white', .005, .0114, (s * .021, -.004, .0055), seg=6) for s in (-1, 1)]
-    p = I('handbook'); p.box('paper', (.158, .212, .018), (.001, 0, .011), bev=.001); [p.box('green' if False else 'navy', (.164, .222, .0025), (0, 0, z), bev=.001) for z in (.0012, .0208)]; p.box('navy', (.004, .222, .021), (-.081, 0, .011), bev=.001); p.decal('handbook', .162, .219, loc=(0, 0, .0224), rot=(-PI / 2, 0, 0))
-    p = I('battery'); p.box('dark', (.026, .017, .044), (0, 0, .022), bev=.002); p.decal('i_batt', .0255, .042, loc=(0, -.0088, .022)); [p.cyl('steel', .0036, .004, (s * .006, 0, .046), seg=10) for s in (-1, 1)]
-    p = I('screwdriver'); p.lathe('orange', [(0, 0), (.010, .002), (.013, .012), (.0125, .06), (.015, .075), (.011, .09), (.006, .094), (0, .094)], seg=12); p.cyl('chrome', .0035, .13, (0, 0, .155), seg=10); p.box('chrome', (.009, .0016, .018), (0, 0, .222), bev=.0004)
-    p = I('crisps'); p.ball('cream', .062, (0, 0, .085), (1, .38, 1.38), seg=16); p.decal('pk_0', .098, .128, loc=(0, -.0245, .085)); [p.box('cream', (.115, .003, .012), (0, 0, z), bev=0) for z in (.004, .166)]
-    p = I('chocolate'); p.box('wood', (.062, .012, .14), (0, 0, .07), bev=.003); p.decal('pk_1', .060, .10, loc=(0, -.0065, .072)); [p.box('chrome', (.060, .008, .012), (0, 0, z), bev=.001) for z in (.004, .137)]
-    p = I('sandwich'); [p.slab(m, [(-.055, 0), (.055, 0), (0, .095)], d, (0, y, 0), bev=.003) for m, d, y in (('cream', .013, -.020), ('yellow', .004, -.007), ('white', .004, -.003), ('cream', .013, .001))]; p.slab('glass', [(-.062, -.004), (.062, -.004), (0, .106)], .042, (0, -.024, 0), bev=0); p.decal('pk_2', .045, .03, loc=(0, -.0245, .018))
-    for n, m, d, h in (('cola', 'red', 'i_cola', .115), ('smallcan', 'white', 'i_small', .066)): p = I(n); p.lathe('steel', [(0, 0), (.024, 0), (.0305, .006), (.0305, h - .010), (.025, h - .001), (.024, h - .004), (0, h - .004)], seg=22); p.cyl(m, .031, h - .020, (0, 0, h / 2), seg=22, bev=0); p.decal(d, .046, h * .5, loc=(0, -.0314, h / 2)); p.box('steel', (.009, .016, .0015), (0, .004, h - .002), bev=.0005)
-    p = I('pizza'); p.box('card', (.34, .34, .032), (0, 0, .016), bev=.003); p.decal('i_pizza', .33, loc=(0, 0, .0326), rot=(-PI / 2, 0, 0))
-    p = I('signhalf'); p.box('white', (.34, .003, .085), (0, 0, .0425), bev=.001); p.decal('signhalf', .34, loc=(0, -.0018, .042))
-    p = I('duck'); meta(p, 'yellow', [((0, .006, .028), .034, (1, 1.25, .85)), ((0, -.022, .066), .024, (1, 1, 1)), ((0, .044, .046), .013, (.8, 1.3, .7))], .006); p.ball('orange', .011, (0, -.052, .064), (1.2, 1.1, .4), seg=12); [p.ball('black', .0038, (s * .012, -.044, .076), seg=8) for s in (-1, 1)]; [p.ball('yellow', .019, (s * .030, .010, .034), (.35, 1.25, .75), seg=12) for s in (-1, 1)]
-    p = I('doubleduck'); p.ball('gold', .02, (0, 0, .02), seg=10)
-    return A
+    # ---- passes: laminated, clipped to a strap once
+    for n, dec in (('keycard', 'i_guard'), ('redcard', 'i_red')):
+        p = I(n); card_(p, dec, .086, .054, .0011, 'white' if n == 'keycard' else 'red'); p.box('black', (.0859, .0105, .0001), (0, .0165, -.00005), bev=0); p.lathe('steel', [(.0022, -.0003), (.0036, -.0003), (.0040, .0004), (.0040, .0010), (.0036, .0017), (.0022, .0017), (.0018, .0008)], (0, .0215, 0), seg=16, close=True); p.torus('steel', .0052, .0005, (0, .0262, .0016), (.32, 0, 0), seg=20, rs=5)
+    # ---- a clicking pen
+    p = I('pen'); p.lathe('grey', [(.0011, -.0100), (.0022, -.0085), (.0040, .0000), (.0046, .0080), (.0046, .0090), (.0043, .0096), (.0043, .0110), (.0046, .0116), (.0046, .0140), (.0043, .0146), (.0043, .0160), (.0046, .0166), (.0046, .0190), (.0043, .0196), (.0043, .0210), (.0047, .0218), (.0049, .0620)], seg=24); p.lathe('bare', [(.0002, -.0140), (.0004, -.0136), (.0005, -.0128), (.0011, -.0100)], seg=12); p.lathe('bare', [(.0049, .0620), (.0053, .0626), (.0053, .0656), (.0049, .0662)], seg=24); p.lathe('blue', [(.0049, .0662), (.0050, .0900), (.0048, .1180), (.0044, .1215), (.0028, .1225)], seg=24); p.lathe('bare', [(.0026, .1220), (.0026, .1310), (.0022, .1325), (0, .1328)], seg=16); p.lathe('bare', [(.0050, .1120), (.0054, .1126), (.0054, .1156), (.0049, .1162)], seg=24)
+    p.box('bare', (.0036, .0008, .0440), (0, -.0076, .0950), bev=.0003); p.box('bare', (.0036, .0034, .0008), (0, -.0062, .1160), bev=.0002); p.ball('bare', .0014, (0, -.0070, .0745), seg=8)
+    # ---- the mug
+    p = I('mug'); p.lathe('china', [(0, .0040), (.0270, .0040), (.0290, .0020), (.0295, .0002), (.0325, .0002), (.0340, .0024), (.0385, .0070), (.0402, .0130), (.0410, .0300), (.0412, .0880), (.0410, .0920), (.0400, .0940), (.0388, .0938), (.0380, .0915), (.0378, .0850), (.0374, .0200), (.0355, .0110), (.0300, .0075), (0, .0070)], seg=44); p.lathe('clay', [(.0292, .0004), (.0295, .0000), (.0325, .0000), (.0328, .0004)], seg=44)
+    loft(p, 'china', [(T(x, 0, z) @ R(0, a, 0), .0042, .0068, 2.3) for x, z, a in ease([(.0392, .0770, PI / 2), (.0440, .0785, PI / 2 + .1), (.0530, .0775, 2.0), (.0630, .0715, 2.5), (.0685, .0610, 3.0), (.0690, .0490, 3.3), (.0640, .0360, 3.75), (.0550, .0265, 4.15), (.0460, .0220, 4.45), (.0392, .0210, 4.71)], 4)], n=20); wrap(p, 'i_mug', .0415, .076, .030, .0480, a=-PI / 2, n=18); p.torus('wood', .0375, .0004, (0, 0, .0795), seg=40, rs=4)
+    p = I('mug_liquid'); b = bmesh.new(); bmesh.ops.create_circle(b, cap_ends=True, segments=36, radius=.0374); p._take(b, 'm_liquid', T(0, 0, .078))
+    # ---- paper
+    p = I('form'); leaf(p, 'i_form', .155, .21, lambda a, c: .0008 + .0050 * (a - .5) ** 2 * 4 * c + .0040 * max(0, c - .75) ** 2 * 16 * a, 10)
+    p = I('leaflet'); leaf(p, 'po_memo', .100, .132, lambda a, c: .0036 + .0050 * a * a + .0010 * math.sin(c * 3), 8); q_ = print_rect('po_memo'); blank = dict(q_, u0=q_['u0'] + .30 * (q_['u1'] - q_['u0']), u1=q_['u0'] + .31 * (q_['u1'] - q_['u0']), v0=q_['v0'] + .02 * (q_['v1'] - q_['v0']), v1=q_['v0'] + .03 * (q_['v1'] - q_['v0'])); leaf(p, blank, .099, .132, lambda a, c: .0012 + .0016 * a, 4); p.tube('paper', [(-.0498, -.066, .0024), (-.0498, .066, .0024)], .0012, 6)
+    p = I('envelope'); K.skin(p, 'S_pack', lambda a, c: ((a - .5) * .180, (c - .5) * .115, .0022 + .0022 * math.sin(a * PI) * math.sin(c * PI) + .0015 * (2 * a - 1) ** 2 * c), 12, 8, 'env'); r0 = K.rect('env'); K.skin(p, 'S_pack', lambda a, c: ((a - .5) * .180, (c - .5) * .115, .0002 + .0015 * (2 * a - 1) ** 2 * c), 12, 4, dict(u0=r0['u0'] + .02, u1=r0['u0'] + .021, v0=r0['v0'] + .002, v1=r0['v0'] + .003), flip=True); K.skin(p, 'S_pack', lambda a, c: ((a - .5) * .180, -.0575, .0002 + c * .0020 + .0004 * math.sin(a * 9)), 12, 1, dict(u0=r0['u0'] + .02, u1=r0['u0'] + .021, v0=r0['v0'] + .002, v1=r0['v0'] + .003))
+    # ---- fish food: a card drum with a pushed-on lid
+    p = I('fishfood'); p.lathe('orange', [(0, .0014), (.0250, .0014), (.0262, .0004), (.0274, .0004), (.0276, .0024), (.0270, .0032), (.0270, .0800)], seg=40); p.lathe('tin', [(.0268, .0004), (.0278, .0002), (.0280, .0026), (.0271, .0036)], seg=40); turned(p, 'red', [(.0272, .0800), (.0286, .0802), (.0288, .0815), (.0288, .0955), (.0280, .0975), (.0262, .0984), (.0250, .0975), (.0246, .0964), (.0120, .0960), (0, .0962)], lambda r, z, a: r + (.0004 * (1 if math.sin(a * 36) > 0 else 0) if .0820 < z < .0950 else 0), 72); wrap(p, 'i_food', .02725, .062, .0550, .0420, n=18)
+    # ---- keys
+    def teeth(x0, y0, y1, d, n, seed): r = random.Random(seed); s = (y1 - y0) / n; return [q for i in range(n) for q in ((x0 + r.uniform(.2, 1) * d, y0 + (i + .5) * s), (x0 + d * 1.1, y0 + (i + 1) * s))]
+    p = I('brasskey'); L = .035; bow = [(math.cos(a) * .0118, -.0110 + math.sin(a) * .0108) for a in np.linspace(math.radians(112), math.radians(428), 28)]; blade = bow + [(.0040, .0010), (.0044, .0030), (.0034, .0038)] + teeth(.0012, .0060, L - .0040, .0024, 5, 3) + [(.0010, L), (-.0014, L), (-.0036, L - .0030), (-.0036, .0038), (-.0044, .0030), (-.0040, .0010)]; plate(p, 'brass', blade, [circle(0, -.0160, .0024, 14)], .0023, .00035, (0, 0, .0008), (-PI / 2, 0, 0)) if False else plate(p, 'brass', blade, [circle(0, -.0160, .0024, 14)], .0023, .00035, (0, 0, .0031), (-PI / 2, 0, 0)); p.box('brass', (.0009, L - .006, .0026), (-.0022, L / 2 + .001, .00195), bev=.0002); [p.torus('brass', .0072, .0003, (0, -.0095, z), seg=24, rs=4) for z in (.0031, .0008)]
+    p = I('ironkey'); L = .09; turned(p, 'iron', [(0, L), (.0030, L), (.0042, L - .0012), (.0042, .0150), (.0056, .0138), (.0060, .0120), (.0056, .0102), (.0046, .0094), (.0046, .0074), (.0060, .0064), (.0066, .0044), (.0060, .0024), (.0048, .0010), (.0040, -.0040), (.0030, -.0070), (0, -.0075)], lambda r, z, a: r * (1 + .02 * math.sin(5 * a + z * 300)), 24, (0, 0, .0066), F0); p.lathe('black', [(0, L - .010), (.0022, L - .010), (.0024, L + .0002)], (0, 0, .0066), Fr, 12) if False else None
+    loft(p, 'iron', [(T(math.cos(a) * .0205 * (1 + .10 * math.cos(2 * a)), -.0245 + math.sin(a) * .0195, .0066) @ R(PI / 2, 0, 0) @ R(0, a, 0), .0037 + .0012 * abs(math.cos(a)), .0040, 2.2) for a in np.linspace(math.radians(82), math.radians(458), 34)], n=12, caps=True); bit = [(.0025, L - .0060), (.0240, L - .0050), (.0244, L - .0095), (.0180, L - .0095), (.0180, L - .0125), (.0244, L - .0125), (.0246, L - .0175), (.0120, L - .0175), (.0120, L - .0205), (.0246, L - .0205), (.0240, L - .0270), (.0025, L - .0260)]; p.slab('iron', [(x, y) for x, y in bit][::-1], .0042, (0, 0, .0087), F0, bev=.0005, seg=1)
+    p = I('matkey'); L = .045; blade = rr(-.0125, -.0265, .0125, -.0015, .0065, 5); blade = [q for q in blade]; i0 = max(range(len(blade)), key=lambda i: blade[i][1] + (blade[i][0] < 0) * 1e-6); shaft = [(.0038, -.0015), (.0038, .0030)] + teeth(.0016, .0060, L - .0030, .0026, 6, 9) + [(.0008, L), (-.0018, L - .0006), (-.0038, L - .0040), (-.0038, -.0015)]; top = [q for q in blade if q[1] <= -.0016 and q[0] >= 0 and q[1] > -.0140]; loop = [q for q in blade]; r_ = [j for j, q in enumerate(blade) if abs(q[1] + .0015) < 1e-6]; blade = blade[r_[0]:] + blade[:r_[0]]; loop = [blade[0]] + shaft + blade[1:]; loop = loop if sum(a[0] * b_[1] - b_[0] * a[1] for a, b_ in zip(loop, loop[1:] + loop[:1])) > 0 else loop[::-1]
+    plate(p, 'steel', loop, [rr(-.0060, -.0245, .0060, -.0205, .0018, 3)], .0022, .00035, (0, 0, .0030), (-PI / 2, 0, 0)); p.box('steel', (.0008, L - .008, .0025), (-.0020, L / 2, .0019), bev=.0002)
+    def ribbon(P, w, lay):
+        b = bmesh.new(); P = [Vector(q) for q in P]; Q = []
+        for i in range(len(P) - 1):
+            a_, b_, c_, d_ = P[max(0, i - 1)], P[i], P[i + 1], P[min(len(P) - 1, i + 2)]; Q += [.5 * ((2 * b_) + (c_ - a_) * t + (2 * a_ - 5 * b_ + 4 * c_ - d_) * t * t + (3 * b_ - a_ - 3 * c_ + d_) * t ** 3) for t in np.linspace(0, 1, 8)[:-1]]
+        rows = []
+        for i, q in enumerate(Q): d = Q[min(i + 1, len(Q) - 1)] - Q[max(i - 1, 0)]; s_ = Vector((-d.y, d.x, 0)); s_ = s_.normalized() if s_.length > 1e-9 else Vector((1, 0, 0)); tw = .5 * math.sin(i * .22) * lay; s_ = (s_ + Vector((0, 0, tw))).normalized(); rows.append([[b.verts.new(q + s_ * w * e / 2 + Vector((0, 0, h))) for e in (-1, 0, 1)] for h in (0, .0005)])
+        for u, v in zip(rows, rows[1:]):
+            for e in range(2): b.faces.new((u[1][e], u[1][e + 1], v[1][e + 1], v[1][e])); b.faces.new((u[0][e + 1], u[0][e], v[0][e], v[0][e + 1]))
+            b.faces.new((u[0][0], u[1][0], v[1][0], v[0][0])); b.faces.new((u[1][2], u[0][2], v[0][2], v[1][2]))
+        for r_ in (rows[0], rows[-1]): [b.faces.new((r_[0][e], r_[0][e + 1], r_[1][e + 1], r_[1][e])) for e in range(2)]
+        bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); p._take(b, 'blue')
+    ribbon([(.001, -.0190, .0036), (.0005, -.0250, .0042), (.006, -.036, .0030), (.013, -.050, .0010), (.004, -.064, .0012), (-.006, -.078, .0020), (.001, -.094, .0006)], .0060, 1); ribbon([(-.001, -.0190, .0040), (-.002, -.0260, .0046), (-.008, -.038, .0026), (-.012, -.052, .0008), (-.007, -.066, .0006), (-.013, -.080, .0010)], .0060, .7); p.tube('blue', [(-.0040, -.0225, .0040), (0, -.0190, .0052), (.0040, -.0225, .0040), (0, -.0262, .0052)], .0016, 6, closed=True)
+    # ---- the coin: struck, with a milled edge
+    p = I('coin'); turned(p, 'gold', [(.0126, .0021), (.0131, .0024), (.0135, .0021), (.0135, .0003), (.0131, 0), (.0126, .0003)], lambda r, z, a: r - (.00016 if r > .0133 and math.sin(a * 96) > 0 else 0), 192)
+    for nm, z, s_ in (('coin_a', .0020, 1), ('coin_b', .0004, -1)): K.disc(p, 'S_pack', .0128, z, nm, 48, s_, R0=.0150)
+    # ---- a cassette
+    p = I('tape'); outer = rr(-.0502, -.0320, .0502, .0320, .0030, 3); hubs = [circle(x, -.0040, .0054, 18) for x in (-.0212, .0212)]
+    for z0, s_ in ((.0024, 1), (.0086, 1)): plate(p, 'shell_', outer, hubs, .0062, .0005, (0, 0, z0 + .0024), F0, 2)
+    p.slab('shell_', [(-.0330, -.0322), (.0330, -.0322), (.0310, -.0180), (-.0310, -.0180)], .0114, (0, 0, .0116), F0, bev=.0008, seg=1); p.box('shell_', (.0930, .0580, .0016), (0, 0, .0055), bev=0); [p.cyl('white', .0050, .0074, (x, -.0040, .0055), seg=24, bev=0, cap=True) for x in ()]
+    for x in (-.0212, .0212): plate(p, 'white', circle(x, -.0040, .0053, 24), [circle(x, -.0040, .0037, 24)], .0080, .0002, (0, 0, .0095), F0); [p.box('white', (.0016, .0010, .0076), (x + math.cos(a) * .0032, -.0040 + math.sin(a) * .0032, .0055), (0, 0, a), bev=.0002) for a in np.arange(0, 6.2, PI / 3)]
+    p.decal('i_tape', .0890, .0564, loc=(0, .0010, .01115), rot=F0) if print_rect('i_tape') else None; [p.cyl('steel', .0016, .0010, (x, y, .0110), seg=10, bev=.0002) for x, y in ((-.0465, .0290), (.0465, .0290), (-.0465, -.0290), (.0465, -.0290), (0, -.0260))]; [p.box('rubber', (w_, .0030, .0050), (x, -.0318, .0055), bev=.0004) for x, w_ in ((-.0200, .0050), (.0200, .0050), (0, .0110))]
+    # ---- the handbook: cloth boards, a thumbed block of pages
+    p = I('handbook'); W_, H_ = .1640, .2220
+    def pages(a, c, z): return z
+    b = bmesh.new(); n = 12; V_ = []
+    for j in range(n + 1):
+        z = .0028 + .0168 * j / n; o = .0008 * math.sin(j * 1.9) + .0005 * math.sin(j * 4.7); x1 = .0772 - .0030 * (1 - (2 * j / n - 1) ** 2) + o; V_.append([b.verts.new(q) for q in ((-.0770, -.1062 + o * .6, z), (x1, -.1062 + o * .6, z), (x1, .1062 - o * .5, z), (-.0770, .1062 - o * .5, z))])
+    [_bridge(b, u, v) for u, v in zip(V_, V_[1:])]; b.faces.new(V_[0][::-1]); b.faces.new(V_[-1]); bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); p._take(b, 'pages', smooth=False)
+    for z, s_ in ((.0000, -1), (.0198, 1)): plate(p, 'navycloth', rr(-.0800, -.1110, .0820, .1110, .0040, 4), (), .0026, .0008, (0, 0, z + .0026), F0, 2)
+    b = bmesh.new(); sp = [(-.0795, .0002), (-.0822, .0010), (-.0842, .0050), (-.0850, .0112), (-.0842, .0174), (-.0822, .0214), (-.0795, .0222), (-.0790, .0200), (-.0815, .0170), (-.0822, .0112), (-.0815, .0054), (-.0790, .0024)]; A_, B_ = [[b.verts.new((x, y, z)) for x, z in sp] for y in (-.1110, .1110)]; _bridge(b, A_, B_); b.faces.new(A_[::-1]); b.faces.new(B_); bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4]); p._take(b, 'navycloth')
+    p.decal('handbook', .1560, .2110, loc=(.0010, 0, .02255), rot=F0); p.box('navycloth', (.0016, .222, .0008), (-.0755, 0, .0223), bev=.0003); p.tube('red', [(.030, .1062, .0120), (.031, .1100, .0116), (.033, .1180, .0060), (.031, .1300, .0012)], .0012, 5, smooth=4)
+    # ---- a nine-volt battery
+    p = I('battery'); loft(p, 'shell_', [(0, .0122, .0077, 12), (.0008, .0129, .0084, 12), (.0432, .0129, .0084, 12), (.0438, .0122, .0077, 12)], n=64); loft(p, 'tin', [(.0432, .0130, .0085, 12), (.0444, .0130, .0085, 12), (.0446, .0122, .0077, 12)], n=64); p.box('card', (.0225, .0135, .0008), (0, 0, .0447), bev=.0002)
+    p.lathe('tin', [(.0050, .0448), (.0050, .0456), (.0034, .0460), (.0034, .0478), (.0028, .0484), (0, .0484)], (.0063, 0, 0), seg=20); turned(p, 'tin', [(.0050, .0448), (.0050, .0454), (.0042, .0458), (.0044, .0484), (.0036, .0484), (.0032, .0462), (0, .0462)], lambda r, z, a: r * (1 + (.10 * math.cos(6 * a) if z > .0457 and r > .0033 else 0)), 36, (-.0063, 0, 0)); [p.decal('i_batt', .0236, .0400, loc=(0, s_ * .00855, .0218), rot=(0, 0, 0 if s_ < 0 else PI)) for s_ in (-1, 1)]
+    # ---- the screwdriver: cellulose acetate, clear as boiled sweets when it was new
+    p = I('screwdriver'); lob = lambda r, z, a: r * (1 - (.10 * (.5 + .5 * math.cos(6 * a)) ** 2 if .0120 < z < .0680 else 0)); turned(p, 'amber', [(0, .0), (.0070, .0004), (.0110, .0030), (.0130, .0080), (.0134, .0130), (.0134, .0300), (.0128, .0450), (.0132, .0600), (.0136, .0670), (.0120, .0720), (.0094, .0755), (.0090, .0800), (.0104, .0840), (.0104, .0870), (.0086, .0900), (.0060, .0910)], lob, 60); p.lathe('bare', [(.0060, .0905), (.0062, .0910), (.0062, .0955), (.0050, .0965), (.0032, .0968)], seg=20); p.cyl('ground', .0031, .1040, (0, 0, .1480), seg=16, bev=0); loft(p, 'ground', [(.1995, .0031, .0031, 2), (.2060, .0033, .0030, 2.4), (.2140, .0043, .0018, 4), (.2220, .0044, .0008, 6), (.2250, .0043, .0005, 6)], n=20)
+    # ---- the goods
+    K.bag(I('crisps'), 'beige_a', 'beige_a', 'beige_back'); K.chocolate(I('chocolate')); K.sandwich(I('sandwich')); K.can(I('cola'), 'cola', .033, .1155); K.can(I('smallcan'), 'small', .0265, .070, neck=.84)
+    # ---- a pizza box. It is not empty
+    p = I('pizza'); w = .170; [p.box('card', s_, l_, bev=.0008) for s_, l_ in (((.336, .336, .0022), (0, 0, .0011)), ((.0024, .336, .0280), (-w + .0014, 0, .0150)), ((.0024, .336, .0280), (w - .0014, 0, .0150)), ((.336, .0024, .0280), (0, w - .0014, .0150)))]
+    p.box('card', (.330, .0024, .0275), (0, -w + .0016, .0148), (-.03, 0, 0), bev=.0008)
+    b = bmesh.new(); n = 16; top = [[None] * (n + 1) for _ in range(n + 1)]; bot = [[None] * (n + 1) for _ in range(n + 1)]
+    for j in range(n + 1):
+        for i in range(n + 1): x, y = (i / n - .5) * .342, (j / n - .5) * .342; z = .0305 - .0035 * math.exp(-((x + .02) ** 2 + (y - .01) ** 2) / .010) + .0030 * max(0, -y / .17) ** 2; top[j][i] = b.verts.new((x, y, z + .0020)); bot[j][i] = b.verts.new((x, y, z))
+    for j in range(n):
+        for i in range(n): b.faces.new((top[j][i], top[j][i + 1], top[j + 1][i + 1], top[j + 1][i])); b.faces.new((bot[j][i + 1], bot[j][i], bot[j + 1][i], bot[j + 1][i + 1]))
+    for i in range(n): b.faces.new((bot[0][i], bot[0][i + 1], top[0][i + 1], top[0][i])); b.faces.new((bot[n][i + 1], bot[n][i], top[n][i], top[n][i + 1])); b.faces.new((bot[i + 1][0], bot[i][0], top[i][0], top[i + 1][0])); b.faces.new((bot[i][n], bot[i + 1][n], top[i + 1][n], top[i][n]))
+    p._take(b, 'card'); leaf(p, 'i_pizza', .330, .330, lambda a, c: .03285 - .0035 * math.exp(-(((a - .5) * .330 + .02) ** 2 + ((c - .5) * .330 - .01) ** 2) / .010) + .0030 * max(0, -(c - .5) * .330 / .17) ** 2, 16, back='card'); [p.box('card', (.0022, .334, .0220), (s_ * (w + .0006), 0, .0205), (0, s_ * .06, 0), bev=.0006) for s_ in (-1, 1)]; p.box('card', (.060, .0020, .0240), (0, -w - .0012, .0205), (-.05, 0, 0), bev=.0006); [p.cyl('black', .0045, .0004, (s_ * (w + .0020), y, .0190), (0, PI / 2, 0), seg=12, bev=0) for s_ in (-1, 1) for y in (-.08, 0, .08)]
+    # ---- half a sign: enamel on steel, torn
+    p = I('signhalf'); p.box('white', (.34, .0014, .085), (0, 0, .0425), bev=.0005); p.decal('signhalf', .34, loc=(0, -.0010, .042)); [p.cyl('steel', .0052, .0020, (x, -.0012, .0745), Fr, seg=14, bev=.0008) for x in (-.158,)]; p.box('rust', (.0026, .0016, .085), (.1700, 0, .0425), bev=0)
+    # ---- the duck
+    p = I('duck'); meta(p, 'duckskin', [((0, .004, .026), .034, (1.02, 1.30, .84)), ((0, -.012, .036), .024, (1.05, 1.0, .9)), ((0, .034, .034), .020, (.95, 1.1, .8)), ((0, .049, .046), .0125, (.85, 1.1, .75)), ((0, .056, .054), .0070, (.8, 1.0, .8)), ((0, -.024, .068), .0235, (1, 1.02, .98)), ((0, -.022, .048), .016, (1, 1, 1)), ((.0095, -.034, .064), .0115, (1, .9, 1)), ((-.0095, -.034, .064), .0115, (1, .9, 1))] + [((s_ * .0300, .012 + d, .034 + e), r_, q_) for s_ in (-1, 1) for d, e, r_, q_ in ((0, 0, .0175, (.36, 1.25, .78)), (.017, .004, .0105, (.36, 1.3, .7)), (.026, .008, .0065, (.4, 1.2, .8)))], .0021)
+    loft(p, 'bill', [(T(0, -.0430, .0650) @ R(PI / 2, 0, 0), .0100, .0052, 2.2), (T(0, -.0480, .0648) @ R(PI / 2, 0, 0), .0118, .0044, 2.3), (T(0, -.0540, .0650) @ R(PI / 2 - .10, 0, 0), .0122, .0030, 2.4), (T(0, -.0590, .0662) @ R(PI / 2 - .20, 0, 0), .0098, .0019, 2.4), (T(0, -.0618, .0672) @ R(PI / 2 - .20, 0, 0), .0056, .0010, 2.2)], n=20); loft(p, 'bill', [(T(0, -.0440, .0592) @ R(PI / 2, 0, 0), .0090, .0034, 2.2), (T(0, -.0510, .0588) @ R(PI / 2, 0, 0), .0098, .0024, 2.3), (T(0, -.0562, .0592) @ R(PI / 2, 0, 0), .0072, .0014, 2.3)], n=18)
+    for s_ in (-1, 1): p.ball('white', .0056, (s_ * .0116, -.0405, .0750), (.62, .52, 1.0), seg=16, rot=(0, 0, s_ * .45)); p.ball('black', .0033, (s_ * .0122, -.0432, .0748), (.62, .36, 1.0), seg=12, rot=(0, 0, s_ * .45)); p.ball('white', .0009, (s_ * .0116 + .0008, -.0446, .0762), seg=6)
+    p.lathe('bare', [(.0044, .0002), (.0044, -.0004), (.0020, -.0004), (.0020, .0010)], (0, .006, .0006), seg=16)
+    # ---- the other duck
+    p = I('doubleduck'); meta(p, 'gold', [((0, .002, .010), .0125, (1, 1.28, .84)), ((0, .017, .017), .0050, (.85, 1.1, .75)), ((0, -.009, .0245), .0086, (1, 1, 1)), ((0, -.0085, .0175), .0062, (1, 1, 1))] + [((s_ * .0110, .005, .0125), .0070, (.36, 1.3, .78)) for s_ in (-1, 1)], .0008); loft(p, 'gold', [(T(0, -.0160, .0236) @ R(PI / 2, 0, 0), .0040, .0019, 2.2), (T(0, -.0196, .0236) @ R(PI / 2, 0, 0), .0046, .0012, 2.3), (T(0, -.0222, .0241) @ R(PI / 2, 0, 0), .0030, .0006, 2.3)], n=14); [p.ball('black', .0011, (s_ * .0046, -.0162, .0272), seg=8) for s_ in (-1, 1)]
+    # ---- a card for somebody else's last day
+    with I('card').at(T(0, -.0588, .0012) @ R(-PI / 2, 0, 0)): K.greet(A.parts['i_card'], .09, env=False)
+    A.dense = dict(i_coin=3, i_brasskey=2.4, i_ironkey=1.8, i_matkey=2.2, i_keycard=1.6, i_redcard=1.6, i_pen=2, i_mug=1.3, i_tape=1.5, i_battery=1.8, i_screwdriver=1.6, i_duck=1.5, i_doubleduck=2.2, i_pizza=.55, i_handbook=.9, i_signhalf=.6, i_form=.4, i_leaflet=.5, i_fishfood=1.2); return A
 
 def fish():
-    A = Asset('fish', 256); p = A.part('fish', (0, 12, 0)); p.ball('orangefish', .020, (0, 0, 0), (.52, 1.35, .85), seg=18); p.ball('orangefish', .012, (0, .020, 0), (.4, 1.2, .8), seg=12)
-    for a, L in ((.5, .032), (-.5, .032)): p.slab('orangefish', [(0, -.003), (.0, .003), (L, .010), (L * .8, 0), (L, -.008)], .0012, (0, .026, 0), (0, -a, PI / 2), bev=0)
-    p.slab('orangefish', [(-.014, 0), (.012, 0), (.018, .014), (-.004, .017)], .0012, (0, 0, .014), (0, 0, PI / 2), bev=0); [p.slab('orangefish', [(0, 0), (.014, .002), (.016, -.008)], .001, (s * .009, -.004, -.004), (0, 0, PI / 2 + s * .8), bev=0) for s in (-1, 1)]
-    [p.ball('white', .0046, (s * .0086, -.017, .004), (.6, 1, 1), seg=10) for s in (-1, 1)]; [p.ball('black', .0028, (s * .0112, -.0175, .004), (.5, 1, 1), seg=8) for s in (-1, 1)]
-    return A
+    """Gerald. Nose towards -y"""
+    A = Asset('fish', 512); p = A.part('fish', (0, 12, 0)); S = [(-.0262, .0008, .0010, .0002), (-.0252, .0024, .0026, .0002), (-.0225, .0050, .0064, .0006), (-.0180, .0078, .0108, .0012), (-.0110, .0100, .0146, .0016), (-.0020, .0106, .0164, .0014), (.0070, .0092, .0150, .0008), (.0140, .0066, .0112, .0004), (.0195, .0040, .0072, .0002), (.0235, .0024, .0048, 0), (.0262, .0014, .0044, 0)]
+    loft(p, 'orangefish', [(T(0, y, z) @ R(PI / 2, 0, 0), w, h, 2.1) for y, w, h, z in S][::-1], n=22)
+    def fin(P, Q, n, m, wave, t=.00035, loc=(0, 0, 0), rot=(0, 0, 0)):
+        """rays from the root line P to the edge Q, the skin between them a little lower"""
+        lerp = lambda L, a: Vector(L[int(min(a * (len(L) - 1), len(L) - 1.001))]).lerp(Vector(L[int(min(a * (len(L) - 1), len(L) - 1.001)) + 1]), a * (len(L) - 1) - int(min(a * (len(L) - 1), len(L) - 1.001)))
+        for s_ in (1, -1):
+            b = bmesh.new(); V_ = [[b.verts.new(lerp(P, i / n).lerp(lerp(Q, i / n), j / m) + Vector((s_ * (t * (1 - .7 * j / m) * (1. if i % 2 == 0 else .35)) + wave * math.sin(i / n * 5 + j / m * 2.4) * (j / m) ** 1.5, 0, (.0006 if i % 2 == 0 else 0) * j / m))) for j in range(m + 1)] for i in range(n + 1)]
+            for i in range(n):
+                for j in range(m): c = (V_[i][j], V_[i + 1][j], V_[i + 1][j + 1], V_[i][j + 1]); b.faces.new(c if s_ > 0 else c[::-1])
+            b.normal_update()
+            if sum(f.normal.x for f in b.faces) * s_ < 0: bmesh.ops.reverse_faces(b, faces=b.faces[:])   # which side is out depends on how the root runs
+            p._take(b, 'orangefish', T(*loc) @ R(*rot))
+    fin([(0, .0240, .0036), (0, .0262, 0), (0, .0240, -.0036)], [(0, .0480, .0172), (0, .0475, .0100), (0, .0385, .0002), (0, .0470, -.0095), (0, .0470, -.0165)], 22, 6, .0030); fin([(0, -.0075, .0165), (0, .0020, .0166), (0, .0120, .0122)], [(0, -.0020, .0262), (0, .0080, .0285), (0, .0195, .0190)], 16, 5, .0012); fin([(0, .0090, -.0140), (0, .0150, -.0100)], [(0, .0150, -.0225), (0, .0215, -.0165)], 10, 4, .0012)
+    for s_ in (-1, 1):
+        fin([(s_ * .0095, -.0110, -.0040), (s_ * .0092, -.0095, -.0080)], [(s_ * .0205, .0010, -.0060), (s_ * .0165, .0040, -.0130)], 10, 4, .0014); fin([(s_ * .0040, -.0010, -.0150), (s_ * .0036, .0030, -.0145)], [(s_ * .0085, .0070, -.0235), (s_ * .0065, .0115, -.0195)], 8, 4, .0010)
+        p.ball('white', .0034, (s_ * .0074, -.0180, .0034), (.55, 1, 1), seg=16, rot=(0, 0, s_ * -.25)); p.ball('black', .0021, (s_ * .0088, -.0183, .0034), (.45, 1, 1), seg=12, rot=(0, 0, s_ * -.25)); p.tube('orangefish', [(s_ * (.0088 + .0008 * math.sin(a)), -.0115 + .0022 * math.sin(a), .0010 - .0072 * math.cos(a)) for a in np.linspace(.35, PI - .35, 9)], .0005, 5)
+    p.tube('lip', [(.0022, -.0250, -.0010), (.0012, -.0260, -.0002), (0, -.0264, 0), (-.0012, -.0260, -.0002), (-.0022, -.0250, -.0010)], .0007, 6, smooth=3); return A
 
 def tools():
-    A = Asset('tools', 1024)
-    # the torch you always carry: rubber grip, knurled ring, reflector and lens. Beam runs along -y.
-    p = A.part('i_flashlight', (0, 14, 0)); ax = (PI / 2, 0, 0)
-    p.lathe('dark', [(0, -.168), (.0165, -.168), (.0185, -.164), (.0185, -.150), (.0170, -.147), (.0170, .010), (.0185, .013), (.0185, .030), (.0265, .052), (.0290, .058), (.0290, .094), (.0275, .097), (.0245, .097), (.0240, .088)], rot=ax, seg=32)
-    p.lathe('chrome', [(.0240, .088), (.0215, .074), (.0150, .062), (.0060, .056), (0, .055)], rot=ax, seg=28); [p.torus('rubber', .0174, .0011, (0, .020 + i * .0075, 0), ax, seg=24, rs=5) for i in range(15)]; [p.box('steel', (.0022, .034, .0016), (math.cos(a) * .0292, -.076, math.sin(a) * .0292), (0, PI / 2 - a, 0), bev=.0004) for a in np.arange(0, 6.28, PI / 8)]
-    p.torus('steel', .0276, .0016, (0, -.0965, 0), ax, seg=32, rs=6); p.box('rubber', (.011, .024, .005), (0, .003, .0185), bev=.002); p.cyl('redgloss', .0032, .003, (0, .003, .0217), seg=10); p.torus('steel', .008, .0014, (0, .172, 0), (0, PI / 2, 0), seg=14, rs=5); p.tube('cloth', [(0, .180, 0), (.012, .215, -.030), (.004, .235, -.085), (-.012, .215, -.120), (-.006, .186, -.060), (0, .180, -.002)], .0022, 5, smooth=5)
-    q = A.part('i_flashlight_lens', (0, 14, 0)); q.lathe('m_lens', [(0, .0915), (.0238, .0915)], rot=ax, seg=28); q.ball('m_filament', .0042, (0, -.062, 0), seg=10)
-    # the violet lamp: a square box lamp with a bail handle and two tubes
-    p = A.part('i_violet', (.6, 14, 0)); p.box('navy', (.062, .13, .046), (0, 0, 0), bev=.008, seg=3); p.box('dark', (.070, .022, .054), (0, -.068, 0), bev=.006); p.box('chrome', (.052, .004, .036), (0, -.0765, 0), bev=.001); p.tube('steel', [(0, -.045, .022), (0, -.045, .050), (0, .045, .050), (0, .045, .022)], .0055, 8, smooth=4); p.box('dark', (.018, .045, .012), (0, 0, .054), bev=.004); p.box('yellow', (.064, .012, .048), (0, .020, 0), bev=.007); p.decal('danger', .028, loc=(-.0316, .042, 0), rot=(0, 0, -PI / 2)); p.box('redgloss', (.008, .012, .005), (.018, .035, .024), bev=.001)
-    q = A.part('i_violet_lens', (.6, 14, 0)); [q.cyl('m_violet', .0055, .044, (0, -.080, z), (0, PI / 2, 0), seg=10) for z in (-.008, .008)]
-    # axe
-    p = A.part('i_axe', (1.2, 14, 0)); p.tube('wood', [(0, 0, -.30), (0, .006, -.20), (0, 0, -.02), (0, -.004, .16), (0, 0, .30)], [.019, .0165, .0150, .0150, .0165], 12, smooth=5); p.ball('wood', .021, (0, 0, -.30), (.8, 1.25, .7), seg=12)
-    b = bmesh.new(); bmesh.ops.create_cube(b, size=1)
-    for v in b.verts:
-        e = v.co.y < 0; v.co = Vector((v.co.x * (.004 if e else .036), -.135 if e else .034, v.co.z * (.175 if e else .062) - (.012 if e else 0)))
-    bmesh.ops.bevel(b, geom=b.edges[:], offset=.003, segments=2, profile=.6, affect='EDGES', clamp_overlap=True); p._take(b, 'red', T(0, 0, .265)); p.slab('chrome', [(-.0885, 0), (.0885, 0), (.0885, .018), (-.0885, .018)], .003, (-.0015, -.139, .253), (0, PI / 2, 0), bev=.001); p.cyl('red', .013, .06, (0, .058, .265), (PI / 2, 0, 0), r2=.003, seg=8) if False else p.slab('red', [(-.020, 0), (.020, 0), (.004, .085), (-.004, .085)], .020, (.010, .028, .265), (-PI / 2, 0, PI / 2), bev=.002)
-    # extinguisher
-    p = A.part('i_extinguisher', (1.8, 14, 0)); p.lathe('red', [(0, 0), (.062, 0), (.070, .008), (.070, .33), (.060, .372), (.028, .392), (.022, .398), (0, .398)], seg=28); p.torus('dark', .066, .006, (0, 0, .006), seg=26, rs=6); p.decal('extlabel', .085, loc=(0, -.0712, .20)); p.cyl('brass', .019, .036, (0, 0, .412), seg=16); p.box('black', (.020, .13, .010), (0, -.040, .452), (.12, 0, 0), bev=.003); p.box('black', (.018, .11, .008), (0, -.040, .432), (-.10, 0, 0), bev=.003); p.cyl('steel', .012, .02, (.020, 0, .412), (0, PI / 2, 0), seg=14); p.tube('rubber', [(-.018, 0, .412), (-.075, -.01, .40), (-.098, -.02, .30), (-.092, -.02, .18), (-.085, -.02, .12)], .010, 9, smooth=5); p.cyl('black', .013, .08, (-.084, -.02, .085), r2=.018, rot=(PI, 0, 0), seg=14); p.torus('steel', .009, .0014, (.0, .022, .440), (0, PI / 2, 0), seg=14, rs=5)
-    return A
+    A = Asset('tools', 2048); ax = (PI / 2, 0, 0)
+    # ---- the torch you always carry: a knurled aluminium tube, black once. The beam runs along -y
+    p = A.part('i_flashlight', (0, 14, 0)); flute = lambda n, d, z0, z1: (lambda r, z, a: r - (d * max(0, math.cos(a * n)) ** 3 if z0 < z < z1 else 0))
+    p.lathe('anod', [(0, -.1690), (.0060, -.1690), (.0066, -.1684), (.0125, -.1684), (.0150, -.1676), (.0168, -.1652)], rot=ax, seg=48); turned(p, 'anod', [(.0168, -.1652), (.0178, -.1636), (.0178, -.1500), (.0168, -.1484)], lambda r, z, a: r - (.0007 * (.5 + .5 * math.cos(a * 30)) ** 2 if -.1640 < z < -.1495 else 0), 180, rot=ax); turned(p, 'anod', [(.0168, -.1484), (.0160, -.1478), (.0160, -.1464), (.0170, -.1456), (.0170, -.1430)], lambda r, z, a: r, 48, rot=ax, open_=True)
+    knurl(A.part('knurl', (0, 14, 0), None, None, 'i_flashlight'), 'anod', .0170, -.1430, -.0420, .0021, .00030, rot=ax)   # thousands of tiny faces: a part of its own, so that they take little of the sheet
+    turned(p, 'anod', [(.0170, -.0420), (.0170, -.0400), (.0164, -.0394), (.0164, -.0380), (.0170, -.0374), (.0170, .0100), (.0176, .0112), (.0176, .0132), (.0166, .0138), (.0166, .0152), (.0176, .0158), (.0176, .0178), (.0166, .0184), (.0166, .0198), (.0178, .0204), (.0184, .0230), (.0200, .0330), (.0232, .0480), (.0256, .0560), (.0270, .0590)], lambda r, z, a: r, 64, rot=ax, open_=True)
+    turned(p, 'anod', [(.0270, .0590), (.0286, .0602), (.0290, .0615), (.0290, .0660), (.0278, .0666), (.0278, .0686), (.0290, .0692), (.0290, .0732), (.0278, .0738), (.0278, .0758), (.0290, .0764), (.0290, .0806), (.0282, .0814)], lambda r, z, a: min(r, .0284 / max(.94, math.cos(((a * 10 / (2 * PI)) % 1 - .5) * 2 * PI / 10))) if r > .0283 else r, 120, rot=ax)
+    turned(p, 'bare', [(.0282, .0814), (.0288, .0822), (.0288, .0930), (.0280, .0962), (.0266, .0972), (.0250, .0970), (.0242, .0956), (.0240, .0930)], lambda r, z, a: r - (.0003 if .0830 < z < .0920 and math.sin(a * 60) > 0 else 0), 240, rot=ax); p.lathe('rubber', [(.0240, .0930), (.0236, .0926), (.0236, .0910), (.0242, .0906)], rot=ax, seg=48)
+    b = bmesh.new(); n, m = 48, 12; V_ = []; r_ = random.Random(6); dents = [(r_.uniform(0, 6.28), r_.uniform(.45, .95), r_.uniform(.0025, .0050), r_.uniform(.0004, .0010)) for _ in range(7)]   # a bowl that has been dropped, bulb first
+    for j in range(m + 1):
+        q = j / m; R0 = .0046 + (.0236 - .0046) * q; z = .0590 + (.0912 - .0590) * (R0 / .0236) ** 2; row = []
+        for i in range(n):
+            a = 2 * PI * i / n; d = sum(dp * max(0, 1 - ((R0 * math.cos(a) - .0236 * dr * math.cos(da)) ** 2 + (R0 * math.sin(a) - .0236 * dr * math.sin(da)) ** 2) / rr_ ** 2) ** 2 for da, dr, rr_, dp in dents); row.append(b.verts.new((R0 * math.cos(a), R0 * math.sin(a), z + d)))
+        V_.append(row)
+    [_bridge(b, u, v) for u, v in zip(V_, V_[1:])]; p._take(b, 'mirror', R(*ax)); p.lathe('brass', [(.0046, .0586), (.0046, .0600), (.0036, .0606), (.0036, .0640), (.0030, .0646), (.0024, .0646), (.0024, .0590)], rot=ax, seg=24)
+    # the switch: a rubber boot in a flat, and the cord
+    loft(p, 'anod', [(.0150, .0074, .0125, 3.2), (.0178, .0070, .0120, 3.2), (.0184, .0062, .0112, 3.2)], (0, .003, 0), n=28); p.lathe('rubber', [(.0056, .0182), (.0056, .0190), (.0050, .0196), (.0044, .0194), (.0040, .0206), (.0024, .0216), (0, .0218)], (0, .003, 0), seg=28); [p.cyl('bare', .0013, .0010, (0, .003 + s_ * .0092, .0186), seg=12, bev=.0002) for s_ in (-1, 1)]
+    p.box('anod', (.0060, .0080, .0044), (0, .1715, 0), bev=.0012); p.torus('bare', .0075, .0009, (0, .1780, 0), (0, PI / 2, 0), seg=28, rs=6); p.torus('bare', .0075, .0009, (.0012, .1782, 0), (0, PI / 2 + .1, 0), seg=28, rs=6); p.tube('cloth', [(0, .1840, 0), (.012, .215, -.030), (.004, .235, -.085), (-.012, .215, -.120), (-.006, .186, -.060), (0, .1830, -.002)], .0019, 7, smooth=6); p.cyl('cloth', .0034, .010, (.0010, .1880, -.0010), (1.2, 0, 0), seg=10, bev=.001)
+    q = A.part('i_flashlight_lens', (0, 14, 0)); q.lathe('m_lens', [(0, .0924), (.0120, .0922), (.0236, .0916)], rot=ax, seg=40); q.lathe('glass', [(.0028, .0640), (.0034, .0660), (.0036, .0690), (.0030, .0718), (.0014, .0734), (0, .0738)], rot=ax, seg=20); q.tube('m_filament', [(-.0018 + .0036 * i / 56, -.0700 - .00042 * math.cos(i * .785), .00042 * math.sin(i * .785)) for i in range(57)], .00016, 4); [q.tube('m_filament', [(s_ * .0010, -.0640, 0), (s_ * .0018, -.0690, 0), (s_ * .0018, -.0700, 0)], .00014, 4) for s_ in (-1, 1)]
+    # ---- the violet lamp: a folded box, two tubes behind a grid, a bail to carry it by
+    p = A.part('i_violet', (.6, 14, 0)); loft(p, 'navy', [(-.0660, .0290, .0210, 7), (-.0645, .0310, .0230, 7), (.0560, .0310, .0230, 7), (.0580, .0325, .0245, 7), (.0600, .0330, .0250, 7)], rot=ax, n=48); trim(p, 'black', rr(-.0350, -.0270, .0350, .0270, .0060, 5), [(0, -.0600), (0, -.0790), (.0010, -.0800), (.0060, -.0800), (.0070, -.0790), (.0070, -.0640), (.0060, -.0600)]); p.box('mirror', (.0560, .0012, .0400), (0, -.0615, 0), bev=0); [p.box('mirror', (.0560, .0160, .0010), (0, -.0690, s_ * .0195), (s_ * .20, 0, 0), bev=0) for s_ in (-1, 1)]; [p.cyl('bare', .0004 + .0004, .0420, (x, -.0785, 0), seg=6, bev=0) for x in np.linspace(-.0240, .0240, 7)]
+    p.tube('bare', [(-.0318, -.030, .0100), (-.0330, -.030, .0420), (-.0290, -.030, .0540), (.0290, -.030, .0540), (.0330, -.030, .0420), (.0318, -.030, .0100)], .0020, 8, smooth=4) if False else p.tube('bare', [(0, -.046, .0220), (0, -.047, .0440), (0, -.040, .0530), (0, .040, .0530), (0, .047, .0440), (0, .046, .0220)], .0026, 10, smooth=5); p.lathe('rubber', [(.0030, -.0300), (.0062, -.0290), (.0068, -.0250)] + [(q_, z_) for i in range(9) for q_, z_ in ((.0068, -.0220 + i * .0052), (.0060, -.0212 + i * .0052), (.0060, -.0196 + i * .0052), (.0068, -.0188 + i * .0052))] + [(.0068, .0250), (.0062, .0290), (.0030, .0300)], (0, 0, .0530), ax, seg=20)
+    [(p.cyl('bare', .0062, .0040, (0, s_ * .046, .0235), seg=16, bev=.001), p.cyl('bare', .0034, .0040, (0, s_ * .046, .0265), seg=6, bev=.0006)) for s_ in (-1, 1)]; trim(p, 'yellow', rr(-.0322, -.0242, .0322, .0242, .0060, 5), [(0, .0140), (-.0006, .0144), (-.0006, .0256), (0, .0260), (.0020, .0260), (.0020, .0140)]); p.box('black', (.0150, .0100, .0030), (.0180, .0380, .0240), bev=.0012); p.box('redgloss', (.0100, .0060, .0048), (.0180, .0380, .0258), (.16, 0, 0), bev=.0010); [louvre(p, 'navy', .0300, .0040, .0022, (0, 0, 0), (0, 0, 0)) for _ in ()]
+    with p.at(T(.0312, .030, 0) @ R(0, 0, PI / 2)): [louvre(p, 'navy', .0300, .0036, .0020, (0, -.0002, -.0120 + i * .0058)) for i in range(5)]
+    p.decal('danger', .0300, loc=(-.0314, -.028, -.0010), rot=(0, 0, -PI / 2)); p.box('dark', (.0480, .0024, .0360), (0, .0668, 0), bev=.0010); p.lathe('bare', [(.0050, 0), (.0050, .0040), (.0044, .0046), (0, .0046)], (0, .0676, .0110), (-PI / 2, 0, 0), seg=20); p.box('black', (.0074, .0008, .0010), (0, .0724, .0110), (0, .4, 0), bev=0); p.torus('bare', .0060, .0009, (0, .0700, -.0110), (0, PI / 2, 0), seg=20, rs=5)
+    q = A.part('i_violet_lens', (.6, 14, 0)); [q.cyl('m_violet', .0062, .0440, (0, -.0700, z), (0, PI / 2, 0), seg=18, bev=.001) for z in (-.0095, .0095)]
+    # ---- the fire axe: a drop-forged head on a hickory handle that somebody shaved for a bigger hand
+    p = A.part('i_axe', (1.2, 14, 0)); H = [(-.3120, .0110, .0200, -.0040), (-.3090, .0135, .0245, -.0040), (-.2950, .0145, .0262, -.0030), (-.2780, .0138, .0235, 0), (-.2500, .0124, .0188, .0040), (-.2000, .0118, .0172, .0065), (-.1200, .0116, .0168, .0045), (-.0200, .0118, .0172, 0), (.0800, .0122, .0180, -.0035), (.1700, .0126, .0196, -.0035), (.2250, .0124, .0212, -.0015), (.2360, .0110, .0205, 0), (.3010, .0104, .0198, 0), (.3040, .0098, .0190, 0)]
+    Q = []; n_ = 5
+    for i in range(len(H) - 1):
+        a_, b_, c_, d_ = H[max(0, i - 1)], H[i], H[i + 1], H[min(len(H) - 1, i + 2)]
+        for t in np.linspace(0, 1, n_ + 1)[:-1]: Q.append(tuple(.5 * ((2 * b_[k]) + (c_[k] - a_[k]) * t + (2 * a_[k] - 5 * b_[k] + 4 * c_[k] - d_[k]) * t * t + (3 * b_[k] - a_[k] - 3 * c_[k] + d_[k]) * t ** 3) for k in range(4)))
+    Q.append(H[-1]); Q = sorted(Q); loft(p, 'hickory', [(z, x, y, 2.2, 0, o) for z, x, y, o in Q], n=26); p.box('woodlt', (.0040, .0330, .0020), (0, 0, .3045), bev=.0004); [p.cyl('steel', .0042, .0016, (0, s_ * .0110, .3044), seg=12, bev=.0004) for s_ in (-1, 1)]
+    head = [(.1180, .0009, .0022, 0), (.1100, .0030, .0058, .0004), (.0850, .0062, .0110, .0010), (.0600, .0092, .0160, .0010), (.0400, .0128, .0215, .0004), (.0290, .0168, .0265, 0), (.0190, .0192, .0290, 0), (0, .0198, .0300, 0), (-.0190, .0192, .0290, 0), (-.0290, .0160, .0280, 0), (-.0420, .0118, .0300, -.0010), (-.0620, .0082, .0380, -.0040), (-.0850, .0056, .0510, -.0090), (-.1080, .0036, .0660, -.0140), (-.1190, .0025, .0745, -.0165)]
+    loft(p, 'forged', [(T(0, y, .2650 + z) @ R(PI / 2, 0, 0), w, h, 3.4 if abs(y) < .03 else 2.8) for y, w, h, z in head], n=36, caps=True)
+    b = bmesh.new(); m = 18; rows = []   # the ground edge follows an arc
+    for t in np.linspace(-1, 1, m + 1): z = .2650 - .0165 - t * .0008 + t * .0760; arc = .0090 * (1 - t * t); hh = .0025; rows.append([b.verts.new(v) for v in ((hh, -.1186 - arc * .30, z), (.0002, -.1300 - arc, z + t * .0020), (-.0002, -.1300 - arc, z + t * .0020), (-hh, -.1186 - arc * .30, z))])
+    for u, v in zip(rows, rows[1:]): [b.faces.new((u[i], u[i + 1], v[i + 1], v[i])) for i in range(3)]
+    b.faces.new(rows[0]); b.faces.new(rows[-1][::-1]); b.faces.new
+    [b.faces.new((u[3], u[0], v[0], v[3])) for u, v in zip(rows, rows[1:])]; bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); p._take(b, 'ground')
+    # ---- the extinguisher: water, and a gauge that is optimistic
+    p = A.part('i_extinguisher', (1.8, 14, 0)); p.lathe('red', [(0, .0060), (.0560, .0060), (.0640, .0030), (.0672, .0010), (.0690, .0020), (.0698, .0070), (.0700, .0120), (.0700, .1640), (.0706, .1652), (.0706, .1688), (.0700, .1700), (.0700, .3300), (.0690, .3440), (.0650, .3580), (.0580, .3700), (.0480, .3790), (.0360, .3850), (.0280, .3880), (.0250, .3920), (.0250, .3960), (0, .3960)], seg=56); p.lathe('black', [(.0702, .0150), (.0716, .0140), (.0722, .0060), (.0716, .0002), (.0660, .0002), (.0655, .0030)], seg=56)
+    wrap(p, 'extlabel', .0704, .105, .148, .2520, n=22); p.lathe('brass', [(.0240, .3950), (.0244, .3960), (.0244, .4010), (.0190, .4020), (.0190, .4040)], seg=6 * 8) if False else turned(p, 'brass', [(.0230, .3950), (.0244, .3962), (.0244, .4030), (.0230, .4042), (.0180, .4046), (.0176, .4180), (.0150, .4220), (.0110, .4240), (0, .4240)], lambda r, z, a: min(r, .0215 / max(.86, math.cos(((a * 6 / (2 * PI)) % 1 - .5) * 2 * PI / 6))) if r > .0225 else r, 48)
+    def lever(P, w, m, t=.0018):
+        """pressed steel with its sides folded down"""
+        b = bmesh.new(); V_ = []
+        for i, (y, z, d) in enumerate(P): V_.append([b.verts.new(q) for q in ((-w / 2, y, z - d), (-w / 2, y, z - .0014), (-w / 2 + .0014, y, z), (w / 2 - .0014, y, z), (w / 2, y, z - .0014), (w / 2, y, z - d), (w / 2 - t, y, z - d), (w / 2 - t, y, z - t), (-w / 2 + t, y, z - t), (-w / 2 + t, y, z - d))])
+        [_bridge(b, u, v) for u, v in zip(V_, V_[1:])]; [bmesh.ops.triangulate(b, faces=[b.faces.new(q)]) for q in (V_[0], V_[-1])]; bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); p._take(b, m)
+    lever([(.0260, .4560, .0160), (.0060, .4580, .0200), (-.0200, .4560, .0140), (-.0500, .4500, .0100), (-.0800, .4470, .0090), (-.1000, .4490, .0080), (-.1080, .4530, .0060)], .0210, 'black'); lever([(.0180, .4380, .0130), (-.0100, .4330, .0110), (-.0400, .4250, .0095), (-.0800, .4200, .0090), (-.1040, .4190, .0080), (-.1100, .4160, .0050)], .0180, 'black'); [p.box('brass', (.0030, .0300, .0340), (s_ * .0075, .0050, .4300), bev=.0010) for s_ in (-1, 1)]
+    [(p.cyl('steel', .0026, .0250, (0, y, z), (0, PI / 2, 0), seg=14, bev=.0004), [p.lathe('steel', [(.0044, 0), (.0040, .0012), (0, .0018)], (s_ * .0118, y, z), (0, s_ * PI / 2, 0), seg=14) for s_ in (-1, 1)]) for y, z in ((.0140, .4440), (.0020, .4280))]; p.cyl('steel', .0013, .0340, (.0040, -.0140, .4360), (0, PI / 2, 0), seg=8, bev=0); p.torus('steel', .0110, .0012, (.0300, -.0140, .4300), (.3, PI / 2 - .3, 0), seg=26, rs=6); p.tube('yellow', [(-.0130, -.0140, .4360), (-.0170, -.0180, .4280), (-.0140, -.0200, .4180), (-.0080, -.0190, .4260), (-.0130, -.0140, .4360)], .0009, 5, smooth=4)
+    with p.at(T(.0190, 0, .4120) @ R(0, PI / 2, 0)): p.lathe('brass', [(.0050, -.004), (.0050, .0040), (.0130, .0046), (.0140, .0060), (.0140, .0110), (.0128, .0118), (.0122, .0104), (0, .0104)], seg=32); p.cyl('white', .0121, .0004, (0, 0, .0107), seg=28, bev=0); [p.box(m_, (.0030, .0009, .0002), (math.cos(a) * .0098, math.sin(a) * .0098, .0110), (0, 0, a + PI / 2), bev=0) for a, m_ in [(t, 'red' if t < 1.0 or t > 5.3 else 'green') for t in np.linspace(.3, 6.0, 26)]]; p.box('black', (.0092, .0007, .0003), (math.cos(3.3) * .0036, math.sin(3.3) * .0036, .0113), (0, 0, 3.3), bev=0); p.cyl('black', .0013, .0008, (0, 0, .0114), seg=12, bev=0); p.lathe('glass', [(.0122, .0116), (.0060, .0122), (0, .0123)], seg=24)
+    p.lathe('brass', [(.0060, 0), (.0060, .0080), (.0085, .0084), (.0085, .0150), (.0060, .0154)], (-.0160, 0, .4120), (0, -PI / 2, 0), seg=6) ; hose = [(-.0290, 0, .4120), (-.0560, -.0060, .4080), (-.0800, -.0130, .3820), (-.0920, -.0180, .3300), (-.0930, -.0200, .2600), (-.0890, -.0200, .1800), (-.0850, -.0200, .1300)]; p.tube('rubber', hose, .0092, 14, smooth=6); [p.cyl('bare', .0102, .0140, l_, r_, seg=20, bev=.001) for l_, r_ in (((-.0330, -.0010, .4118), (0, PI / 2 - .06, .1)), ((-.0856, -.0200, .1360), (0, .06, 0)))]
+    p.lathe('black', [(.0060, .0440), (.0066, .0450), (.0066, .0400), (.0110, .0360), (.0118, .0300), (.0118, .0100), (.0138, -.0200), (.0168, -.0440), (.0176, -.0450), (.0176, -.0470), (.0160, -.0470), (.0120, -.0200), (.0050, 0), (0, 0)], (-.0845, -.0200, .0900), seg=32); trim(p, 'bare', circle(0, 0, .0712, 40), [(0, -.0060), (-.0010, -.0060), (-.0010, .0060), (0, .0060)], (0, 0, .1360), (-PI / 2, 0, 0)); p.box('bare', (.0160, .0140, .0120), (-.0780, -.0100, .1360), (0, 0, .15), bev=.002); p.box('bare', (.0150, .0060, .0100), (.0, -.0745, .1360), bev=.0015); p.cyl('steel', .0026, .0100, (0, -.0780, .1360), ax, seg=6, bev=.0004)
+    A.dense = dict(i_flashlight=2.6, knurl=.45, i_violet=1.7, i_axe=.9, i_extinguisher=.8); return A
 
 def plant():
-    A = Asset('plantleaf', 256); p = A.part('plantleaf', (1.80, -1.62, .25))
-    for i in range(15): a = i * 2.4; q = i / 15; blade(p, 'leaf', (math.cos(a) * .03, math.sin(a) * .03, .0), a, .62 - .20 * q, .070 - .012 * q, 1.45 - (1 - q) * .25, 1.3 + .8 * (1 - q), 9, .30)
-    p.tube('leaf', [(0, 0, 0), (.01, .01, .12), (-.005, .01, .26)], [.012, .006], 7, smooth=4); return A
+    """an aspidistra, because nothing else lives through this. Each leaf on a stalk of its own, and a crease down its middle"""
+    A = Asset('plantleaf', 256); p = A.part('plantleaf', (1.80, -1.62, .25)); g = random.Random(12)
+    for i in range(17):
+        a = i * 2.4 + g.uniform(-.25, .25); q = i / 17; L_ = .60 - .24 * q + g.uniform(-.03, .03); w = L_ * g.uniform(.128, .146); up = 1.42 - .10 * (1 - q) - g.uniform(0, .12); over = .75 + .95 * (1 - q) + g.uniform(0, .5); tw = g.uniform(-.5, .5); n = 16; m = 4; P = []; x, z = .012 + .020 * g.random(), .0; th = up; dl = L_ / n
+        for j in range(n + 1): P.append((x, z, th)); x += math.cos(th) * dl; z += math.sin(th) * dl; th -= over * dl / L_ * (.25 + 1.9 * (j / n) ** 1.4)
+        def at(u, v, s_=0, P=P, a=a, w=w, tw=tw, n=n):
+            j = min(int(v * n), n - 1); f = v * n - j; x, z, t = (P[j][k] + (P[j + 1][k] - P[j][k]) * f for k in range(3)); c = (u - .5) * w; r_ = tw * v * v; fold = abs(u - .5) * w * .42 * (1 - .5 * v) + .0025 * math.sin(v * 17 + u * 5) * v; yy = c * math.cos(r_) - fold * math.sin(r_); h = fold * math.cos(r_) + c * math.sin(r_) + s_; xx = x - math.sin(t) * h; zz = z + math.cos(t) * h
+            return (math.cos(a) * xx - math.sin(a) * yy, math.sin(a) * xx + math.cos(a) * yy, zz)
+        nm = ('leaf_a', 'leaf_a', 'leaf_b', 'leaf_a', 'leaf_c')[i % 5]; K.skin(p, 'S_vend', lambda u, v: at(1 - u, v), m, n, nm); K.skin(p, 'S_vend', lambda u, v: at(u, v, -.0006), m, n, nm)
+    return A
 
 def cat():
-    A = Asset('cat', 512); p = A.part('cat', (0, 16, 0))
-    meta(p, 'fur', [((0, .06, .085), .078, (1, 1.05, 1.0)), ((0, .015, .145), .066, (.95, .95, 1.15)), ((0, -.025, .205), .046, (.95, .9, 1.1)), ((.052, .035, .045), .044, (.75, 1.35, .9)), ((-.052, .035, .045), .044, (.75, 1.35, .9)), ((.028, -.045, .085), .022, (.85, .9, 3.0)), ((-.028, -.045, .085), .022, (.85, .9, 3.0)), ((.030, -.066, .016), .020, (.9, 1.45, .7)), ((-.030, -.066, .016), .020, (.9, 1.45, .7)), ((.066, -.030, .014), .019, (.9, 1.6, .7)), ((-.066, -.030, .014), .019, (.9, 1.6, .7))], .011)
-    h = A.part('cat_head', (0, 16 - .040, .262), None, None, 'cat'); meta(h, 'fur', [((0, 0, .012), .050, (1.05, .95, .92)), ((.017, -.043, -.004), .017, (1, 1, .85)), ((-.017, -.043, -.004), .017, (1, 1, .85)), ((0, .012, -.022), .036, (1, 1, 1))], .009)
-    for s in (-1, 1):
-        h.cyl('fur', .023, .052, (s * .032, .004, .066), (.12, s * .30, 0), r2=.002, seg=8, bev=0); h.cyl('skin', .015, .036, (s * .031, -.006, .062), (.12, s * .30, 0), r2=.002, seg=6, bev=0); h.ball('m_cateye', .0112, (s * .0225, -.0445, .022), (1, .62, 1), seg=12); h.ball('black', .0050, (s * .0228, -.0508, .022), (.5, .4, 1.7), seg=8); [h.tube('white', [(s * .020, -.052, -.004 + j * .004), (s * .072, -.055, -.012 + j * .012)], .0005, 3) for j in range(3)]
-    h.ball('skin', .0062, (0, -.0615, .007), (1.2, .8, .8), seg=8); t = A.part('cat_tail', (.02, 16 + .125, .035), None, None, 'cat'); t.tube('fur', [(0, 0, 0), (.055, .045, -.008), (.125, .010, -.012), (.140, -.080, -.012), (.105, -.150, -.010), (.060, -.165, .004)], [.021, .020, .018, .015, .010], 10, smooth=6)
-    return A
+    """Miso. Sculpted in cat.py as a field of distances; the hair grows in the game (fur.gdshader), its colour and length ride on the points"""
+    import cat as C
+    d = np.load(C.OUT); A = Asset('cat', 256); O = Vector((0, 16, 0)); H = Vector([float(q) for q in C.H0]); TL = Vector((.012, .118, .034))
+    for n, at, par in (('body', Vector(), None), ('head', H, 'cat'), ('tail', TL, 'cat')):
+        p = A.part('cat' if n == 'body' else 'cat_' + n, O + at, None, None, par); b = bmesh.new(); col = b.verts.layers.float_color.new('Col'); X, F, Q, L_ = d[n + '_x'], d[n + '_f'], d[n + '_c'], d[n + '_l']; vs = []
+        for x, c, l in zip(X.tolist(), Q.tolist(), L_.tolist()): v = b.verts.new(Vector(x) - at); v[col] = (*c, min(1, l * 50)); vs.append(v)
+        for f in F.tolist():
+            try: b.faces.new([vs[i] for i in f])
+            except ValueError: pass
+        p._take(b, 'm_fur')
+    g = random.Random(8); w = A.part('cat_whiskers', O + H, None, None, 'cat_head')
+    for s_ in (-1, 1):
+        e = A.part('cat_eye_' + 'lr'[s_ > 0], O + H + Vector((s_ * .0186, -.0345, .0075)), (0, 0, s_ * .30), None, 'cat_head'); e.ball('m_cateye', .0107, seg=28)
+        for j in range(7): y, z = -.049 + (j % 4) * .0032, -.0150 + (j // 4) * .0040 + g.uniform(-.001, .001); l = g.uniform(.042, .060); q = (-.10 + .075 * j) + g.uniform(-.06, .06); w.tube('m_whisker', [(s_ * .0150, y, z), (s_ * (.0150 + l * .5), y - .004, z + l * .5 * q + .003), (s_ * (.0150 + l), y + .006, z + l * q - .004)], [.00032, .00024, .00008], 4, smooth=4)
+        for j in range(3): w.tube('m_whisker', [(s_ * (.014 + j * .003), -.036, .021), (s_ * (.022 + j * .006), -.040, .040 + j * .002), (s_ * (.034 + j * .008), -.034, .054)], [.00026, .0002, .00008], 4, smooth=3)
+    raw = A.build
+    def build():
+        r = raw()
+        for o in A.obs.values():
+            if o.type != 'MESH' or 'Col' not in o.data.color_attributes: continue
+            o.data.color_attributes.active_color_index = 0
+            bpy.context.view_layer.objects.active = o; m = o.modifiers.new('thin', 'DECIMATE'); m.ratio = .34; bpy.ops.object.modifier_apply(modifier=m.name)   # fourteen skins of hair are grown on it
+            o.data.color_attributes.render_color_index = 0   # the exporter takes this one, whatever it calls it
+            print('  coat', o.name, len(o.data.polygons), o.data.color_attributes.active_color and o.data.color_attributes.active_color.name)
+        return r
+    A.build = build; return A

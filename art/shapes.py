@@ -63,14 +63,15 @@ def loft(p, m, secs, loc=(0, 0, 0), rot=(0, 0, 0), n=20, caps=True):
     for A_, B_ in zip(V, V[1:]): _bridge(b, A_, B_)
     if caps: b.faces.new(V[0][::-1]); b.faces.new(V[-1])
     bmesh.ops.remove_doubles(b, verts=b.verts[:], dist=1e-6); bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); return p._take(b, m, T(*loc) @ R(*rot))
-def turned(p, m, prof, wob, seg=48, loc=(0, 0, 0), rot=(0, 0, 0)):
-    """a lathe whose radius also depends on the angle: wob(radius, z, angle) gives the new radius"""
+def turned(p, m, prof, wob, seg=48, loc=(0, 0, 0), rot=(0, 0, 0), open_=False):
+    """a lathe whose radius also depends on the angle: wob(radius, z, angle) gives the new radius. open_: a piece of tube without ends, listed from low z to high z. Blender guesses the outside of those wrong as soon as they flare"""
     b = bmesh.new(); V = [[b.verts.new((wob(r, z, a) * math.cos(a), wob(r, z, a) * math.sin(a), z)) for a in [2 * PI * i / seg for i in range(seg)]] if r > 1e-6 else [b.verts.new((0, 0, z))] for r, z in prof]
     for A_, B_ in zip(V, V[1:]):
         if len(A_) == 1: [b.faces.new((A_[0], B_[(i + 1) % seg], B_[i])) for i in range(seg)]
         elif len(B_) == 1: [b.faces.new((A_[i], A_[(i + 1) % seg], B_[0])) for i in range(seg)]
         else: _bridge(b, A_, B_)
-    bmesh.ops.recalc_face_normals(b, faces=b.faces[:]); return p._take(b, m, T(*loc) @ R(*rot))
+    if not open_: bmesh.ops.recalc_face_normals(b, faces=b.faces[:])
+    return p._take(b, m, T(*loc) @ R(*rot))
 def knurl(p, m, r, z0, z1, pitch=.0018, h=.00035, loc=(0, 0, 0), rot=(0, 0, 0)):
     """diamonds rolled into a round bar: every second point stands h proud"""
     nu = round(2 * PI * r / pitch) * 2; nv = max(2, round((z1 - z0) / pitch) * 2); b = bmesh.new(); V = []
