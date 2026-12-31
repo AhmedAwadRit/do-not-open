@@ -549,6 +549,14 @@ func _figure(s: Dictionary) -> void:
 	var steps := [Vector3(-0.45, 0, 1.55), Vector3(-0.35, 0, 1.55), Vector3(-0.05, 0, 1.05), Vector3(0.22, 0, 0.55), Vector3(0.10, 0, 0.10), Vector3(0, 0, -0.2)]
 	figure.position = steps[clampi(s.figure, 0, 5)]; figure.rotation.y = PI + 0.05 * sin(t * 0.4); figure.stoop(1.0 if s.figure >= 4 else 0.0)
 
+## Whether any of the monitor's glass is in the picture. While it is not, its camera draws only twice a second.
+var cctv_seen := true
+var _glass := PackedVector3Array()
+func _glass_seen(cam: Camera3D) -> bool:
+	if _glass.is_empty(): var b := _aabb(n.screen); for i in 5: for j in 4: _glass.append((n.screen as Node3D).global_transform * (b.position + b.size * Vector3(i / 4.0, j / 3.0, 1.0)))
+	if cam.global_position.distance_to(_glass[7]) < 1.0: return true
+	for p: Vector3 in _glass: if cam.is_position_in_frustum(p): return true
+	return false
 func _cctv(dt: float, s: Dictionary, cam: Camera3D) -> void:
 	cctv_wait -= dt
 	if cam and dt > 0.0:
@@ -559,8 +567,11 @@ func _cctv(dt: float, s: Dictionary, cam: Camera3D) -> void:
 	if not g.monitor_on(): return
 	var h := int(s.t)
 	mon_label.text = ["", "CAM 1  DOOR", "CAM 2  LIFT", "CAM 3  CORRIDOR", "CAM 4", "CAM 5"][s.ch]; mon_label2.text = "%02d:%02d:%02d  21-12-%d%s" % [floori(h / 60.0), h % 60, int(fmod(s.real, 60.0)), s.year, "  REC" if fmod(t, 1.2) < 0.7 else ""]
+	var seen: bool = s.over or cam == null or _glass_seen(cam)
+	if seen and not cctv_seen: cctv_wait = 0.0 # you have turned round to it: a fresh picture at once
+	cctv_seen = seen
 	if cctv_wait > 0.0: return
-	cctv_wait = cctv_every
+	cctv_wait = cctv_every if seen else maxf(cctv_every, 0.5)
 	match int(s.ch):
 		2: cctv_cam.position = Vector3(0.4, 2.35, -0.9); cctv_cam.look_at(Vector3(-2.4, 0.9, 0.9))
 		3: cctv_cam.position = Vector3(-2.9, 1.9, 1.25); cctv_cam.look_at(Vector3(-2.9, 0.6, 0.3))
