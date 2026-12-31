@@ -43,8 +43,9 @@ static func find_directors() -> void:
 	directors["-"] = null
 	for f in ResourceLoader.list_directory(SCENES):
 		if not f.ends_with(".gd"): continue
-		var sc: GDScript = load(SCENES + f)
-		for m in sc.get_script_method_list(): if not String(m.name).begins_with("_"): directors[String(m.name)] = sc
+		var sc: GDScript = load(SCENES + f) if ResourceLoader.exists(SCENES + f) else null
+		if sc == null or not sc.can_instantiate(): push_warning("scenes: " + f + " is missing or broken"); continue # its endings play the plain version, all others go on
+		for m in sc.get_script_method_list(): if not String(m.name).begins_with("_"): directors[String(m.name).trim_suffix("_")] = sc # signal_: "signal" itself is a word of the language
 
 class Job extends RefCounted:
 	signal over
@@ -454,7 +455,7 @@ func play(ending: Dictionary, card: Callable) -> void:
 	if sc.get("title", false): skip(); return
 	if room.visitor: room.visitor.queue_free(); room.visitor = null; room.lift_force = -1.0
 	find_directors()
-	if directors.get(id): director = directors[id].new(); director.st = self; await director.call(id)
+	if directors.get(id): director = directors[id].new(); director.st = self; await director.call(id if director.has_method(id) else id + "_")
 	else: dress(); await _run(sc)
 	if my == token: skip()
 
