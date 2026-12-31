@@ -32,8 +32,8 @@ func breathesin() -> void:
 	lay.call(); var heat := c.lamp(Color(1.0, 0.30, 0.20), 0.0, Vector3(0, 0.55, -2.3), 5.0, true); var edge := c.lamp(Color(1.0, 0.86, 0.72), 0.5, Vector3(0.35, 1.5, 0.15), 2.6)
 	st.every(func(t: float, d: float) -> void: m.breathe(d); lay.call(); heat.light_energy = (0.25 + 2.4 * m.now.open) * (1.0 + 0.16 * sin(t * 1.35)))
 	st.move(Vector3(-0.12, 1.50, 0.42), Vector3(0, 0.35, 2.3), 1.5); await st.wait(1.0); st.sfx("creak"); st.swing(1.95, 2.4); await st.wait(2.0); st.mark("reveal"); st.snd.one("breath", 3, 0.5); await st.wait(1.0)
-	m.open(1.0); st.shake = 0.12; st.mark("key"); await st.move(Vector3(0, 0.98, 1.45), Vector3(0, 0.35, 3.9), 2.6); st.mark("peak"); await st.move(Vector3(0, 0.62, 2.35), Vector3(0, -0.15, 4.9), 2.6); st.snd.one("breath", 3, 0.42)
-	await st.wash(Color(0.05, 0.005, 0.005), 1.0, 0.8)
+	m.open(0.9); st.shake = 0.12; st.mark("key"); await st.move(Vector3(0, 0.98, 1.45), Vector3(0, 0.35, 3.9), 2.6); st.mark("peak"); await st.move(Vector3(0, 0.62, 2.35), Vector3(0, -0.15, 4.9), 2.6); st.snd.one("breath", 3, 0.42)
+	st.mark("resolve"); await st.wash(Color(0.05, 0.005, 0.005), 1.0, 0.8)
 
 ## You look at the dark in the peephole until it blinks.
 func staring() -> void:

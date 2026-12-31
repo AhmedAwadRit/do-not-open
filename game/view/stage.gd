@@ -498,7 +498,7 @@ func settle() -> void:
 	var a := washed.a; var c := washed; var was := {}
 	for k in ["off", "lids", "peep", "slats", "grille", "frost", "mono", "warp"]: was[k] = ui.get_fx(k)
 	if was.off > 0.0: room.dim = 0.0; g.state.flash = false
-	for o: Node in [D, ch]: if o: for l: Light3D in o.find_children("*", "Light3D", true, false): l.light_cull_mask &= ~Paper.PAGE # a report is read by its own lamp
+	for o: Node in [D, ch]: if o: for l: Light3D in o.find_children("*", "Light3D", true, false): var was := l.visible; l.visible = false; l.light_cull_mask &= ~Paper.PAGE; l.visible = was # a report is read by its own lamp
 	tw(0.7, func(k): washed = Color(c, lerpf(a, minf(a, 0.22), k)); for q in was: if was[q] > 0.0 and q != "mono": fx(q, was[q] * (1.0 - k)))
 
 func update(dt: float, t: float) -> void:

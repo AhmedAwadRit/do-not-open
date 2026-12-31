@@ -57,7 +57,8 @@ func _apply() -> void:
 	var c := 0.0; var side := 0.0
 	if _chew >= 0.0: var q := fposmod(_chew, 1.0); c = pow(sin(clampf(q / 0.86, 0.0, 1.0) * PI), 1.4) * 0.34; side = sin(q * TAU) * 0.0030
 	var met := smoothstep(0.25, 0.65, now.part); var o: float = clampf(now.open + c + 0.055 * (1.0 - met) + 0.022 * b * (1.0 - 0.7 * met * (1.0 - smoothstep(0.0, 0.2, now.open))), 0.0, 1.1)
-	var v := {smile = now.smile + 0.02 * b, part = clampf(now.part + 0.05 * b - 0.5 * c * (1.0 - now.open), 0.0, 1.1), open = o, wide = now.wide}
+	var wide_open := smoothstep(0.15, 0.8, float(now.open)) # nobody can laugh and open wide at once: both together would fold the cheeks over the lip
+	var v := {smile = now.smile * (1.0 - 0.8 * wide_open) + 0.02 * b, part = clampf(minf(now.part, lerpf(1.1, 0.52, wide_open)) + 0.05 * b - 0.5 * c * (1.0 - now.open), 0.0, 1.1), open = o, wide = now.wide * (1.0 - wide_open)}
 	for n: String in _shape: for s in _shape[n]: (s[0] as MeshInstance3D).set_blend_shape_value(s[1], v.get(n, 0.0))
 	jaw.rotation = Vector3(deg_to_rad(OPEN) * o, side * 6.0, 0); jaw.position = JAW + Vector3(side, 0, 0); skin.set_shader_parameter("smile", now.smile * 0.9 + now.wide * 0.4)
 	var light := clampf(0.22 + 0.55 * v.part + 0.9 * o, 0.0, 1.0); for m in _in: m.set_shader_parameter("dim", light)
