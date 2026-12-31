@@ -395,7 +395,8 @@ func _step() -> void:
 		elif not s.rug and f.distance_to(Vector2(PLACE.rug.x, PLACE.rug.z)) < 0.55: on = "step_rug"
 		elif ears.z > 1.45: on = "step_concrete"
 	var small: bool = s and s.small
-	one(on, -10.0 if small else randf_range(-2.0, 0.0), 1.7 if small else randf_range(0.94, 1.06)); stood = 0.0
+	var you: Variant = get_parent().get("you"); var low: bool = you != null and you.get("crouched") == true # on your heels you put your feet down softly
+	one(on, -10.0 if small else randf_range(-2.0, 0.0) - (9.0 if low else 0.0), 1.7 if small else randf_range(0.94, 1.06) * (0.94 if low else 1.0)); stood = 0.0
 	if randf() < 0.45: one("cloth", -11, randf_range(0.95, 1.2))
 	if follow > 0.0: one("step_rug", -3, 0.88, _behind_you(), 0.09)
 
