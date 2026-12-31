@@ -1,6 +1,7 @@
 extends RefCounted
 ## The Keypad: sixteen numbers, sixteen places. The door opens differently every time.
 ## The helpers with s: Stage in front are shared with locks.gd.
+const Shift := preload("res://view/scenes/shift.gd")
 var st: Stage
 const HINGE := Vector3(0.58, 0, 1.88)
 
@@ -48,16 +49,34 @@ static func _p(a: Array) -> PackedFloat32Array:
 	return p
 static func _mix(a: PackedFloat32Array, b: PackedFloat32Array, k: float) -> PackedFloat32Array: return Hands.mix_pose(a, b, clampf(k, 0.0, 1.0))
 static func _to(s: Stage, q: Dictionary, key: String, to: float, dur: float, e := Stage.IO) -> Signal: var a: float = q[key]; return s.tw(dur, func(k: float) -> void: q[key] = a + (to - a) * k, e)
-## A sleeve as long as it needs to be: a soft tube along points, from the cuff backwards
-static func _hose(o: MeshInstance3D, p: PackedVector3Array) -> void:
-	var n := p.size(); var V := PackedVector3Array(); var N := PackedVector3Array(); var U := PackedVector2Array(); var I := PackedInt32Array(); var up := Vector3.DOWN; var x := 0.0; const S := 16
+## A way from point to point with round corners, in even steps; and the place on it at k
+static func _bent(p: Array, r: float) -> PackedVector3Array:
+	var raw := PackedVector3Array([p[0]])
+	for i in range(1, p.size() - 1): var c: Vector3 = p[i]; var a := c + ((p[i - 1] as Vector3) - c).normalized() * r; var b := c + ((p[i + 1] as Vector3) - c).normalized() * r; for j in 17: var t := j / 16.0; raw.append(a.lerp(c, t).lerp(c.lerp(b, t), t))
+	raw.append(p[-1]); var L := PackedFloat32Array([0.0]); for i in range(1, raw.size()): L.append(L[i - 1] + raw[i].distance_to(raw[i - 1]))
+	var out := PackedVector3Array(); var q := 1; const N := 400
+	for i in N + 1:
+		var at := L[-1] * i / N
+		while q < raw.size() - 1 and L[q] < at: q += 1
+		out.append(raw[q - 1].lerp(raw[q], clampf((at - L[q - 1]) / maxf(L[q] - L[q - 1], 1e-6), 0.0, 1.0)))
+	return out
+static func _on(p: PackedVector3Array, k: float) -> Vector3: var x := clampf(k, 0.0, 1.0) * (p.size() - 1); var i := mini(int(x), p.size() - 2); return p[i].lerp(p[i + 1], x - i)
+## The sleeve of a shirt along points, from the cuff backwards: smooth where the arm is straight, folds inside the elbows, the point of the elbow outside
+static func _long_sleeve(o: MeshInstance3D, p: PackedVector3Array) -> void:
+	var n := p.size(); var V := PackedVector3Array(); var N := PackedVector3Array(); var U := PackedVector2Array(); var I := PackedInt32Array(); var up := Vector3.DOWN; var x := 0.0; const S := 20
 	for i in n:
-		var d := (p[mini(i + 1, n - 1)] - p[maxi(i - 1, 0)]).normalized(); up = (up - d * up.dot(d)).normalized(); var e := d.cross(up); x += p[i].distance_to(p[maxi(i - 1, 0)])
-		var R := 0.030 if i == 0 else 0.040 if x < 0.050 else lerpf(0.0375, 0.056, smoothstep(0.05, 0.42, x)); var am := smoothstep(0.05, 0.12, x) * exp(-maxf(0.0, x - 1.1) * 3.0)
+		var d := (p[mini(i + 1, n - 1)] - p[maxi(i - 1, 0)]).normalized(); up = (up - d * up.dot(d)).normalized(); var e := d.cross(up); x += p[i].distance_to(p[maxi(i - 1, 0)]); var h := mini(3, mini(i, n - 1 - i)); var turn := Vector3.ZERO
+		if h > 0: var c0 := p[i] - p[i - h]; var c1 := p[i + h] - p[i]; turn = (c1.normalized() - c0.normalized()) / maxf(0.5 * (c0.length() + c1.length()), 0.001)
+		var k := clampf(turn.length() / 6.0, 0.0, 1.0); var inner := turn.normalized() if k > 0.02 else Vector3.ZERO
+		var R := (0.0440 if i < 3 else 0.0425) if x < 0.062 else lerpf(0.0440, 0.0530, smoothstep(0.06, 0.55, x)); var soft := smoothstep(0.06, 0.12, x)
 		for j in S + 1:
-			var a := TAU * j / S; var b1 := a * 2.0 + x * 52.0; var b2 := a * 3.0 - x * 79.0 + 1.3; var r := R + am * (0.0026 * sin(b1) + 0.0015 * sin(b2)); var w := up * cos(a) + e * sin(a); var g := e * cos(a) - up * sin(a)
-			V.append(p[i] + w * r); N.append((w - d * am * (0.135 * cos(b1) - 0.118 * cos(b2)) - g * am * (0.0052 * cos(b1) + 0.0045 * cos(b2)) / R).normalized()); U.append(Vector2(float(j) / S, x * 2.0))
-			if i < n - 1 and j < S: var q := i * (S + 1) + j; I.append_array([q, q + 1, q + S + 1, q + 1, q + S + 2, q + S + 1])
+			var a := TAU * j / S; var w := up * cos(a) + e * sin(a); var side := w.dot(inner); var fold := sin(x * 150.0 + 2.0 * sin(a * 2.0)) * 0.0045 * k * smoothstep(-0.2, 0.8, side) - 0.004 * k * maxf(side, 0.0) + 0.009 * k * pow(maxf(-side, 0.0), 3.0); var loose := soft * (0.0022 * sin(a * 2.0 + x * 9.0) + 0.0014 * sin(a * 3.0 - x * 17.0 + 1.0) + 0.0012 * sin(a + x * 31.0))
+			V.append(p[i] + w * (R + fold + loose)); N.append(w); U.append(Vector2(float(j) / S, x * 2.0))
+			if i < n - 1 and j < S: var q := i * (S + 1) + j; I.append_array([q, q + S + 1, q + 1, q + 1, q + S + 1, q + S + 2])
+	for i in n:
+		for j in S + 1:
+			var q := i * (S + 1) + j; var u := V[i * (S + 1) + (j + 1) % S] - V[i * (S + 1) + (j + S - 1) % S]; var v := V[mini(i + 1, n - 1) * (S + 1) + j] - V[maxi(i - 1, 0) * (S + 1) + j]; var g := u.cross(v).normalized()
+			if g.length() > 0.5: N[q] = -g if g.dot(N[q]) < 0.0 else g
 	var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = V; A[Mesh.ARRAY_NORMAL] = N; A[Mesh.ARRAY_TEX_UV] = U; A[Mesh.ARRAY_INDEX] = I; var m: ArrayMesh = o.mesh; m.clear_surfaces(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A)
 static func _quad(s: Stage, m: Material, size: Vector2, at: Vector3, rot := Vector3.ZERO, into: Node3D = null) -> MeshInstance3D: var q := QuadMesh.new(); q.size = size; var o := s.D._mesh(q, m, at, rot, into); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; return o
 static func _focus(s: Stage, d: float, far := 0.5, near := 0.05, amount := 0.12) -> CameraAttributesPractical:
@@ -106,18 +125,19 @@ func audit() -> void:
 	for i in 5: c.write(["guard awake", "sign straight", "code is not 1234", "door shut", "speech"][i], Vector3(0.007, 0.052 - i * 0.033, 0.0012), 0.0155, ink, 0, 1.0, form, "typed"); var bx := Mats.flat(ink, 0.9); for q: Array in [[Vector3(0.018, 0.0014, 0.0005), Vector3(0, 0.009, 0)], [Vector3(0.018, 0.0014, 0.0005), Vector3(0, -0.009, 0)], [Vector3(0.0014, 0.018, 0.0005), Vector3(0.009, 0, 0)], [Vector3(0.0014, 0.018, 0.0005), Vector3(-0.009, 0, 0)]]: c.box(bx, q[0], (q[1] as Vector3) + Vector3(-0.080, 0.052 - i * 0.033, 0.0010), Vector3.ZERO, form)
 	var blue := Mats.flat(Color(0.05, 0.10, 0.55), 0.6); var tk := [c.box(blue, Vector3(0.012, 0.0028, 0.0006), Vector3(-0.0835, 0.052 - 4 * 0.033 - 0.0010, 0.0016), Vector3(0, 0, -0.85), form), c.box(blue, Vector3(0.030, 0.0028, 0.0006), Vector3(-0.0705, 0.052 - 4 * 0.033 + 0.0065, 0.0016), Vector3(0, 0, 0.95), form)]; for x: Node3D in tk: x.visible = false
 	# the board lies on his thighs, and he can write on it
-	var lap := {on = true, turn = 0.0}; var pen := c.item("pen", Vector3.ZERO); p.hold(pen, "r"); var hand := {k = 0.0}; var bi := bd.transform.orthonormalized().affine_inverse(); var side := Vector3.RIGHT
+	var lap := {on = true, turn = 0.0}; var pen := c.item("pen", Vector3.ZERO); p.hold(pen, "r"); var hand := {k = 0.0}; var bi := bd.transform.orthonormalized().affine_inverse(); var fingers := Shift.Bend.on(p); fingers.bow = [12.0, 16.0, 10.0]
 	st.every(func(t: float, _d: float) -> void:
-		if not lap.on: return
-		var kn := (p.bone_at("calf_l") + p.bone_at("calf_r")) / 2; var th := (p.bone_at("thigh_l") + p.bone_at("thigh_r")) / 2; var y := (kn - th).normalized(); y = (y + Vector3.UP * 0.16).normalized(); var x := y.cross(Vector3.UP).normalized() ; var n := x.cross(y).normalized(); pad.global_transform = Transform3D(Basis(x, y, n), th.lerp(kn, 0.62) + Vector3(0, 0.105 + 0.030 * sin(float(lap.turn) * PI), 0)) * Transform3D(Basis(Vector3.BACK, PI * float(lap.turn)), Vector3.ZERO) * bi; var lp := pad.global_transform * bi.affine_inverse() * Transform3D(Basis(Vector3.BACK, -PI * float(lap.turn)), Vector3.ZERO)
-		if p.seated and hand.k >= 0.0: p.hand_to("l", lp * Vector3(-0.112, -0.03, 0.020)); p.hand_to("r", lp * (Vector3(0.165, -0.10, 0.02)).lerp(Vector3(-0.020 + 0.006 * sin(t * 13.0) * float(hand.k), -0.120, 0.045), hand.k)))
+		fingers.fist.l = move_toward(fingers.fist.l, 1.0 if lap.on else 0.0, _d * 3.0); if not lap.on: return
+		var kn := (p.bone_at("calf_l") + p.bone_at("calf_r")) / 2; var th := (p.bone_at("thigh_l") + p.bone_at("thigh_r")) / 2; var y := (kn - th).normalized(); y = (y + Vector3.UP * 0.16).normalized(); var x := y.cross(Vector3.UP).normalized() ; var n := x.cross(y).normalized(); pad.global_transform = Transform3D(Basis(x, y, n), th.lerp(kn, 0.88) + Vector3(0, 0.100 + 0.030 * sin(float(lap.turn) * PI), 0)) * Transform3D(Basis(Vector3.BACK, PI * float(lap.turn)), Vector3.ZERO) * bi; var lp := pad.global_transform * bi.affine_inverse() * Transform3D(Basis(Vector3.BACK, -PI * float(lap.turn)), Vector3.ZERO)
+		if p.seated and hand.k >= 0.0: p.hand_to("l", lp * Vector3(-0.118, -0.085, 0.022)); p.hand_to("r", lp * (Vector3(0.168, -0.085, 0.050)).lerp(Vector3(-0.020 + 0.006 * sin(t * 13.0) * float(hand.k), -0.120, 0.045), hand.k)))
 	p.look_at_point(_in(st, Vector3(0.05, 0.75, -1.9))); _snd(st, "tock1", -14, 0.8, st.DOOR); var z0 := p.position.z; var shift := func(z: float, dur: float) -> void: var was := p.position.z; st.tw(dur, func(k: float) -> void: p.position.z = lerpf(was, z, k)) # his feet stay where they are
 	await st.wait(0.3); st.move(Vector3(-0.70, 1.52, 0.86), Vector3(-0.42, 1.30, 2.2), 1.4); await st.wait(0.4); await st.swing(0.30, 1.2, Stage.OUT); await st.move(Vector3(-0.70, 1.44, 1.10), _in(st, Vector3(0.06, 1.12, -2.4)), 0.7); st.mark("reveal"); await st.wait(0.2)
 	p.look_at_point(_in(st, Vector3(0.40, 1.50, 0.6))); p.express("wide", 0.8); await st.wait(0.6); st.swing(1.95, 1.9); await st.move(Vector3(-0.16, 1.54, 1.10), _in(st, Vector3(0.05, 1.32, -2.3)), 1.9); p.look_at_point(_in(st, Vector3(0.12, 1.55, 0.9)))
 	st.mark("key"); lap.on = false; p.hand_to("l", Vector3.INF); p.hand_to("r", Vector3.INF); p.hold(pad, "l"); p.sit(false); shift.call(z0 + 0.34, 0.7); await st.wait(0.75); p.express("wide", 0.2); p.express("sad", 0.5); p.look_at_point(_in(st, Vector3(0.95, 1.35, -3.1))); await st.wait(0.75); p.look_at_point(_in(st, Vector3(0.10, 0.9, -1.3))) # the first line of his speech is on the easel
 	await st.wait(0.45); p.sit(true); shift.call(z0, 0.7); st.move(Vector3(-0.22, 1.50, 2.55), _in(st, Vector3(0.05, 0.95, -2.2)), 1.9); await st.wait(0.95); lap.on = true; pad.reparent(c); p.express("sad", 1.0); p.look_at_point(_in(st, Vector3(0.05, 0.75, -1.9))); await st.wait(0.95); st.mark("peak")
 	var at := {k = 0.0}; var from := st.base; st.every(func(_t: float, _d: float) -> void: if at.k > 0.0: var g := form.global_transform; var eye := g.origin + Vector3(-0.02, 0.50, -0.20); st.base = from.interpolate_with(Stage.look(eye, g.origin + Vector3(0, 0, 0.012)), at.k))
-	_lower(st, 0.6); _to(st, hand, "k", 1.0, 0.9); from = st.base; st.tw(1.4, func(k: float) -> void: st.fov = -12.0 * k); await _to(st, at, "k", 1.0, 1.4); _snd(st, "write", -2, 1.0, form.global_position); await st.wait(0.2); tk[0].visible = true; await st.wait(0.14); tk[1].visible = true; await st.wait(0.15); _to(st, hand, "k", 0.0, 0.5); await st.wait(0.3); _snd(st, "paper", -8, 0.9, form.global_position); await _to(st, lap, "turn", 1.0, 0.75); st.mark("resolve"); await st.wait(1.3)
+	_lower(st, 0.6); _to(st, hand, "k", 1.0, 0.9); from = st.base; st.tw(1.4, func(k: float) -> void: st.fov = -12.0 * k); await _to(st, at, "k", 1.0, 1.4); _snd(st, "write", -2, 1.0, form.global_position); await st.wait(0.2); tk[0].visible = true; await st.wait(0.14); tk[1].visible = true; await st.wait(0.15); pen.reparent(form); var pw := pen.transform; var len := c.box_of(pen).y; var pb := Hands.lay(Vector3.UP, Vector3.BACK, Vector3(0.98, 0.17, 0), Vector3.BACK); st.tw(0.3, func(k: float) -> void: pen.transform = pw.interpolate_with(Transform3D(pb * Basis().scaled(pw.basis.get_scale()), Vector3(0.010, -0.114, 0.0065) - pb * Vector3(0, len * 0.5, 0)), k); fingers.fist.r = k) # he puts the pen down
+	_to(st, hand, "k", 0.0, 0.5); await st.wait(0.3); _snd(st, "paper", -8, 0.9, form.global_position); await _to(st, lap, "turn", 1.0, 0.75); st.mark("resolve"); await st.wait(1.3)
 
 ## They are still holding the applause.
 func ribbon() -> void:
@@ -171,10 +191,10 @@ func tomorrow() -> void:
 	st.snd.one("far_voice", -9, 1.2, _in(st, Vector3(0.2, 1.5, -2))); await st.wait(0.3); st.room.unbolt(0.5); st.move(Vector3(0.20, 1.60, -0.30), Vector3(-0.05, 1.40, 2.4), 1.7); await st.wait(0.5); _snd(st, "door_move", -8, 1.2); st.swing(1.35, 2.0, Stage.IO); await st.wait(1.0); st.mark("reveal"); me.act("laugh"); rel.act("laugh"); await st.move(Vector3(0.02, 1.58, 0.30), _in(st, Vector3(0.05, 1.35, -2.2)), 1.2)
 	me.act("sign", pad.global_position); _snd(st, "write", -10, 1.0, pad.global_position); await st.wait(1.35); me.express("smile", 0.35); me.look_at_point(st.base.origin); rel.look_at_point(_in(st, Vector3(1.2, 0.9, -3.3))); rel.pose(""); await me.turn_to(st.base.origin); st.mark("key"); me.act("hush", Vector3.INF, true); me.express("purse", 0.6); st.move(Vector3(-0.02, 1.57, 0.46), _in(st, Vector3(-0.25, 1.50, -2.0)), 1.6); await st.wait(1.4); me.release(); me.express("purse", 0.0)
 	me.walk_to(_in(st, Vector3(0.34, 0, -0.52)), 1.0, me.global_rotation.y); st.move(Vector3(-0.16, 1.54, 0.58), Vector3(-0.30, 1.42, 2.2), 1.9); await st.wait(0.8)
-	var bb: AABB = st.room.home("door_leaf") * (st.room.n.door_leaf as MeshInstance3D).mesh.get_aabb() if st.room.n.door_leaf is MeshInstance3D else AABB(Vector3(-0.5, 0, 1.88), Vector3(1.0, 2, 0.08)); var zf := bb.position.z; var xe := bb.position.x
-	var a := _arm(st, true); a.visible = false; var q := {k = 0.0}; var grip := _p([14, -12, 0, 8, 18, 2, 18, 26, 14, 0, 20, 28, 14, 0, 22, 30, 16, -2, 24, 30, 16, 8])
-	st.every(func(t: float, _d: float) -> void: var an := st.room.door_angle; var b := Basis(Vector3.UP, -an); var at := _leaf(Vector3(xe - 0.085 - 0.10 * (1.0 - float(q.k)), 1.30 + 0.0015 * sin(t * 2.0), zf - 0.016), an); a.put(_w(at, b * Vector3(1, 0.10, 0.10), b * Vector3(-0.18, 0.10, -1)), _in(st, Vector3(0.10, 1.30, -0.55)), Vector3(-0.6, -0.8, 0.2)); a.set_pose(_mix(Hands.shape("open"), grip, 0.65 * float(q.k))))
-	var lm := st.light(0, Color(1.0, 0.90, 0.78), 0.0, Vector3(-0.95, 1.90, 0.85)); st.tw(1.0, func(k: float) -> void: lm.light_energy = 1.1 * k); st.swing(0.40, 2.0, Stage.IO); await st.wait(1.0); a.visible = true; await _to(st, q, "k", 1.0, 0.5); await st.wait(0.35); me.visible = false; _lower(st, 0.8); await st.move(Vector3(-0.56, 1.45, 1.12), Vector3(-0.44, 1.31, 2.0), 1.1); st.mark("peak"); await st.swing(0.105, 1.0, Stage.OUT); st.mark("resolve"); await st.wait(1.2)
+	var a := _arm(st, true); a.visible = false; var q := {k = 0.0}; var gh := GapHand.on_leaf(st.room.n.door_leaf, 1.30); st.undo.append(func() -> void: if is_instance_valid(gh): gh.queue_free()) # it knows where the edge is and how fingers lie on it; the arm is the other one
+	st.every(func(t: float, _d: float) -> void: # the palm lies against the edge, the fingers come round it, the arm goes back through the gap
+		var k := float(q.k); var w := gh.global_transform.orthonormalized() * (gh._over(0.0015 * sin(t * 2.0)) as Transform3D).translated(Vector3(0.012 + 0.03 * (1.0 - k), 0, -0.006 - 0.16 * (1.0 - k))); a.put(w, Vector3(-0.20, 1.16, 2.50), Vector3(0.3, -1.0, 0.2)); a.set_pose(_mix(Hands.shape("open"), gh._shut, 0.25 + 0.75 * k)))
+	var lm := st.light(0, Color(1.0, 0.90, 0.78), 0.0, Vector3(-0.95, 1.90, 0.85)); st.tw(1.0, func(k: float) -> void: lm.light_energy = 1.1 * k); st.swing(0.40, 2.0, Stage.IO); await st.wait(1.0); a.visible = true; await _to(st, q, "k", 1.0, 0.5); await st.wait(0.35); me.visible = false; _lower(st, 0.8); await st.move(Vector3(-0.68, 1.45, 1.10), Vector3(-0.45, 1.31, 2.0), 1.1); st.mark("peak"); await st.swing(0.27, 1.0, Stage.OUT); st.mark("resolve"); await st.wait(1.2)
 	_to(st, q, "k", 0.0, 0.18); await st.swing(0.0, 0.30, Stage.IN); a.visible = false; st.shake = 0.15; await st.wait(0.3)
 
 ## Reception is carpeted.
@@ -246,23 +266,25 @@ func zerodays() -> void:
 	var c := st.load_set("ladder"); var man := _first(c); man.look_at_point(_in(st, Vector3(-0.2, 0.8, -2.4))); man.pose("carry"); var tray := c.prop("box", Vector3.ZERO, 0, 0.62); tray.visible = false
 	var B := Vector3(1.64, 2.3114, 1.9675); var ts := []; for i in 4: var o := st.D.node(B + Vector3(0.1657 - 0.1103 * i, 0, 0), PI); st.D.box(Mats.flat(Color(0.055, 0.057, 0.062), 0.35), Vector3(0.0935, 0.143, 0.004), Vector3.ZERO, Vector3.ZERO, o); st.D.box(Mats.flat(Color(0.01, 0.01, 0.01), 0.8), Vector3(0.0935, 0.0022, 0.0045), Vector3.ZERO, Vector3.ZERO, o); st.D.write("0", Vector3(0, -0.002, 0.0028), 0.135, Color(0.89, 0.87, 0.80), 0, 1.0, o, "gothicb"); o.visible = false; ts.append(o)
 	var a := _arm(st, false, Color(2.15, 1.80, 1.30)); a.visible = false; for x in a.find_children("arm_sleeve", "", true, false) + a.find_children("arm_button", "", true, false): x.visible = false
-	var sleeve := MeshInstance3D.new(); sleeve.mesh = ArrayMesh.new(); sleeve.material_override = a.cloth; sleeve.extra_cull_margin = 4.0; st.D.add_child(sleeve); sleeve.visible = false; var h := {k = 0.0, dig = 0.0, press = 0.0}
+	const BIG := 1.22; a.scale = Vector3.ONE * BIG; var cloth: StandardMaterial3D = Chamber.tile("cloth", Color("#c9bd9a"), 0.95, 3.0).duplicate(); cloth.uv1_triplanar = false; cloth.uv1_scale = Vector3(2, 6, 1); cloth.normal_enabled = false # the shirt he has on
+	var sleeve := MeshInstance3D.new(); sleeve.mesh = ArrayMesh.new(); sleeve.material_override = cloth; sleeve.extra_cull_margin = 4.0; st.D.add_child(sleeve); sleeve.visible = false; var h := {k = 0.0, dig = 0.0, press = 0.0}
 	st.sfx("unlock"); await st.wait(0.2); st.swing(1.52, 2.1); await st.move(Vector3(-0.12, 1.60, 0.10), Vector3(0, 1.45, 2.2), 1.2); await st.move(Vector3(-0.02, 1.56, 0.92), _in(st, Vector3(0.20, 1.86, -1.8)), 1.6); st.mark("reveal"); await st.wait(0.3); man.look_at_point(st.base.origin); await st.wait(0.6); man.act("shake_head"); _snd(st, "mybreath", -4, 0.75, _in(st, Vector3(0.2, 2.2, -1.6))); await st.wait(0.6)
-	var way := [_in(st, Vector3(-0.05, 1.95, -1.5)), Vector3(0.20, 1.80, 1.75), Vector3(0.34, 1.78, 0.98), Vector3(0.62, 2.12, 0.78), Vector3(1.22, 2.30, 1.35), Vector3(1.64, 2.34, 1.84)]
+	var way := _bent([_in(st, Vector3(-0.05, 1.95, -1.5)), Vector3(0.18, 1.85, 1.85), Vector3(0.36, 1.76, 0.80), Vector3(0.74, 2.24, 0.60), Vector3(1.64, 2.34, 1.84)], 0.13) # straight pieces with elbows between them, one more than people have
+	st.light(0, Color(1.0, 0.90, 0.74), 1.0, Vector3(1.15, 1.75, 0.35)).light_specular = 0.1
 	st.every(func(t: float, _d: float) -> void:
-		var k: float = h.k; var goal := Vector3(1.64 + 0.1657 - 0.1103 * float(h.dig), 2.335, 1.845 + 0.040 * float(h.press)); var at := _cr(way, k); var bk := _cr(way, maxf(k - 0.26, 0.0)); at = at.lerp(goal, smoothstep(0.86, 1.0, k)); at += Vector3(0, 0.003 * sin(t * 3.0), 0); var f := (at - bk).normalized().lerp(Vector3(0.62, -0.10, 0.78), smoothstep(0.70, 1.0, k)).normalized(); var wr := at - f * 0.13; var kw := maxf(0.0, k - 0.045); var s0 := wr - f * 0.018; var off := s0 - _cr(way, kw); var pts := PackedVector3Array()
+		var k: float = h.k; var goal := Vector3(1.64 + 0.1657 - 0.1103 * float(h.dig), 2.335, 1.845 + 0.040 * float(h.press)); var at := _on(way, k); var bk := _on(way, maxf(k - 0.05, 0.0)); at = at.lerp(goal, smoothstep(0.86, 1.0, k)); at += Vector3(0, 0.003 * sin(t * 3.0), 0); var f := (at - bk).normalized().lerp(Vector3(0.62, -0.10, 0.78), smoothstep(0.80, 1.0, k)).normalized(); var wr := at - f * 0.13 * BIG; var kw := maxf(0.0, k - 0.040); var s0 := wr - f * 0.016; var off := s0 - _on(way, kw); var pts := PackedVector3Array()
 		a.visible = k > 0.06; sleeve.visible = a.visible; if not a.visible: return
-		a.put(_w(wr, f, Vector3(0.1, 1, -0.35)), wr - f * 0.55, Vector3(0.0, -1.0, 0.2)); a.set_pose(Hands.shape("pinch"))
-		for i in 84: var s := i / 83.0; var u := 1.0 - s * (0.35 + 0.65 * s); pts.append(_cr(way, kw * u) + off * pow(u, 7.0))
-		_hose(sleeve, pts))
+		a.put(_w(wr / BIG, f, Vector3(0.1, 1, -0.35)), (wr - f * 0.55) / BIG, Vector3(0.0, -1.0, 0.2)); a.set_pose(Hands.shape("pinch"))
+		for i in 150: var s := i / 149.0; var u := 1.0 - s * (0.55 + 0.45 * s); pts.append(_on(way, kw * u) + off * pow(u, 9.0))
+		_long_sleeve(sleeve, pts))
 	_snd(st, "cloth", -2, 0.8, Vector3(0.3, 1.7, 1.2)); man.act("reach_wall"); st.tw(3.0, func(k: float) -> void: h.k = k, Stage.IO); await st.wait(0.85)
-	await _path(st, [st.base.origin, Vector3(0.30, 1.60, 0.40), Vector3(0.62, 1.63, -0.12), Vector3(0.80, 1.68, -0.20)], [st.ahead(2.0), Vector3(0.75, 1.85, 1.6), Vector3(1.35, 2.15, 1.9), Vector3(1.60, 2.28, 1.97)], 2.0); st.tw(1.6, func(k: float) -> void: st.fov = -14.0 * k); st.move(Vector3(1.05, 1.86, 0.35), B + Vector3(0, 0.0, 0), 3.6)
+	await _path(st, [st.base.origin, Vector3(0.30, 1.60, 0.40), Vector3(0.80, 1.63, -0.12), Vector3(1.10, 1.66, -0.10)], [st.ahead(2.0), Vector3(0.75, 1.85, 1.6), Vector3(1.25, 2.12, 1.9), Vector3(1.42, 2.22, 1.97)], 2.0); st.tw(1.6, func(k: float) -> void: st.fov = -12.0 * k); st.move(Vector3(1.52, 1.92, 0.78), B + Vector3(-0.06, 0.01, 0), 3.4)
 	await st.wait(0.35); 
 	for i in 4: # on the hooks at 0, 0.7, 1.4 and 2.3, as the sound has them
 		await _to(st, h, "dig", float(i), maxf(0.02, [0.0, 0.70, 0.70, 0.90][i] - 0.27)); await _to(st, h, "press", 1.0, 0.12, Stage.IN); ts[i].visible = true
 		if i == 0: st.mark("key")
 		await _to(st, h, "press", 0.0, 0.14)
-	st.mark("peak"); await st.tw(1.1, func(k: float) -> void: h.k = 1.0 - 0.60 * k, Stage.IN); h.k = 0.0; st.move(Vector3(1.30, 2.02, 0.80), B, 1.6); await st.wait(1.0); st.mark("resolve"); await st.wait(1.3)
+	st.mark("peak"); await st.tw(1.1, func(k: float) -> void: h.k = 1.0 - 0.60 * k, Stage.IN); h.k = 0.0; st.move(Vector3(1.48, 2.00, 0.80), B, 1.6); await st.wait(1.0); st.mark("resolve"); await st.wait(1.3)
 
 ## It lets you in on the second.
 func punctual() -> void:
@@ -305,10 +327,18 @@ func numberslady() -> void:
 	st.every(func(_t: float, _d: float) -> void: if oa: oa.visible = true; if red: red.visible = true)
 	hp.reparent(her); hp.transform = Transform3D(Basis(), Vector3(0, 0, 0.0)); her.put_on(hp, 0.165); var mic := _in(st, Vector3(0.05, 0.98, -2.05)); her.look_at_point(mic); her.pose("read"); _snd(st, "v_radio", -7, 1.1, mic)
 	await st.wait(0.4); st.move(Vector3(0.12, 1.58, 0.35), Vector3(0.0, 1.35, 2.3), 1.5); await st.wait(0.5); st.room.unbolt(0.7); st.swing(1.95, 2.8, Stage.OUT); await st.wait(1.1); st.mark("reveal"); await st.move(Vector3(0.0, 1.50, 1.90), her.bone_at("head"), 1.8); _snd(st, "v_radio", -4, 1.1, mic); await st.move(Vector3(-0.02, 1.42, 3.12), her.bone_at("head"), 1.7)
-	her.pose(""); her.look_at_point(st.base.origin); await st.wait(0.8); her.express("smile", 0.45); var t0 := her.act("cap_off"); await st.wait(t0); her.hold(hp, "r"); _snd(st, "cloth", -8, 1.3, st.base.origin); await st.wait(0.55); var from := hp.global_transform; hp.reparent(st.D); st.hide_hands = true
+	her.pose(""); her.look_at_point(st.base.origin); await st.wait(0.8); her.express("smile", 0.45); var t0 := her.act("cap_off"); await st.wait(t0); her.hold(hp, "r"); _snd(st, "cloth", -8, 1.3, st.base.origin); her.hand_to("r", st.base * Vector3(0.10, -0.16, -0.70)); st.hide_hands = true; await st.wait(0.55); var from := hp.global_transform; hp.reparent(st.D)
+	# you take them with both hands, by the cups
+	var mine := [_arm(st, true), _arm(st, false)]; var reach_ := {k = 0.0}; for x: Arm in mine: x.layer(1 | Player.IN_HAND); x.visible = false
+	st.every(func(_t: float, _d: float) -> void:
+		for i in 2: # the cup on your left has x > 0 in their own measures: they look back at you
+			var x: Arm = mine[i]; var sx := -1.0 if i == 0 else 1.0; var g := hp.global_transform; var cup := g * Vector3(-sx * 0.098, 0.066, 0); var out := (st.base.basis * Vector3(sx, 0.0, 0.10)).normalized(); var f := (st.base.basis * Vector3(-sx * 0.10, 0.95, -0.30)).normalized(); var at := cup + out * 0.034 - f * 0.088; var low := st.base * Vector3(sx * 0.26, -0.55, -0.25)
+			x.visible = reach_.k > 0.02; x.set_pose(_mix(Hands.shape("open"), Hands.shape("rest"), 0.8)); _reach(st, x, _w(low.lerp(at, reach_.k), f, out), 0.36))
+	st.tw(0.35, func(k: float) -> void: reach_.k = k)
 	var cups := []; var sh: Shader = load("res://shaders/scene_numberslady.gdshader"); var m := ShaderMaterial.new(); m.shader = sh; m.render_priority = 20; for i in 2: cups.append(_quad(st, m, Vector2(0.26, 0.36), Vector3.ZERO))
 	var q := {on = 0.0}; st.every(func(_t: float, _d: float) -> void: for i in 2: cups[i].transform = st.base * Transform3D(Basis(), Vector3((-0.205 + 0.055 * float(q.on)) * (1.0 if i == 0 else -1.0), 0.0, -0.10)); m.set_shader_parameter("k", q.on))
-	st.later(0.45, func() -> void: st.mark("key")); await st.tw(0.75, func(k: float) -> void: var on := st.base * Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.02 + 0.10 * sin(k * PI), -0.04)); hp.global_transform = from.interpolate_with(on, k), Stage.IO); hp.visible = false; _to(st, q, "on", 1.0, 0.3); st.mark("peak"); st.tw(0.5, func(k: float) -> void: st.fov = -12.0 * k); await st.wait(1.1)
+	var sc := Basis().scaled(Vector3.ONE * from.basis.get_scale().x); var off := Transform3D(Basis(Vector3.UP, PI) * sc, Vector3(0, -0.135, -0.44)); await st.tw(0.50, func(k: float) -> void: hp.global_transform = from.interpolate_with(st.base * off, k), Stage.IO); st.mark("key"); await st.wait(0.22)
+	her.hand_to("r", Vector3.INF); await st.tw(0.45, func(k: float) -> void: hp.global_transform = st.base * off.interpolate_with(Transform3D(Basis(Vector3.UP, PI) * sc, Vector3(0, -0.055, 0.03)), k), Stage.IN); hp.visible = false; st.tw(0.4, func(k: float) -> void: reach_.k = 1.0 - k); _to(st, q, "on", 1.0, 0.3); st.mark("peak"); st.tw(0.5, func(k: float) -> void: st.fov = -12.0 * k); await st.wait(1.1)
 	await st.move(Vector3(-0.02, 1.46, 3.20), _in(st, Vector3(0.0, 1.66, -3.0)), 1.9); st.tw(1.6, func(k: float) -> void: st.fov = -12.0 - 8.0 * k); await st.wait(0.6); st.mark("resolve"); await st.wait(1.9)
 
 ## Honestly.
