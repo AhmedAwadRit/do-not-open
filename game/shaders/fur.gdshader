@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, diffuse_lambert_wrap, specular_schlick_ggx, alpha_to_coverage;
+render_mode cull_back, diffuse_lambert_wrap, specular_schlick_ggx;
 // Hair as a stack of skins. Each skin shows the hairs cut at its own height: thick at the root, thin at the tip.
 // The colour and the length (alpha, 1 = 20 mm) ride on the points of the model.
 instance uniform float layer = 0.0; // 0: the hide itself, 1: the tips
@@ -28,8 +28,10 @@ void fragment() {
 			vec3 d = o + 0.15 + 0.7 * h - f; float along = dot(d, n); if (abs(along) > 0.55) continue;
 			float l = length(d - n * along); if (l < best) { best = l; mine = h; }
 		}
+		// hairs finer than a pixel would flicker: from there on every skin is whole or gone, and the coat ends where the average hair ends
+		float fine = smoothstep(0.35, 1.0, length(fwidth(q))); best = mix(best, 0.26, fine); mine = mix(mine, vec3(0.5), fine);
 		float tall = 0.55 + 0.45 * mine.x; float thick = 0.52 * (1.0 - pow(layer / tall, 1.6));
-		ALPHA = clamp((thick - best) / max(fwidth(best), 0.001) + 0.5, 0.0, 1.0); ALPHA_SCISSOR_THRESHOLD = 0.4; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = root.xy * per_metre;
+		if (best > thick) discard;
 		shade = (0.82 + 0.36 * mine.y);
 	}
 	float deep = mix(1.0, mix(0.42, 1.12, layer), smoothstep(0.03, 0.15, hair.a));

@@ -14,7 +14,7 @@ func _ready() -> void:
 	Vending.paint(); Fur.paint(); DirAccess.make_dir_recursive_absolute(out)
 	env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.03, 0.035, 0.04); env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; env.ambient_light_color = Color(0.55, 0.65, 0.8); env.ambient_light_energy = 0.02 if torch else 0.22; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_exposure = 1.15; env.tonemap_white = 6.0; env.ssao_enabled = true; env.ssao_radius = 0.05
 	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sm.sky_top_color = Color(0.5, 0.55, 0.6); sm.sky_horizon_color = Color(0.12, 0.13, 0.15); sm.ground_bottom_color = Color(0.05, 0.05, 0.05); sm.ground_horizon_color = Color(0.10, 0.10, 0.11); sky.sky_material = sm; env.sky = sky; env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	var we := WorldEnvironment.new(); we.environment = env; add_child(we); add_child(cam); cam.near = 0.01; cam.fov = 40; get_viewport().msaa_3d = Viewport.MSAA_4X
+	var we := WorldEnvironment.new(); we.environment = env; add_child(we); add_child(cam); cam.near = 0.01; cam.fov = 40; get_viewport().msaa_3d = Viewport.MSAA_2X # as in the game: 4X hides what the game shows
 	var pl := PlaneMesh.new(); pl.size = Vector2(6, 6); floor_.mesh = pl; floor_.material_override = Mats.flat(Color(0.20, 0.21, 0.22), 0.6); add_child(floor_)
 	if torch: var s := SpotLight3D.new(); s.light_color = Color(1.0, 0.93, 0.80); s.light_energy = 1.6; s.spot_range = 5; s.spot_angle = 24; s.shadow_enabled = true; cam.add_child(s); s.position = Vector3(0.12, -0.10, 0)
 	else: _omni(Vector3(-0.5, 0.75, 0.55), 1.0, Color(1.0, 0.94, 0.85), true); _omni(Vector3(0.7, 0.3, -0.4), 0.5, Color(0.65, 0.8, 1.0), false)
