@@ -27,6 +27,7 @@ var light_chamber: SpotLight3D
 var light_lift: OmniLight3D
 var light_term: OmniLight3D
 var light_vend: OmniLight3D
+var vending := Vending.new()
 var env: Environment
 
 var cctv: SubViewport
@@ -79,6 +80,7 @@ var pressed := {} ## node name -> how far a button is still down
 
 func build(rules: GameRules) -> void:
 	g = rules
+	Vending.paint(); Fur.paint() # their surfaces must be there before the models are dressed
 	for p: String in PARTS:
 		if not ResourceLoader.exists("res://assets/models/%s.glb" % p): continue
 		var s: Node3D = load("res://assets/models/%s.glb" % p).instantiate()
@@ -99,6 +101,7 @@ func build(rules: GameRules) -> void:
 	_place()
 	_spots()
 	_mirror()
+	vending.build(self); Fur.grow(n.cat)
 	k.chair = Vector2(0.12, -0.55)
 	n.fish.position = n.tank.position + Vector3(0, 0.15, 0)
 
@@ -228,7 +231,6 @@ func _labels() -> void:
 	labels.count = _text3d(n.disp_count, Vector3(0, 0.002, 0), up, 0.062, Color(1.0, 0.16, 0.08), 2.0)
 	labels.year = _text3d(n.disp_year, Vector3(0, 0.002, 0), up, 0.105, Color(0.35, 1.0, 0.5))
 	labels.lift = _text3d(n.disp_lift, Vector3(0, 0, 0.002), Basis(), 0.085, Color(1.0, 0.45, 0.12))
-	labels.vend = _text3d(n.disp_vend, Vector3(0, 0, 0.002), Basis(), 0.052, Color(1.0, 0.62, 0.2))
 	labels.term = _text3d(n.terminal, Vector3(-0.105, 0.072, 0.012), Basis(), 0.0165, Color(1.0, 0.66, 0.22))
 	labels.term.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; labels.term.vertical_alignment = VERTICAL_ALIGNMENT_TOP; labels.term.width = 0.21 / labels.term.pixel_size; labels.term.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; labels.term.line_spacing = -6
 	for i in 3:
@@ -237,7 +239,7 @@ func _labels() -> void:
 
 # ------------------------------------------------------------------ things lying about
 func item(id: String) -> Node3D:
-	var map := {resign = "form", resign_signed = "form", handbookc = "handbook", torch = "violet", torch_dead = "violet", mug_tea = "mug", mug_water = "mug", mug_fish = "mug", kpmanual = "leaflet", doodle = "envelope", p_ext = "extinguisher", cat = ""}
+	var map := {resign = "form", resign_signed = "form", handbookc = "handbook", torch = "violet", torch_dead = "violet", mug_tea = "mug", mug_water = "mug", mug_fish = "mug", kpmanual = "leaflet", doodle = "envelope", p_ext = "extinguisher", card_signed = "card", cat = ""}
 	var o := Node3D.new()
 	var src: String = map.get(id, id)
 	if id == "cat":
@@ -365,7 +367,7 @@ func reset() -> void:
 	for v in [visitor, relief]:
 		if v: v.queue_free()
 	visitor = null; relief = null
-	n.door_leaf.transform = home("door_leaf"); n.door_leaf.visible = true; puffs.clear(); col_lit = [0.0, 0.0, 0.0, 0.0]; k.dial_to = 0.0; k.coat_off = false; k.fish_show = true; k.slot_id = null
+	n.door_leaf.transform = home("door_leaf"); n.door_leaf.visible = true; puffs.clear(); col_lit = [0.0, 0.0, 0.0, 0.0]; k.dial_to = 0.0; k.coat_off = false; k.fish_show = true; vending.reset()
 	for c in ["cctv_at", "mon_note", "mon_text", "mirror_shift"]: k.erase(c)
 
 ## The leaf, opened by a radians. It turns about the hinge pin when the model has one (an empty called door_pin on the leaf), else about its own edge.
@@ -438,7 +440,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	var mp := glide("screen", 1.0 if mon_on else 0.0, 12 if mon_on else 20, dt); screen_mat.set_shader_parameter("power", mp); face_for = maxf(0.0, face_for - dt)
 	var sn := maxf(snow, 0.85 if s.ch == 4 else 0.0) + (0.5 if fmod(t, 13.7) < 0.12 else 0.0); screen_mat.set_shader_parameter("snow", sn); screen_mat.set_shader_parameter("roll", fmod(t * 1.7, 1.0) if fmod(t, 31.0) < 0.4 else 0.0); screen_mat.set_shader_parameter("gain", fl)
 	light_monitor.light_energy = (1.25 + 0.04 * sin(t * 31.0) + 0.06 * sin(t * 7.3)) * mp * fl * dim * (1.25 if sn > 0.4 else 1.0); light_monitor.visible = mp > 0.02
-	light_term.light_energy = 0.10 * dim; light_vend.light_energy = 0.11 * dim * fl; var vl: StandardMaterial3D = Mats.get_mat("m_vendlogo"); vl.emission_energy_multiplier = 0.55 * dim * fl
+	light_term.light_energy = 0.10 * dim; light_vend.light_energy = 0.11 * dim * fl; vending.power = dim * fl
 	var al: bool = s.alarm or alarm_force; light_beacon.visible = al; var bk: StandardMaterial3D = Mats.get_mat("m_beacon"); bk.emission_enabled = al; bk.emission = Color(1, 0.08, 0.03)
 	if al: var q := pow(maxf(0.0, sin(t * 5.2)), 2.0); light_beacon.light_energy = 3.4 * q; bk.emission_energy_multiplier = 5.0 * q
 	var day := 1.0 if lit else 0.0; k.glow = glide("glow", 0.0 if lit else 1.0, 0.5, dt); var st: StandardMaterial3D = Mats.get_mat("m_star"); st.emission_enabled = true; st.emission = Color(0.55, 1.0, 0.45); st.emission_energy_multiplier = 0.55 * k.glow * (1.0 if g.dark() else 0.35) + 0.0 * day
@@ -471,8 +473,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	for f in s.power: _turn("fuse_" + f, Vector3.RIGHT, glide("f_" + f, 0.0 if s.power[f] else 0.7, 20, dt))
 	_turn("vent", Vector3.RIGHT, glide("vent", 0.0 if not s.vent else 1.45, 5, dt)); n.therm_dial.rotation = home("therm_dial").basis.get_euler() + Vector3(0, 0, 0); n.therm_dial.transform = home("therm_dial") * Transform3D(Basis(Vector3.BACK, -(s.thermo - 19) * 0.09), Vector3.ZERO)
 	n.coat.position = home("coat").origin + Vector3(0, 0, 0); n.coat.visible = not k.get("coat_off", false)
-	labels.vend.text = String(s.vend.sel) if s.vend.sel else ("%d CR" % s.vend.credit if s.vend.credit else "COIN")
-	_turn("vendtray", Vector3.RIGHT, glide("tray", 0.5 if s.vend.slot else 0.0, 9, dt)); _vend_slot(s.vend.slot)
+	vending.update(dt)
 	n.receiver.transform = home("receiver").translated_local(Vector3(0, 0.03, 0.05) * (1.0 if s.phone.line != null else 0.0)) * Transform3D(Basis(Vector3.BACK, 0.02 * sin(t * 60.0) if s.ring and fmod(t, 3.0) < 1.2 else 0.0), Vector3.ZERO)
 	n.cat.visible = s.cat == "room"
 	for i in 4:
@@ -529,13 +530,6 @@ func _people(dt: float) -> void:
 	if visitor == null: return
 	k.vis = move_toward(k.vis, k.vis_to, dt * 0.45); var e: float = smoothstep(0.0, 1.0, k.vis); visitor.position = Vector3(-2.95, 0, 0.8).lerp(Vector3(-1.05, 0, 0.62), e) + Vector3(0, absf(sin(e * 14.0)) * 0.018 * (1.0 if k.vis != k.vis_to else 0.0), 0); visitor.rotation.y = lerp_angle(visitor.rotation.y, PI / 2 if k.vis_to > 0.5 else -PI / 2, 0.08); lift_force = 1.0 if k.vis != k.vis_to or k.vis_to > 0.5 and k.vis < 0.8 else -1.0
 	if k.vis_to == 0.0 and k.vis == 0.0: visitor.queue_free(); visitor = null; lift_force = -1.0
-
-func _vend_slot(id) -> void:
-	if k.get("slot_id") == id: return
-	k.slot_id = id
-	if k.get("slot_node"): k.slot_node.queue_free()
-	k.slot_node = null
-	if id: k.slot_node = item(id); n.at_vend.add_child(k.slot_node); k.slot_node.rotation = Vector3(0, 0.6, 1.3 if id in ["screwdriver", "cola", "smallcan", "crisps"] else 0.0)
 
 func _paint(id: String, m: Material) -> void:
 	var mi := n[id] as MeshInstance3D

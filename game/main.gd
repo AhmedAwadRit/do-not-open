@@ -117,7 +117,7 @@ func _fx(n: String, a) -> void:
 		"countdown": if a: room.flicker = 0.5
 		"goldrise": you.shake(0.2)
 		"shrink", "grow": you.shake(0.35)
-		"vendrock": you.shake(0.15 + 0.07 * int(a)); room.k.rock = 1.0
+		"vendrock": you.shake(0.15 + 0.07 * int(a))
 		"visitor": room.call_visitor(a)
 		"relief": room.call_relief()
 		"tune":
