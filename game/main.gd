@@ -51,7 +51,7 @@ const LEAN := {
 func _ready() -> void:
 	testing = OS.get_cmdline_user_args().has("--fresh"); Store.ephemeral = testing or Store.ephemeral
 	var cl := CanvasLayer.new(); cl.layer = 20; add_child(cl); cover_ui = ColorRect.new(); cover_ui.color = Color.BLACK; cover_ui.set_anchors_preset(Control.PRESET_FULL_RECT); cover_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(cover_ui)
-	wait_label = Label.new(); wait_label.text = "Finding the light switch"; wait_label.add_theme_font_override("font", load("res://assets/fonts/vt323.ttf")); wait_label.add_theme_font_size_override("font_size", 26); wait_label.modulate = Color(0.55, 0.60, 0.62); wait_label.set_anchors_preset(Control.PRESET_CENTER); wait_label.grow_horizontal = Control.GROW_DIRECTION_BOTH; cl.add_child(wait_label)
+	wait_label = Label.new(); wait_label.text = "Finding the light switch"; wait_label.add_theme_font_override("font", load("res://assets/fonts/plex.ttf")); wait_label.add_theme_font_size_override("font_size", 24); wait_label.modulate = Color(0.55, 0.60, 0.62); wait_label.set_anchors_preset(Control.PRESET_CENTER); wait_label.grow_horizontal = Control.GROW_DIRECTION_BOTH; cl.add_child(wait_label)
 	await get_tree().process_frame; await get_tree().process_frame
 	var d := Store.read(); sett = d.set; g = GameRules.new(d.save)
 	room = Room.new(); add_child(room); room.build(g); await get_tree().process_frame
@@ -176,6 +176,10 @@ func pause() -> void:
 	if mode != PLAY or intro > 0.0: return
 	leave_focus(); mode = PAUSE; from_where = "pause"; you.enabled = false; aim = Vector2(0.5, 0.4); paper.open(forms.pause); snd.one("paper", -4)
 func resume() -> void: mode = PLAY; you.enabled = true; paper.close(); aim = Vector2(0.5, 0.5); snd.one("paper", -6); if g.state.menu and g.state.menu.get("letter", false): _menu_opened(g.state.menu)
+## Your notebook, straight out of your pocket (N). Closing it puts you back where you stood.
+func notebook() -> void:
+	if mode != PLAY or intro > 0.0: return
+	pause(); from_where = "notebook"; forms.show_journal()
 func show_settings() -> void: forms.sure = 0; snd.one("paper", -4); paper.open(forms.settings)
 func show_reports() -> void:
 	forms.picked = ending.id if ending else ""; if ending: forms.drawer = GameRules._Endings.DRAWERS.find(ending.drawer)
@@ -183,7 +187,9 @@ func show_reports() -> void:
 func paper_back() -> void:
 	snd.one("paper", -5)
 	match mode:
-		PAUSE: paper.open(forms.pause)
+		PAUSE:
+			if from_where == "notebook": resume()
+			else: paper.open(forms.pause)
 		CARD: paper.open(func(p): forms.report(p, ending, ending_new), true); paper.age = 60.0
 		_: paper.close(); aim = Vector2(0.5, 0.42)
 func quit_job() -> void:
@@ -240,7 +246,8 @@ func _quality(q: int) -> void:
 	room.light_monitor.shadow_enabled = sh >= 1; room.light_lift.shadow_enabled = sh >= 1; room.cctv_every = [0.10, 0.066, 0.04, 0.04][q]; room.quality(li, rf, _own("fx", q)); you.torch.set_quality(_own("torch", q)); you.torch.lit_room = room.passes_light()
 func _scale() -> void:
 	var vp := get_viewport(); var cap: float = [720.0, 1080.0, 1440.0, 2160.0][clampi(int(sett.quality), 0, 3)]; if sett.get("low", false): cap = 540.0
-	var s := clampf(minf(1.0, cap / maxf(1.0, get_window().size.y)) * float(sett.scale), 0.3, 1.0); var m := Viewport.SCALING_3D_MODE_BILINEAR if s > 0.99 or RenderingServer.get_current_rendering_method() == "gl_compatibility" else Viewport.SCALING_3D_MODE_FSR
+	var s := clampf(minf(1.0, cap / maxf(1.0, get_window().size.y)) * float(sett.scale), 0.3, 1.0); if paper.shown: s = maxf(s, minf(1.0, (1080.0 if int(sett.quality) < 1 else 2160.0) / maxf(1.0, get_window().size.y))) # a page in your hand is read, so it is drawn whole
+	var m := Viewport.SCALING_3D_MODE_BILINEAR if s > 0.99 or RenderingServer.get_current_rendering_method() == "gl_compatibility" else Viewport.SCALING_3D_MODE_FSR
 	if vp.scaling_3d_mode != m: vp.scaling_3d_mode = m
 	if absf(vp.scaling_3d_scale - s) > 0.001: vp.scaling_3d_scale = s; ui.set_fx("lines", float(get_window().size.y))
 ## The first time, look at how the menu runs and step down until it runs well.
@@ -440,7 +447,7 @@ func secondary() -> void:
 			if g.state.reading != null: g.close_read()
 			elif you.focus_id: leave_focus()
 func wheel(d: int) -> void:
-	if mode in [MENU, PAUSE, CARD] and paper.shown and paper.draw_page.get_method() == "reports": forms.drawer += d; forms.picked = ""; paper.turn(); snd.one("tick"); return
+	if mode in [MENU, PAUSE, CARD] and forms.wheel(d): return
 	if mode != PLAY or intro > 0.0: return
 	g.poke(); var s := g.state
 	if s.reading != null: forms.turn(d, g.doc(s.reading).pages.size()); return
@@ -499,6 +506,7 @@ func _key(e: InputEventKey) -> void:
 	if mode == SCENE:
 		if c in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE, KEY_E] and stage.T > 0.6: stage.skip()
 		return
+	if mode in [MENU, PAUSE, CARD] and c in [KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D] and forms.wheel(1 if c in [KEY_RIGHT, KEY_D] else -1): return
 	if mode == MENU:
 		if c == KEY_ESCAPE and paper.shown: paper_back()
 		return
@@ -506,6 +514,7 @@ func _key(e: InputEventKey) -> void:
 		if c == KEY_ESCAPE:
 			if paper.draw_page.get_method() == "pause": resume()
 			else: paper_back()
+		elif c == KEY_N and paper.draw_page.get_method() == "journal": paper_back()
 		return
 	if mode == CARD:
 		if c == KEY_R or c == KEY_ENTER: begin()
@@ -563,6 +572,7 @@ func _key(e: InputEventKey) -> void:
 		KEY_F: g.act("flashlight")
 		KEY_R: if s.held: g.self_use()
 		KEY_TAB: ui.tray = 0.0 if ui.tray > 0.5 else 8.0
+		KEY_N: notebook()
 		KEY_Q: cycle(1)
 		KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT:
 			if s.peeping: g.act("peephole")
