@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl4b63yrnshyu"
-path.bptc="res://.godot/imported/w_rock_b.webp-8021746cd7ed6b67795bc18d64187cad.bptc.ctex"
+path.s3tc="res://.godot/imported/w_rock_b.webp-8021746cd7ed6b67795bc18d64187cad.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/w_rock_b.webp"
-dest_files=["res://.godot/imported/w_rock_b.webp-8021746cd7ed6b67795bc18d64187cad.bptc.ctex"]
+dest_files=["res://.godot/imported/w_rock_b.webp-8021746cd7ed6b67795bc18d64187cad.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

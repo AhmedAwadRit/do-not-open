@@ -17,7 +17,7 @@ func _ready() -> void:
 	while m.mode == m.LOADING: await get_tree().process_frame
 	m.tuning = false; m._quality(q); m.sett.grain = 0.15; m.sett.fringe = 0.0; m.set_opt("grain", 0.15); await sec(1.0)
 	m.title.still = 0.0; m.you.torch.visible = false; m.aim = Vector2(0.62, 0.92); await sec(2.0); await shot("menu-dark")
-	var wide := lamp(Color(1.0, 0.95, 0.86), 4.2, 62.0); await sec(0.8); await shot("menu-lit"); m.title.still = 1.0; await sec(0.8); await shot("menu-open"); wide.queue_free(); m.you.torch.visible = true; m.ui.pad.visible = false; m.ui.cap.visible = false
+	var wide := lamp(Color(1.0, 0.95, 0.86), 2.9, 62.0); await sec(0.8); await shot("menu-lit"); m.title.still = 1.0; await sec(0.8); await shot("menu-open"); wide.queue_free(); m.you.torch.visible = true; m.ui.pad.visible = false; m.ui.cap.visible = false
 	m.title.leave(); m.begin(); m.intro = 0.0; await sec(0.5); m.stage.skip(); m.black = 0.0; m.black_to = 0.0; m.g.state.flash = true
 	for v: Array in [["room", 0.05, 1.05, 0.0, -0.10], ["lift", 1.55, 0.85, 1.02, -0.04], ["corner", -1.35, 1.20, -0.72, -0.05], ["machine", 0.55, 0.55, -1.42, -0.06]]:
 		m.you.place(Vector3(v[1], 0, v[2]), v[3], v[4]); quiet(); await sec(1.6); quiet(); await shot(v[0])

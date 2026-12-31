@@ -480,7 +480,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 		var fp := Vector3(0.13 * sin(fa) , 0.155 + 0.03 * sin(fish_t * 0.83), 0.055 * sin(fa * 2.0)); var fv := Vector3(cos(fa) * 0.13, 0.02 * cos(fish_t * 0.83), cos(fa * 2.0) * 0.11); n.fish.position = n.tank.position + fp; n.fish.basis = Basis.looking_at(-fv.normalized(), Vector3.UP) * Basis(Vector3.UP, 0.18 * sin(t * 11.0)) * Basis(Vector3.UP, PI); n.fish.scale = Vector3.ONE * 1.1
 	n.fish.visible = not s.fish.out and k.get("fish_show", true)
 	var rf: float = s.radio.f; n.radio_needle.position = home("radio_needle").origin + Vector3((rf - 98.0) / 20.0 * 0.27, 0, 0); _turn("radio_knob", Vector3.BACK, -rf * 1.3)
-	var rd: StandardMaterial3D = Mats.get_mat("m_radiodial"); rd.emission_enabled = s.radio.on; rd.emission = Color(1.0, 0.62, 0.25); rd.emission_energy_multiplier = 0.8
+	var rd: StandardMaterial3D = Mats.get_mat("m_radiodial"); rd.emission_enabled = s.radio.on; rd.emission = Color(1.0, 0.62, 0.25); rd.emission_energy_multiplier = 1.1
 	n.kettle.position = home("kettle").origin + (Vector3(sin(t * 60.0), 0, cos(t * 53.0)) * 0.0006 if s.kettle.boil else Vector3.ZERO)
 	var mins: float = s.t; n.clock_h.transform = home("clock_h") * Transform3D(Basis(Vector3.BACK, -mins / 720.0 * TAU), Vector3.ZERO); n.clock_m.transform = home("clock_m") * Transform3D(Basis(Vector3.BACK, -mins / 60.0 * TAU), Vector3.ZERO)
 	if s.clock_battery and s.started: n.clock_s.transform = home("clock_s") * Transform3D(Basis(Vector3.BACK, -floorf(s.real) / 60.0 * TAU), Vector3.ZERO)

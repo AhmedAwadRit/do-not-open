@@ -444,16 +444,16 @@ def mouth():
 
 def pendant():
     """the menu: a crane control box hanging on its cable. Front faces -y, pivot where the cable meets the ceiling."""
-    A = Asset('pendant', 1024); Zc = -1.10; p = A.part('pendant', (0, 48, 0)); W, D, H = .30, .115, .47
+    A = Asset('pendant', 2048); Zc = -1.10; p = A.part('pendant', (0, 48, 0)); W, D, H = .30, .115, .47
     p.tube('rubber', [(0, 0, 0), (.004, .002, -.30), (-.003, 0, -.60), (0, 0, Zc + H / 2 + .05)], .014, 12, smooth=6); p.tube('steel', [(.022, .006, 0), (.022, .006, Zc + H / 2 + .02)], .0024, 6); p.lathe('rubber', [(.014, .13), (.020, .125), (.0195, .11), (.024, .105), (.0235, .09), (.028, .085), (.0275, .07), (.033, .065), (.034, .02), (.040, .015), (.040, 0)], (0, 0, Zc + H / 2 - .002), seg=22); p.torus('steel', .012, .003, (.022, .006, Zc + H / 2 + .012), (PI / 2, 0, 0), seg=14, rs=6)
     with p.at(T(0, 0, Zc)):
         p.box('yellow2', (W, D, H), (0, 0, 0), bev=.022, seg=4); p.box('yellow2', (W + .010, .016, H + .010), (0, .012, 0), bev=.007, seg=3); p.box('dark', (W - .035, .010, H - .035), (0, -D / 2 + .001, 0), bev=.012, seg=3); p.screws([(x, -D / 2 - .0045, z) for x in (-.122, .122) for z in (-.205, .205)], r=.0075, rot=(PI / 2, 0, 0))
         # red button in its collar
         p.lathe('yellow2', [(.080, 0), (.084, .003), (.084, .010), (.078, .013), (.062, .013), (.060, .004)], (0, -D / 2 - .003, .055), (PI / 2, 0, 0), seg=40); p.lathe('dark', [(.060, .002), (.058, .014), (.052, .014), (.050, .0)], (0, -D / 2 - .003, .055), (PI / 2, 0, 0), seg=40)
-        [p.decal('l_nopress', .115, loc=(0, -D / 2 - .0048, .168))]; p.box('white', (.16, .003, .030), (0, -D / 2 - .0030, .168), bev=.001)
+        p.decal('l_nopress', .158, loc=(0, -D / 2 - .0062, .168)); p.box('dark', (.160, .003, .0185), (0, -D / 2 - .0045, .168), bev=.0008)   # engraved plates straight on the panel: white cards behind them burnt out as soon as the lamp came on
         for i, n in enumerate(('settings', 'reports', 'exit')):
-            x = (i - 1) * .084; p.lathe('steel', [(.030, 0), (.030, .008), (.025, .011), (.023, .002)], (x, -D / 2 - .003, -.108), (PI / 2, 0, 0), seg=26); p.box('white', (.070, .003, .024), (x, -D / 2 - .0045, -.166), bev=.001); p.decal('menu_' + n, .060, loc=(x, -D / 2 - .0064, -.166))
-        p.decal('stripes', .24, .014, loc=(0, -D / 2 - .0046, .205)); p.box('white', (.09, .004, .03), (0, -D / 2 - .003, -.206), bev=.001); p.decal('l_desk11', .075, loc=(0, -D / 2 - .0056, -.206)); p.torus('steel', .02, .004, (0, 0, -H / 2 - .012), (PI / 2, 0, 0), seg=16, rs=6)
+            x = (i - 1) * .084; p.lathe('steel', [(.030, 0), (.030, .008), (.025, .011), (.023, .002)], (x, -D / 2 - .003, -.108), (PI / 2, 0, 0), seg=26); w = (.0790, .0747, .0387)[i]; p.box('dark', (w + .0014, .003, .0140), (x, -D / 2 - .0045, -.163), bev=.0008); p.decal('menu_' + n, w, loc=(x, -D / 2 - .0062, -.163))
+        p.decal('stripes', .24, .014, loc=(0, -D / 2 - .0046, .205)); p.box('dark', (.0765, .003, .0170), (0, -D / 2 - .0045, -.200), bev=.0008); p.decal('l_desk11', .075, loc=(0, -D / 2 - .0062, -.200)); p.torus('steel', .02, .004, (0, 0, -H / 2 - .012), (PI / 2, 0, 0), seg=16, rs=6)
         for s in (-1, 1): p.box('rubber', (.012, D * .7, H * .72), (s * (W / 2 + .003), 0, 0), bev=.005)
     M = T(0, 48, 0)
     b = A.part('pd_start', (0, -D / 2 - .008, Zc + .055), None, M, 'pendant'); b.lathe('redgloss', [(.049, 0), (.049, .018), (.046, .026), (.036, .032), (.018, .0355), (0, .0365)], rot=(PI / 2, 0, 0), seg=40)

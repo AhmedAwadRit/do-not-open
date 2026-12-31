@@ -92,7 +92,7 @@ for n, t, w in (('reset', 'RESET', 62), ('number', 'NUMBER', 78), ('metal', 'MET
     def _(s, t, n): traff(s, t, RED_L if n in ('reset', 'nopress') else BLACK_L, screws=s.w > 60)
 for n, w in (('settings', 92), ('reports', 87), ('exit', 45)):
     @P('menu_' + n, 'pr_label', w, 15, 12, .8, n=n)
-    def _(s, n): traff(s, n.upper(), CREAM_L, (30, 30, 32), False, .66)
+    def _(s, n): traff(s, n.upper(), BLACK_L, screws=False, size=.64)
 # the covers on the desk (game/core/panels.gd LIST, label =). One unit is one millimetre: letters 7 mm high, to be read from 70 cm
 PANEL = dict(shape=('INTERLOCK: LIFT VIEW', 158, 16, BLACK_L), array=('ISOLATE BEFORE LIFTING', 172, 16, RED_L), keys=('BY INSTRUCTION OF CONTROL ONLY', 226, 16, BLACK_L), year=('CONFIRM YEAR', 104, 16, BLACK_L), lid=('NOTHING UNDER HERE', 146, 16, BLACK_L), eye=('VIEWING. LIGHTS OUT.', 154, 16, RED_L), reset=('IN CASE\nOF ERROR', 78, 30, BLACK_L), line=('LINE', 58, 18, BLACK_L), isolator=('DESK ISOLATOR', 112, 16, RED_L), out=('OUT', 34, 13, BLACK_L), works=('WORKS', 48, 13, BLACK_L), thru=('THRU', 40, 13, BLACK_L))
 for n, (t, w, h, c) in PANEL.items():

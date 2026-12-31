@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4wkysjdl4sxc"
-path.bptc="res://.godot/imported/t_brick.png-f9b77918e1873ed36f03dab14614414b.bptc.ctex"
+path.s3tc="res://.godot/imported/t_brick.png-f9b77918e1873ed36f03dab14614414b.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/t_brick.png"
-dest_files=["res://.godot/imported/t_brick.png-f9b77918e1873ed36f03dab14614414b.bptc.ctex"]
+dest_files=["res://.godot/imported/t_brick.png-f9b77918e1873ed36f03dab14614414b.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

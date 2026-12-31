@@ -207,8 +207,8 @@ static func kinds() -> Array:
 ## Draws one tiny triangle of every kind of material the places use, while the game is loading and the screen is black: the graphics card has to prepare each kind once,
 ## and that took up to five seconds when it happened behind an opening door. sets/rehearse.gd makes the file.
 ## Afterwards the pieces wait far below the floor, where no camera sees them: when a setting changes, the card prepares them again by itself, in the background.
-## OFF: on a PC where the driver has prepared nothing yet it took three minutes (31 December, Radeon Pro 5500M, shaders already there), with one picture of 55 seconds. Without it the first door
-## with a new kind of material stops, once on each PC: for one to five seconds in most places, 20 and 22 seconds were measured for beach and selfroom. The file stays: the export bakes the shaders in it. look.tscn rehearse=1 turns it on for measuring.
+## OFF: on a PC where the driver has prepared nothing yet it took three minutes, with one picture of 55 seconds. rehearse_quietly does the same work while the menu stands, without holding anything up.
+## look.tscn rehearse=1 turns this one on for measuring.
 static var rehearsing := false
 static func rehearse(under: Node, cam: Camera3D) -> void:
 	if not rehearsing: return
@@ -218,7 +218,7 @@ static func rehearse(under: Node, cam: Camera3D) -> void:
 	var o: Node3D = (ResourceLoader.load_threaded_get(p) as PackedScene).instantiate(); var t1 := Time.get_ticks_msec(); var kids := o.get_children(); for v in kids: v.owner = null; o.remove_child(v)
 	under.add_child(o); o.global_transform = cam.global_transform * Transform3D(Basis(), Vector3(0, 0, -1.2))
 	# a second, small camera, as the monitors in some places have one
-	var sv := SubViewport.new(); sv.size = Vector2i(64, 40); sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; sv.msaa_3d = Viewport.MSAA_DISABLED; sv.positional_shadow_atlas_size = 512; under.add_child(sv); var eye := Camera3D.new(); sv.add_child(eye); eye.global_transform = cam.global_transform
+	var sv := SubViewport.new(); sv.size = Vector2i(64, 40); sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; sv.msaa_3d = msaa; sv.positional_shadow_atlas_size = 512; under.add_child(sv); var eye := Camera3D.new(); sv.add_child(eye); eye.global_transform = cam.global_transform
 	var n := 1; var last := Time.get_ticks_msec(); var worst := 0
 	while kids.size(): # one at a time while they take long, more when they are quick: the window keeps answering
 		for i in mini(n, kids.size()): o.add_child(kids.pop_front())
@@ -226,6 +226,23 @@ static func rehearse(under: Node, cam: Camera3D) -> void:
 	for i in 4: await tree.process_frame
 	for v in o.get_children(): if v is Light3D or v is FogVolume or v is GPUParticles3D or v is ReflectionProbe: v.free()
 	sv.free(); o.global_transform = Transform3D(Basis(), Vector3(0, -80, 0)); var t2 := Time.get_ticks_msec(); mats.rehearsal = "%.1f s to read, %.1f s to draw, longest picture %.1f s" % [(t1 - t0) / 1000.0, (t2 - t1) / 1000.0, worst / 1000.0]
+## The same pieces, but never drawn: each is put far below the floor while the menu stands and the night begins. The engine then prepares its material on another processor core, without holding up a picture,
+## and an opening door finds everything ready. One piece at a time, with a pause, so that a small PC does not notice it.
+## This works only while the project setting for smooth edges names the kind in use (main.gd, _quality): before 31 December it did not, and the first door stopped for up to nine seconds on every PC.
+static func rehearse_quietly(under: Node) -> void:
+	var p := "res://view/sets/rehearse.scn"; if rehearsing or DisplayServer.get_name() == "headless" or not ResourceLoader.exists(p): return
+	var tree := under.get_tree(); var t0 := Time.get_ticks_msec(); ResourceLoader.load_threaded_request(p)
+	while ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: await tree.process_frame
+	var o: Node3D = (ResourceLoader.load_threaded_get(p) as PackedScene).instantiate(); var kids := o.get_children(); for v in kids: v.owner = null; o.remove_child(v)
+	o.name = "rehearse"; o.position = Vector3(0, -80, 0); under.add_child(o); var all := kids.size()
+	for v in kids:
+		if v is Light3D or v is FogVolume or v is ReflectionProbe: v.free(); continue
+		if not is_instance_valid(o) or not o.is_inside_tree(): v.free(); continue
+		if v is GPUParticles3D: v.emitting = false
+		o.add_child(v); await tree.create_timer(rehearse_pause, true, false, true).timeout
+	mats.rehearsal = "%d pieces, %.1f s in the background" % [all, (Time.get_ticks_msec() - t0) / 1000.0]
+static var rehearse_pause := 0.1
+static var msaa := Viewport.MSAA_DISABLED ## the edges of the main picture; every small second picture uses the same, or its materials would have to be prepared once more
 ## Reads everything the places need in the background. main.gd calls it once, when the menu stands.
 static func warm(under: Node) -> void: under.add_child(load("res://view/sets/warm.gd").new())
 func update(dt: float) -> void:

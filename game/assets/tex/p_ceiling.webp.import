@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cn6gg0em8g6vh"
-path.bptc="res://.godot/imported/p_ceiling.webp-b37c1c83c98c85225710e68268c6888d.bptc.ctex"
+path.s3tc="res://.godot/imported/p_ceiling.webp-b37c1c83c98c85225710e68268c6888d.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/p_ceiling.webp"
-dest_files=["res://.godot/imported/p_ceiling.webp-b37c1c83c98c85225710e68268c6888d.bptc.ctex"]
+dest_files=["res://.godot/imported/p_ceiling.webp-b37c1c83c98c85225710e68268c6888d.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

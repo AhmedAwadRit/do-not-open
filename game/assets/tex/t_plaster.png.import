@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wxt0bsbqnyeo"
-path.bptc="res://.godot/imported/t_plaster.png-4f337d704ff3980bdcb9c779d52004ca.bptc.ctex"
+path.s3tc="res://.godot/imported/t_plaster.png-4f337d704ff3980bdcb9c779d52004ca.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/t_plaster.png"
-dest_files=["res://.godot/imported/t_plaster.png-4f337d704ff3980bdcb9c779d52004ca.bptc.ctex"]
+dest_files=["res://.godot/imported/t_plaster.png-4f337d704ff3980bdcb9c779d52004ca.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

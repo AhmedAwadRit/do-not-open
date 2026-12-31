@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvpt2fedwme4j"
-path.bptc="res://.godot/imported/t_planks.png-a179dcacfb7c59c9a41d9baa258de110.bptc.ctex"
+path.s3tc="res://.godot/imported/t_planks.png-a179dcacfb7c59c9a41d9baa258de110.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/t_planks.png"
-dest_files=["res://.godot/imported/t_planks.png-a179dcacfb7c59c9a41d9baa258de110.bptc.ctex"]
+dest_files=["res://.godot/imported/t_planks.png-a179dcacfb7c59c9a41d9baa258de110.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

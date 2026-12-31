@@ -22,7 +22,7 @@ static func _far(s: Stage, keep := false) -> Place:
 	return Place.new(c)
 ## A picture of something in the world. mask: the layers it sees
 static func _view(s: Stage, size: Vector2i, xf: Transform3D, fov := 50.0, amb := 0.3, mask := 1) -> SubViewport:
-	var v := SubViewport.new(); v.size = size; v.render_target_update_mode = SubViewport.UPDATE_ALWAYS; v.msaa_3d = Viewport.MSAA_2X; v.positional_shadow_atlas_size = 1024; s.D.add_child(v); var c := Camera3D.new(); v.add_child(c); c.name = "Cam"; c.fov = fov; c.near = 0.03; c.far = 14.0; c.cull_mask = mask; c.global_transform = xf; c.current = true
+	var v := SubViewport.new(); v.size = size; v.render_target_update_mode = SubViewport.UPDATE_ALWAYS; v.msaa_3d = Chamber.msaa; v.positional_shadow_atlas_size = 1024; s.D.add_child(v); var c := Camera3D.new(); v.add_child(c); c.name = "Cam"; c.fov = fov; c.near = 0.03; c.far = 14.0; c.cull_mask = mask; c.global_transform = xf; c.current = true
 	var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color.BLACK; e.tonemap_mode = Environment.TONE_MAPPER_AGX; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.WHITE; e.ambient_light_energy = amb; c.environment = e; return v
 static func _glass(v: SubViewport, tone := Color.WHITE) -> StandardMaterial3D: var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_texture = v.get_texture(); m.albedo_color = tone; return m
 ## The same on a small green tube

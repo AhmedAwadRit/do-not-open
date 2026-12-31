@@ -69,7 +69,7 @@ func _ready() -> void:
 	wait_label.queue_free()
 	ui.load_icons()
 	print("The room is ready.")   # the release job waits for this line
-	Chamber.warm(self)
+	Chamber.warm(self); Chamber.rehearse_quietly(self)
 
 # ------------------------------------------------------------------ the rules talk
 func _listen() -> void:
@@ -255,10 +255,11 @@ func apply(k := "") -> void:
 func _own(k: String, q: int) -> int: return level_of(k, q) if int(sett.get(k, -1)) < 0 else clampi(int(sett[k]), 0, 3)
 ## What a level chooses for one line of the form. Only the edges differ: fourfold edges take more than a gigabyte of the card at full screen size, so even Ultra leaves them to you.
 static func level_of(k: String, q: int) -> int: return mini(q, 2) if k == "aa" else q
+## The engine prepares every material ahead, on other processor cores, but only for the kind of edges the project setting names. So the setting follows the level: otherwise each new thing in view stops the game while it is prepared.
 func _quality(q: int) -> void:
 	sett.quality = q; var e := room.env; var vp := get_viewport(); var RS := RenderingServer; Chamber.quality = q; vp.mesh_lod_threshold = [4.0, 2.0, 1.0, 1.0][q]
 	var sh := _own("shadows", q); var rf := _own("reflections", q); var fg := _own("fog", q); var tx := _own("textures", q); var li := _own("light", q); var ao := _own("ao", q); var aa := _own("aa", q)
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][aa]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 0 else Viewport.SCREEN_SPACE_AA_SMAA # after the exposure: hair-thin bright edges come out whole
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][aa]; ProjectSettings.set_setting("rendering/anti_aliasing/quality/msaa_3d", vp.msaa_3d); Chamber.msaa = vp.msaa_3d; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 0 else Viewport.SCREEN_SPACE_AA_SMAA # after the exposure: hair-thin bright edges come out whole
 	RS.screen_space_roughness_limiter_set_active(true, 1.0, 0.35)
 	preload("res://view/texsize.gd").keep(tx); vp.texture_mipmap_bias = [0.4, 0.2, 0.0, -0.25][tx]; vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tx]; RS.global_shader_parameter_set("detail_amount", 0.0 if tx == 0 else 1.0)
 	e.volumetric_fog_enabled = fg >= 1; RS.environment_set_volumetric_fog_volume_size([32, 48, 64, 96][fg], [32, 48, 64, 64][fg])

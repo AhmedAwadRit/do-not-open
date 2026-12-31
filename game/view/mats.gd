@@ -129,7 +129,7 @@ static func _make(n: String) -> Material:
 		"m_shade": return flat(Color(0.8, 0.62, 0.40), 0.9, 0, 1.6, Color(1.0, 0.70, 0.36))
 		"m_liftcall": return flat(Color(0.5, 0.45, 0.3), 0.3, 0, 0.7, Color(1.0, 0.75, 0.35))
 		"m_mirror": return flat(Color(0.16, 0.18, 0.20), 0.05, 0.9)
-		"m_radiodial": return flat(Color(0.03, 0.035, 0.03), 0.2)
+		"m_radiodial": var m := flat(Color(0.50, 0.47, 0.40), 0.2); m.albedo_texture = load(TEX + "radio_dial.png"); m.emission_texture = m.albedo_texture; m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY; return m # tools/radio_dial.py
 	if n.begins_with("m_disp"):
 		return flat(Color(0.010, 0.014, 0.012), 0.12)
 	return flat(Color(0.05, 0.05, 0.06), 0.4)

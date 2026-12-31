@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8pckx0sopch1"
-path.bptc="res://.godot/imported/w_earth_a.webp-53a1d8a607122bf8831ff02a10e5c0d8.bptc.ctex"
+path.s3tc="res://.godot/imported/w_earth_a.webp-53a1d8a607122bf8831ff02a10e5c0d8.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,12 +12,12 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/w_earth_a.webp"
-dest_files=["res://.godot/imported/w_earth_a.webp-53a1d8a607122bf8831ff02a10e5c0d8.bptc.ctex"]
+dest_files=["res://.godot/imported/w_earth_a.webp-53a1d8a607122bf8831ff02a10e5c0d8.s3tc.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
