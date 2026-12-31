@@ -74,13 +74,27 @@ ROLES = {
     'glove':    ('#3a3f3a', '#2f342f', '#5c625b', .85, .0, .3, .6, .6, 'cloth'),
     'flesh':    ('#7a2f33', '#5e2028', '#a5545a', .25, .0, .0, .7, .8, 'plaster'),
     'yellow2':  ('#b5861c', '#97701a', '#8a8f98', .5, .0, .75, .9, .3, 'paint'),
+    # for the places behind the door (art/sets.py)
+    'linen':    ('#bdb8aa', '#aca697', '#d8d3c6', .95, .0, .05, .35, .5, 'cloth'),
+    'satin':    ('#bdb8b0', '#a9a49c', '#e0dcd4', .38, .0, .0, .15, .2, 'cloth'),
+    'hide':     ('#6a4128', '#4f2f1d', '#a3744c', .5, .0, .5, .6, .3, 'plain'),
+    'styro':    ('#d4d6d8', '#c6c9cc', '#e4e6e8', .85, .0, .0, .2, .3, 'plain'),
+    'stone':    ('#8b8579', '#6f6a60', '#aaa598', .92, .0, .25, .8, .8, 'concrete'),
+    'bark':     ('#4a3b2c', '#35291e', '#6b5846', .95, .0, .1, .8, 1., 'wood'),
+    'oldwood':  ('#7b7468', '#5e584d', '#9a9386', .9, .0, .3, .7, .6, 'wood'),
+    'board':    ('#1f2c28', '#19231f', '#3c4a45', .8, .0, .05, .3, .2, 'plain'),
+    'icing':    ('#d9a3ae', '#cf97a3', '#ecc6cd', .45, .0, .0, .1, .1, 'plain'),
+    'bread':    ('#c9a877', '#b08b58', '#e2caa2', .9, .0, .3, .2, .4, 'plain'),
+    'gloss':    ('#c9c9c9', '#b9b9b9', '#e6e6e6', .12, .0, .0, .15, .0, 'plain'),
+    'tin':      ('#8f9296', '#7b7e83', '#c4c7cb', .3, .9, .2, .5, .1, 'metal'),
     'orangefish': ('#d0671c', '#b4501a', '#f0a04a', .3, .0, .0, .2, .1, 'plain'),
 }
 # close-up detail in the game: layer in game/assets/tex/detail_*.webp (see art/scans.py), how much, repeats per metre
 PAINT, BRUSHED, CAST, RUST, PLASTIC, WALL, CONCRETE, SCUFFED, GRAIN, CARD, PAPER, CORK, WEAVE, PILE, LEATHER, EARTH = range(16)
 DETAIL = dict(console=(PAINT, .55, 2.6), console2=(PAINT, .6, 2.6), navy=(PAINT, .7, 2.2), dark=(PAINT, .55, 3), door=(PAINT, .8, 1.4), door2=(PAINT, .8, 1.4), red=(PAINT, .6, 3), yellow2=(PAINT, .8, 2), steel=(BRUSHED, .8, 4), chrome=(BRUSHED, .35, 5), brass=(CAST, .8, 5), gold=(CAST, .5, 5), iron=(CAST, 1, 3), rust=(RUST, .8, 2.5),
     rubber=(LEATHER, .6, 8), black=(PLASTIC, .8, 5), cream=(PLASTIC, .9, 4), grey=(PLASTIC, .9, 4), white=(SCUFFED, .35, 4), redgloss=(PLASTIC, .5, 6), green=(PLASTIC, .6, 6), blue=(PLASTIC, .6, 6), yellow=(PLASTIC, .6, 6), wood=(GRAIN, .75, 2), woodlt=(GRAIN, .65, 2), plaster=(WALL, .9, 1.3), pink=(WALL, .8, 1.3), concrete=(CONCRETE, 1, .8), lino=(SCUFFED, .7, 1.1), bone=(CONCRETE, .8, 4), terra=(CONCRETE, .8, 4),
-    card=(CARD, .9, 5), paper=(PAPER, 1, 6), cork=(CORK, .75, 4), cloth=(WEAVE, .3, 10), orange=(WEAVE, .3, 10), uniform=(WEAVE, .3, 10), shirt=(WEAVE, .25, 12), trouser=(WEAVE, .3, 10), suit=(WEAVE, .3, 12), rot=(WEAVE, .4, 8), glove=(LEATHER, .8, 8), rug=(PILE, 1, 4), coir=(EARTH, .7, 6), fur=(EARTH, .3, 10), soil=(EARTH, .9, 4), skin=(LEATHER, .22, 10), pale=(LEATHER, .3, 9), flesh=(LEATHER, .3, 8))
+    card=(CARD, .9, 5), paper=(PAPER, 1, 6), cork=(CORK, .75, 4), cloth=(WEAVE, .3, 10), orange=(WEAVE, .3, 10), uniform=(WEAVE, .3, 10), shirt=(WEAVE, .25, 12), trouser=(WEAVE, .3, 10), suit=(WEAVE, .3, 12), rot=(WEAVE, .4, 8), glove=(LEATHER, .8, 8), rug=(PILE, 1, 4), coir=(EARTH, .7, 6), fur=(EARTH, .3, 10), soil=(EARTH, .9, 4), skin=(LEATHER, .22, 10), pale=(LEATHER, .3, 9), flesh=(LEATHER, .3, 8),
+    linen=(WEAVE, .3, 12), hide=(LEATHER, .8, 7), styro=(CARD, .5, 9), stone=(CONCRETE, 1, 1.6), bark=(GRAIN, 1, 3), oldwood=(GRAIN, .9, 2), board=(SCUFFED, .6, 2), tin=(BRUSHED, .6, 4))
 def scan(id, kind, res='1K', data=False):
     p = os.path.join(HERE, 'source', 'ambientcg', id, '%s_%s.jpg' % (res, kind))
     if not os.path.exists(p): raise SystemExit('missing scan %s: run  python art/fetch_scans.py get %s %s' % (p, res, id))
