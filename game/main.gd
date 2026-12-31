@@ -271,7 +271,7 @@ func _process(dt: float) -> void:
 	if mode == PLAY and focused: g.tick(dt)
 	if mode == PLAY: _holding(dt)
 	for i in range(thuds.size() - 1, -1, -1): thuds[i] -= dt; if thuds[i] <= 0.0: thuds.remove_at(i); room.door_shake = 0.9; you.shake(0.10); title.vel.x += randf_range(-0.03, 0.0)
-	var busy: bool = g.state.menu != null or g.state.reading != null or paper.shown; you.enabled = mode == PLAY and not busy and intro <= 0.0; you.aim = aim if pointer_free() or mode == MENU else Vector2(0.5, 0.5)
+	var busy: bool = g.state.menu != null or g.state.reading != null or paper.shown; you.enabled = mode == PLAY and not busy and intro <= 0.0; you.aim = Vector2(0.5, 0.5) if paper.shown else aim if pointer_free() or mode == MENU else Vector2(0.5, 0.5) # with a page up the pointer belongs to the page, and the torch keeps still
 	if mode == PLAY and not pointer_free(): aim = Vector2(0.5, 0.5)
 	if spin > 0.0: spin = maxf(0.0, spin - dt * 0.75); var q := dt * 0.75 * TAU * 1.5; you.yaw += q; room.k.seat = room.k.get("seat", 0.0) + q
 	you.want_zoom = mode == PLAY and you.enabled and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not testing
