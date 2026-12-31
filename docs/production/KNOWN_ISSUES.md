@@ -22,4 +22,5 @@ What is not right yet, and what was decided to leave. Anything that is fixed lea
 | The violet writing on the ceiling glows on for a while after the lamp has moved away | It is written with the same stuff as the stars |
 | Low has no bounced light and no mirrors | It has to run on a computer without a graphics card of its own |
 | The first change to a higher level takes a few seconds | The larger pictures are read from the disk only when they are wanted; that is what keeps Low small |
-| `UNIFORM_BUFFER`, `softshadow_count` and "leaked at exit" lines in the log | Notes of the engine without any effect on the game |
+| `UNIFORM_BUFFER` and "leaked at exit" lines in the log | Notes of the engine without any effect on the game |
+| No level chooses fourfold edges | They fill a card with 4 GB; whoever has more can switch them on by hand |

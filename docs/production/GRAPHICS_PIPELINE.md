@@ -14,15 +14,15 @@ Godot 4.7.2, Forward+ (Vulkan). A PC without Vulkan falls back to the compatibil
 
 room and places (Forward+) -> dark corners (SSAO) -> bounced light (voxels) -> fog in the air -> glow and exposure -> edges (MSAA before, SMAA after) -> scaling (FSR when drawn smaller than the screen) -> lens: grain, colour edges, sharpness, brightness -> paper and subtitles, always at full size.
 
-Beside it, not every picture: the security camera's own view of the room (every 0.04 to 0.10 s, never switched off, it is needed for puzzles) and the mirror (only when somebody can see it).
+Beside it, not every picture: the security camera's own view of the room and the mirror. The camera is never switched off, because puzzles need it, but while nobody can see the monitor it draws only twice a second; the moment the monitor comes into view it is up to date. The mirror draws only when somebody can see it. Both were measured: the camera's picture costs 3 ms of the card on its own and shapes and shadows of the whole room, so at Low and Medium it uses coarser shapes, a smaller shadow sheet and no edge smoothing.
 
 ## Levels
 
 | | Low | Medium | High | Ultra | own option |
 |---|---|---|---|---|---|
 | drawn at, at most (lines) | 720 | 1080 | 1440 | 2160 | Drawn at |
-| edges | FXAA | SMAA, 2x | SMAA, 2x | SMAA, 4x | Edges |
-| shadows, picture size | 1024 | 2048 | 4096 | 8192 | Shadows |
+| edges | FXAA | SMAA | SMAA, 2x | SMAA, 2x (4x only by hand) | Edges |
+| shadows, picture size | 1024 | 2048 | 4096 | 4096 | Shadows |
 | shadow edges | hard | soft, few samples | soft, medium | soft, many | Shadows |
 | torch shadow | hard | soft 14 mm | soft 18 mm | soft 22 mm | Torch |
 | shadow of monitor and lift light | no | yes | yes | yes | Shadows |
@@ -33,7 +33,8 @@ Beside it, not every picture: the security camera's own view of the room (every 
 | mirror, pictures per metre | 460 | 700 | 1000 + 2x | 1400 + 2x | Reflections |
 | reflections in the floor | no | no | no | yes | Reflections |
 | surfaces | blurrier, no detail layer, 2x | 4x | full, 8x | sharper, 16x | Surfaces |
-| security camera, pictures a second | 10 | 15 | 25 | 25 | |
+| surfaces in memory, widest side (prints twice that) | 1024 | 2048 | full | full | Surfaces |
+| security camera, pictures a second | 10 | 12 | 20 | 25 | |
 
 Every option can overrule its level. Choosing a level sets them all back.
 
@@ -43,4 +44,12 @@ Ink under the violet lamp, the mirror, the picture of the security camera, the s
 
 ## Choosing by itself
 
-On the first start the menu measures its own pictures for a second and a half: above 21.5 ms it goes down one level, above 45 ms two. If Low is still slower than 26 ms the picture is drawn at 540 lines. After that nothing changes by itself; the player's choice is kept.
+On the first start the menu measures its own pictures for a second and a half: above 21.5 ms it goes down one level, above 45 ms two. If Low is still slower than 26 ms the picture is drawn at 540 lines. If you start a shift before it has finished, it goes on the next time you are in the menu. After that the level never changes by itself; the player's choice is kept, and choosing a level by hand also takes the 540 lines back.
+
+## The pace keeper
+
+`game/view/pace.gd`. While you play, it watches how long the card needs for one picture (main picture, security camera and mirror together) and changes only one thing: how large the picture is drawn before it is spread over the screen, in five steps from full size to 55 %. It goes down when the average is over what the level wants (14.5 ms at Low and Medium, 20 at High, 28 at Ultra) and up again only when the larger picture would fit with room to spare; it waits between changes, and longer after it had to turn back, so it does not swing to and fro. Papers in your hand keep at least 1080 lines. It rests in tests, while a paper is open and while the first start is still choosing. Part A of the settings switches it off ("Draw it smaller when it gets slow"). `game/tests/pace.gd` runs it against six imagined cards.
+
+## Memory of the card
+
+What broke Ultra was not work but memory. On a card with 4 GB, of which Windows and other programs hold more than 1 GB, Ultra with fourfold edges and a shadow sheet of 8192 overflowed into the memory of the PC, and one picture took between 56 and 175 ms without any pattern. Fourfold edges alone cost about 200 MB at 1080 lines and more than a gigabyte at 3072 x 1920. That is why no level chooses them now. `game/tests/memory.tscn` lists what fills the memory, `game/tests/options.tscn` what each line of the form costs.
