@@ -30,6 +30,13 @@ func _ready() -> void:
 				var to: Vector3 = m.room.n["p_pc_cal@"].global_position - you.cam.global_position; you.yaw = atan2(-to.x, -to.z); you.pitch = atan2(to.y, Vector2(to.x, to.z).length()); await get_tree().process_frame; await get_tree().process_frame
 				if you.pick().get("id", "") == "p_pc_cal": seen[q] = seen.get(q, 0) + 1
 	check("the card under the desk cannot be found from above", not seen.has(0), str(seen)); check("it can be found from below", seen.get(1, 0) >= 4, str(seen))
+	low(false); await sec(0.6); var found := {}; # the safe behind the Founder: only when he has been swung aside
+	for x in [0.9, 1.3]:
+		for z in [-0.9, -0.6, -0.35, -0.1, 0.2]:
+			you.place(Vector3(x, 0, z), -PI / 2)
+			for a in 5: for b in 5:
+				var aim := Vector3(2.2, 1.40 + 0.09 * b, -0.55 + 0.1 * a) - you.cam.global_position; you.yaw = atan2(-aim.x, -aim.z); you.pitch = atan2(aim.y, Vector2(aim.x, aim.z).length()); await get_tree().process_frame; found[you.pick().get("id", "")] = true
+	check("nobody finds the safe through the Founder", not found.has("safe") and found.has("painting"), str(found.keys()))
 	for what in [["sitting", true, false], ["hiding", true, false], ["small", true, false]]:
 		you.place(Vector3(-0.1, 0, 0.1), 0.0); low(true); await sec(0.5); s[what[0]] = what[1]; await sec(0.2); low(true); await sec(0.2); check("not while " + what[0], not you.crouched); s[what[0]] = what[2]; await sec(0.2)
 	you.place(Vector3(-0.1, 0, 0.1), 0.0); low(true); await sec(0.6); m.g.end("ow"); await sec(1.0); check("not in an ending", not you.crouched, m.g.state.over)

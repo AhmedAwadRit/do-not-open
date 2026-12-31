@@ -27,6 +27,11 @@ func _ready() -> void:
 			"lift": m.room.lift_force = v.to_float(); m.room.k.lift = v.to_float()
 			"mon": var p := v.split(","); var mo: Dictionary = m.g.state.mon; mo.card = p[0]; mo.prog = p[1]; mo.view = "prog" if p[1] else "cam"; mo.k = [int(p[2]), int(p[3]), int(p[4])]
 			"subs": m.ui.pad.visible = v == "1"; m.ui.cap.visible = v == "1"
+			"buy": m.g.state.vend.credit += 1; m.g.act("vending", v[0]); m.g.act("vending", v[1])
+			"effect": m.g.effect(v.get_slice(":", 0), v.get_slice(":", 1).to_int())
+			"once": m.g.state.once[v.get_slice(":", 0)] = v.get_slice(":", 1).to_int()
+			"tag": m.g.state.tags[v] = true
+			"open": m.g.state.safe.open = true; m.g.state.painting = true
 			"crouch": m.low = v == "1"; m.you.crouch(m.low); await get_tree().create_timer(0.6).timeout
 			"bright": m.room.env.ambient_light_energy = v.to_float(); m.room.env.ambient_light_color = Color.WHITE # to look at shapes, not at the mood
 			"look": print("@LOOK ", v, " ", m.you.pick().get("id", "-"), " eye %.2f" % m.you.cam.global_position.y)

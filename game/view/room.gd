@@ -71,6 +71,8 @@ var letter_open := 0.0
 var water_node: MeshInstance3D
 var foam_bits: Array[Node3D] = []
 var led_done := -1
+var lights_unit: Array[OmniLight3D] = []
+var reading := false ## somebody leans in to the unit under the monitor (player.gd)
 var broken: Array[Node] = [] ## what is left of the boards on the window
 var boards_hit := 0
 var mir_vp: SubViewport
@@ -89,7 +91,7 @@ var pressed := {} ## node name -> how far a button is still down
 
 func build(rules: GameRules) -> void:
 	g = rules
-	Mats.cache.merge({m_liftglow = Mats.flat(Color(0.93, 0.89, 0.78), 0.6, 0.0, 1.0, Color(1.0, 0.86, 0.62))}, true); Vending.paint(); Fur.paint() # their surfaces must be there before the models are dressed
+	Mats.cache.merge({m_unitlamp = Mats.flat(Color(0.95, 0.88, 0.72), 0.5, 0.0, 1.0, Color(1.0, 0.80, 0.50)), m_liftglow = Mats.flat(Color(0.93, 0.89, 0.78), 0.6, 0.0, 1.0, Color(1.0, 0.86, 0.62))}, true); Vending.paint(); Fur.paint() # their surfaces must be there before the models are dressed
 	for p: String in PARTS:
 		if not ResourceLoader.exists("res://assets/models/%s.glb" % p): continue
 		var s: Node3D = load("res://assets/models/%s.glb" % p).instantiate()
@@ -168,6 +170,7 @@ func _lights() -> void:
 	light_beacon = _omni(Vector3(0, 2.42, 1.80), Color(1.0, 0.09, 0.04), 0.0, 5.0, true, 0.05)
 	light_lift = _omni(Vector3(-2.95, 2.0, 0.8), Color(0.88, 0.94, 1.0), 0.0, 3.6, true, 0.1)
 	light_term = _omni(Vector3(1.60, 1.02, -1.52), Color(1.0, 0.60, 0.20), 0.10, 1.1)
+	for i in 3: var l := _omni(Vector3(-0.19 + 0.14 * i, 1.118, -1.688), Color(1.0, 0.80, 0.52), 0.0, 0.34); l.omni_attenuation = 0.6; l.light_specular = 0.15; lights_unit.append(l) # the strip lamp under the lip of the monitor
 	light_vend = _omni(Vector3(1.42, 1.72, 0.60), Color(0.75, 0.84, 1.0), 0.10, 1.3)
 	for i in 3:
 		light_fx.append(_omni(Vector3.ZERO, Color.WHITE, 0.0, 6.0))
@@ -468,6 +471,9 @@ func sync(dt: float, cam: Camera3D) -> void:
 		k.mu_card = card; k.mu_in = 0.028
 		for c in n.mu_card.get_children(): c.queue_free()
 		if card: n.mu_card.add_child(item(card))
+	var read := glide("mu_read", 0.0 if not power else (1.0 if card or reading else 0.22), 6, dt) # faint, until somebody has to read the dials
+	for l: OmniLight3D in lights_unit: l.light_energy = 0.42 * read * dim; l.visible = l.light_energy > 0.004
+	(Mats.get_mat("m_unitlamp") as StandardMaterial3D).emission_energy_multiplier = 1.8 * read * dim
 	_shift("mu_card", Vector3(0, 0, glide("mu_in", 0.0, 11, dt))); _paint("mu_lamp", Mats.get_mat("m_lamp") if not power else (Mats.get_mat("m_lamp_on") if mu.get("prog", "") else Mats.get_mat("g_amber")))
 	for i in 3: _turn("mu_" + "abc"[i], Vector3.UP, glide("mu_%d" % i, deg_to_rad(150.0 - int(mu.get("k", [0, 0, 0])[i]) * 300.0 / 9.0), 20, dt))
 	for p in ["p_pc_cal", "p_pc_power", "p_pc_archive", "p_pc_net"]: placed[p].visible = g.visible(p) or not s.got.has(p.trim_prefix("p_"))
@@ -517,7 +523,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	placed.p_pizza.visible = g.visible("p_pizza")
 	for i in range(1, 4): _shift("drawer%d" % i, Vector3(0, 0, glide("dr%d" % i, (0.30 if s.drawer[i] else 0.0) if i < 3 else [0.0, 0.004, 0.010, 0.02, 0.30][mini(4, int(s.drawer[3]))], 9, dt)))
 	# ---- walls
-	_turn("painting", Vector3.UP, -glide("painting", 1.95 if s.painting else 0.0, 5, dt)); _turn("safe_door", Vector3.UP, -glide("safe", 1.9 if s.safe.open else 0.0, 4, dt)); _turn("memo", Vector3.RIGHT, -glide("memo", 1.9 if s.memo_up else 0.0, 7, dt))
+	_turn("painting", Vector3.UP, -glide("painting", 1.85 if s.painting else 0.0, 5, dt)); _turn("safe_door", Vector3.UP, -glide("safe", 1.9 if s.safe.open else 0.0, 4, dt)); _turn("memo", Vector3.RIGHT, -glide("memo", 1.9 if s.memo_up else 0.0, 7, dt))
 	_turn("locker_door", Vector3.UP, -glide("locker", 0.10 if s.hiding else (1.85 if s.locker.open else 0.0), 6, dt)); _turn("fuse_door", Vector3.UP, -glide("fusedoor", 2.3 if s.fuse_open else 0.0, 7, dt))
 	for i in 3: labels["lk%d" % i].text = str(int(s.locker.dial[i])); n["lk_%d" % i].transform = home("lk_%d" % i) * Transform3D(Basis(Vector3.RIGHT, glide("lk%d" % i, s.locker.dial[i] * TAU / 10.0, 16, dt)), Vector3.ZERO)
 	for f in s.power: _turn("fuse_" + f, Vector3.RIGHT, glide("f_" + f, 0.0 if s.power[f] else 0.7, 20, dt))

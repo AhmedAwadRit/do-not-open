@@ -130,7 +130,7 @@ func update(dt: float, t: float) -> void:
 	elif shut_in: shut_in = false; position = Vector3(-1.62, 0, 1.45); velocity = Vector3.ZERO
 	elif not free:
 		move_and_slide(); position.y = 0.0; position.x = clampf(position.x, -1.95, 1.95); position.z = clampf(position.z, -1.9, 1.86); _push_chair()
-	room.light_bulb.light_specular = room.glide("tube_glare", 0.04 if focus_id in UNIT else 0.5, 7, dt) # the bulb hangs right where the glass throws it back at you
+	room.reading = focus_id in UNIT; room.light_bulb.light_specular = room.glide("tube_glare", 0.04 if room.reading else 0.5, 7, dt) # the bulb hangs right where the glass throws it back at you
 	var speed := Vector2(velocity.x, velocity.z).length()
 	bob += speed * dt * (6.4 if not small else 30.0)
 	if bob - step_at > PI: step_at = bob; if speed > 0.2: stepped.call()
