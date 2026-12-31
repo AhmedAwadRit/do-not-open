@@ -34,6 +34,7 @@ var job := {}
 var was := {}
 var out: Node3D ## what lies in the tray
 var out_id := ""
+var lurk: Node3D ## the punched card behind the spiral of C4
 var tilt := 0.0
 var speed := 0.0
 var knocks := 0
@@ -90,6 +91,7 @@ func build(r: Room) -> void:
 	tube.transform = Transform3D(Basis.looking_at(Vector3(-0.30, -0.02, -0.22)), Vector3(0.136, 1.10, 0.318)); point.position = Vector3(-0.20, 1.570, 0.300)
 	amber = OmniLight3D.new(); amber.light_color = Color(1.0, 0.50, 0.16); amber.omni_range = 0.42; amber.omni_attenuation = 1.2; amber.light_volumetric_fog_energy = 0.0; amber.light_specular = 0.0
 	body.add_child(amber); amber.position = Vector3(0.287, 1.292, 0.405)
+	lurk = r.item("pc_signal"); body.add_child(lurk); _lit(lurk); lurk.transform = _lurking()
 	r.n.vend_glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	r.g.sfx.connect(func(n: String, _a): if n == "glassbreak" and room.g.state.held == "axe": break_glass()) # the other pane breaks before you have the axe
 	reset()
@@ -120,6 +122,7 @@ func update(dt: float) -> void:
 	elif was.tray and not v.tray: hand()
 	if v.kicks > was.kicks: rock(0.7 + 0.16 * v.kicks)
 	was = {credit = v.credit, slot = v.slot, kicks = v.kicks, tray = v.tray}
+	lurk.visible = room.g.panels and not room.g.state.got.has("pc_signal") and v.slot != "pc_signal"
 	_vend_step(dt); _rock_step(dt); _flap_step(dt); _shard_step(dt); _light(v)
 	if out == null and v.slot != null and job.is_empty(): _tray(v.slot)
 
@@ -129,8 +132,11 @@ func _catch_up(v: Dictionary) -> void:
 	for code: String in _list():
 		if room.g.state.got.has(_list()[code].item) or v.slot == _list()[code].item: _advance(code, 1.0, true)
 	for p in rows.get("E5", []): if p: p.visible = room.g.panels and not (p == rows.E5[0] and room.g.state.got.has("card"))
+	for p in rows.get("C4", []): if p: p.visible = not room.g.panels # sold out, but for the card that got behind the spiral
 	if v.slot != null: _tray(v.slot)
 
+func _lit(o: Node) -> void: for mi: MeshInstance3D in ([o] if o is MeshInstance3D else []) + o.find_children("*", "MeshInstance3D", true, false): Mats.relayer(mi, mi.layers | INSIDE)
+func _lurking() -> Transform3D: return Transform3D(Basis(Vector3.UP, 0.12) * Basis(Vector3.RIGHT, PI / 2 - 0.16), room.home("coil_C4").origin + Vector3(0.004, -0.012, -0.045))
 func _list() -> Dictionary: return Codes.VEND.merged(Codes.VEND_LATER)
 func _code(v: Dictionary) -> String:
 	if v.slot == "pc_signal": return "C4" # what hung behind the empty spiral
@@ -146,7 +152,7 @@ func vend(code: String, id: String) -> void:
 	if rows.has(code) and rows[code].size() and rows[code][0]: it = rows[code][0]
 	if code == "C3" and it: it = it.get_node("goods")
 	if id == "pc_signal":
-		it = room.item(id); body.add_child(it); it.set_meta("own", true); it.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2 - 0.12), room.home("coil_C4").origin + Vector3(0, 0.030, 0.0))
+		it = room.item(id); body.add_child(it); _lit(it); it.set_meta("own", true); it.transform = _lurking()
 	job = {code = code, id = id, t = 0.0, it = it, stage = 0, from = body.global_transform.affine_inverse() * it.global_transform if it else Transform3D(), spin = rnd.randf_range(-0.5, 0.5)}
 	say("WAIT", 0.9)
 

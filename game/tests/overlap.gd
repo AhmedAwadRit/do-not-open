@@ -24,7 +24,7 @@ func _pose(m: Node, room: Room, p: float) -> void:
 	for i in [1, 2]: s.drawer[i] = open
 	s.drawer[3] = 4 if open else 0
 	for id: String in Desk.IDS: s.panels[id] = 1.0 if open else 0.0
-	var full := {painting = 1.85, safe = 1.9, fusedoor = 2.3, locker = 1.85, vent = 1.0, memo = 1.9, cover = 1.95, flap = 1.9, shutter = 1.0, mat = -1.15, dr1 = 0.3, dr2 = 0.3, dr3 = 0.3, lift = 1.0}
+	var full := {painting = 1.85, safe = 1.9, fusedoor = 2.3, locker = 1.74, vent = 1.0, memo = 1.9, cover = 1.95, flap = 1.9, shutter = 1.0, mat = -1.15, dr1 = 0.3, dr2 = 0.3, dr3 = 0.3, lift = 1.0}
 	for k: String in full: room.k[k] = full[k] * p
 	room.desk.jobs.clear(); for id: String in Desk.IDS: room.desk.pose[id] = p
 	room.desk.screws = 1.0 if open else 0.0; room.lift_force = p; room.sync(0.0, m.you.cam); room.door_angle = 0.0
