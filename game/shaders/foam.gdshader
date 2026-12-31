@@ -20,8 +20,7 @@ void vertex() {
 void fragment() {
 	float far = clamp(length(VERTEX) * 0.5, 0.0, 1.0); float big = cells(at * bubble * 0.32); float small = cells(at * bubble);
 	float h = -(big * 0.0020 + small * 0.00085) * (1.0 - far);
-	vec3 n = normalize(cross(dFdy(VERTEX), dFdx(VERTEX))); if (dot(n, NORMAL) < 0.0) n = -n; n = NORMAL;
-	vec3 sx = dFdx(VERTEX); vec3 sy = dFdy(VERTEX); vec3 r1 = cross(sy, n); vec3 r2 = cross(n, sx); float det = dot(sx, r1);
+	vec3 n = NORMAL; vec3 sx = dFdx(VERTEX); vec3 sy = dFdy(VERTEX); vec3 r1 = cross(sy, n); vec3 r2 = cross(n, sx); float det = dot(sx, r1);
 	vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); NORMAL = normalize(abs(det) * n - g * 0.8);
 	float pit = smoothstep(0.35, 0.95, big) * 0.10 + smoothstep(0.5, 1.0, small) * 0.06;
 	ALBEDO = tint * (1.0 - pit); ROUGHNESS = 0.85; SPECULAR = 0.35;
