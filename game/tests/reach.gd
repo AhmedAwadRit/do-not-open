@@ -32,9 +32,12 @@ func _initialize() -> void:
 	await settle()
 	stand()
 	var wrong := 0
+	var done := 0
 	for e: Dictionary in Book.LIST:
 		if only.size() and e.id not in only: continue
 		var end := await play(e.id)
+		done += 1
+		if done % 20 == 0: print("  .. ", done, " endings, ", lost.size(), " things out of reach, ", Time.get_ticks_msec() / 1000, " s")
 		if end != e.id: wrong += 1; print("  !!  ", e.id, ": ", end)
 	if only.is_empty(): await finds(covers)
 	for k: String in lost: print("  !!  nobody can point at %s (%s)" % [k, lost[k]])
@@ -54,7 +57,7 @@ func finds(covers: bool) -> void:
 
 
 func settle() -> void:
-	for i in 40: room.sync(0.06, you.cam) # small steps: things swing
+	for i in 24: room.sync(0.1, you.cam) # never more at once than main.gd allows: things swing
 	await physics_frame
 	await physics_frame
 
