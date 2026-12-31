@@ -120,16 +120,17 @@ func prop(n: String, at: Vector3, yaw := 0.0, sc := 1.0, into: Node3D = null, dy
 func item(id: String, at: Vector3, yaw := 0.0, sc := 1.0) -> Node3D: var o := room.item(id); add_child(o); o.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), at); return o
 func part(n: String, at: Vector3, yaw := 0.0, sc := 1.0) -> Node3D: var o: Node3D = room.n[n].duplicate(); add_child(o); _all_seen(o); o.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), at); return o
 func guard(at: Vector3, yaw := 0.0, tint := Color.WHITE, sc := 1.0) -> Node3D:
-	var o: Node3D = load("res://assets/models/guard.glb").instantiate(); Mats.dress(o); add_child(o); o.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), at)
-	for c in o.get_children(): if c is Node3D: c.position = Vector3.ZERO
-	if tint != Color.WHITE:
-		for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false):
-			for i in mi.mesh.get_surface_count(): mi.set_surface_override_material(i, dyed(mi.get_surface_override_material(i), tint))
+	if tint == Color.WHITE: return person("guard", at, yaw, "", sc) # you
+	if tint.is_equal_approx(Color(0.55, 0.6, 0.95)): return person("inspector", at, yaw, "", sc)
+	return person(Person.tinted(["relief", "other"][absi(int(tint.r * 90 + tint.b * 40)) % 2], tint), at, yaw, "", sc)
+## Somebody: a name from Person.CAST, or a Dictionary like one. how: "" stands, "sit" sits on a seat 45 cm high. near: 2 close up, 1 in a room, 0 one of many. They breathe, and they walk when their node is moved.
+func person(kind: Variant, at: Vector3, yaw := 0.0, how := "", sc := 1.0, near := 1) -> Person:
+	var o := Person.new(); add_child(o); o.build(kind, near); o.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), at)
+	if how == "sit": o.sit(true, true)
+	elif how: o.act(how)
 	return o
 func thing(at: Vector3, yaw := 0.0, lean := false, sc := 1.0) -> Node3D:
-	var o: Node3D = load("res://assets/models/figure.glb").instantiate(); Mats.dress(o); add_child(o); o.transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), at)
-	for c in o.get_children(): if c is Node3D: c.position = Vector3.ZERO; c.visible = String(c.name).contains("lean") == lean
-	return o
+	var o := person("figure", at, yaw, "", sc, 2); o.stoop(1.0 if lean else 0.0); return o
 func _all_seen(o: Node) -> void: for mi in ([o] if o is MeshInstance3D else []) + o.find_children("*", "MeshInstance3D", true, false): mi.layers = 1
 ## A copy of the whole door in its frame. It faces you when yaw is 0.
 func door(at: Vector3, sc := 1.0, yaw := 0.0, sign_text := "") -> Node3D:

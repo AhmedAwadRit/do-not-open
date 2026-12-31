@@ -38,8 +38,8 @@ var mon_label2: Label
 var mon_pic: TextureRect
 var mon_big: Label
 var screen_mat: ShaderMaterial
-var body: Node3D ## your own body, seen only by cameras
-var figure: Node3D
+var body: Person ## your own body, seen only by cameras
+var figure: Person
 var cctv_wait := 0.0
 var cctv_every := 0.07
 
@@ -60,7 +60,7 @@ var count_text := ""
 var snow := 0.0
 var goldrise := 0.0
 var letter_drop := -1.0
-var visitor: Node3D
+var visitor: Person
 var relief: Node3D
 var chair_vel := Vector2.ZERO
 var fish_t := 0.0
@@ -208,10 +208,8 @@ func _screen() -> void:
 	mon_label = _mon_text(f, 32, Vector2(26, 14)); mon_label2 = _mon_text(f, 32, Vector2(26, 356)); mon_big = _mon_text(f, 64, Vector2(0, 160)); mon_big.size = Vector2(640, 80); mon_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	screen_mat = ShaderMaterial.new(); screen_mat.shader = load("res://shaders/screen.gdshader"); screen_mat.set_shader_parameter("feed", mon.get_texture())
 	Mats.swap(n.screen, "screen", screen_mat)
-	body = load("res://assets/models/guard.glb").instantiate(); Mats.dress(body); _layer(body, V_BODY); add_child(body)
-	figure = load("res://assets/models/figure.glb").instantiate(); Mats.dress(figure); _layer(figure, V_FIGURE); add_child(figure); figure.visible = false
-	for c in figure.get_children():
-		if c is Node3D: c.position = Vector3.ZERO
+	body = Person.new(); add_child(body); body.build("guard"); body.layers(V_BODY)
+	figure = Person.new(); add_child(figure); figure.build("figure"); figure.layers(V_FIGURE); figure.visible = false
 
 func _mon_text(f: Font, size: int, at: Vector2) -> Label:
 	var l := Label.new(); l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", Color(1, 1, 1)); l.add_theme_color_override("font_shadow_color", Color.BLACK); l.position = at; mon.add_child(l)
@@ -517,23 +515,17 @@ func _puff(dt: float) -> void:
 		if not is_instance_valid(p[0]): puffs.erase(p); continue
 		p[2] -= dt; p[1] *= exp(-dt * 3.0); p[1].y -= dt * 1.4; p[0].position += p[1] * dt; p[0].position = p[0].position.clamp(Vector3(-2.15, 0.02, -1.95), Vector3(2.15, 2.55, 1.93)); p[0].scale = Vector3.ONE * minf(1.6, maxf(0.01, p[2]))
 		if p[2] <= 0.0: foam_bits.erase(p[0]); p[0].queue_free(); puffs.erase(p)
-func someone(tint: Color) -> Node3D:
-	var o: Node3D = load("res://assets/models/guard.glb").instantiate(); Mats.dress(o); add_child(o)
-	for c in o.get_children(): if c is Node3D: c.position = Vector3.ZERO
-	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			mi.set_surface_override_material(i, Mats.tinted(mi.get_surface_override_material(i), tint))
-	return o
+func someone(kind: String) -> Person: var o := Person.new(); add_child(o); o.build(kind); return o
 func call_visitor(on: bool) -> void:
 	if on:
 		if visitor: visitor.queue_free()
-		visitor = someone(Color(0.55, 0.60, 0.95)); visitor.position = Vector3(-2.95, 0, 0.8); k.vis = 0.0; k.vis_to = 1.0
+		visitor = someone("inspector"); visitor.position = Vector3(-2.95, 0, 0.8); k.vis = 0.0; k.vis_to = 1.0
 	else: k.vis_to = 0.0
 func call_relief() -> void:
-	if relief == null: relief = someone(Color(0.95, 0.85, 0.75)); relief.position = Vector3(-2.75, 0, 0.85); relief.rotation.y = PI / 2
+	if relief == null: relief = someone("relief"); relief.position = Vector3(-2.75, 0, 0.85); relief.rotation.y = PI / 2
 func _people(dt: float) -> void:
 	if visitor == null: return
-	k.vis = move_toward(k.vis, k.vis_to, dt * 0.45); var e: float = smoothstep(0.0, 1.0, k.vis); visitor.position = Vector3(-2.95, 0, 0.8).lerp(Vector3(-1.05, 0, 0.62), e) + Vector3(0, absf(sin(e * 14.0)) * 0.018 * (1.0 if k.vis != k.vis_to else 0.0), 0); visitor.rotation.y = lerp_angle(visitor.rotation.y, PI / 2 if k.vis_to > 0.5 else -PI / 2, 0.08); lift_force = 1.0 if k.vis != k.vis_to or k.vis_to > 0.5 and k.vis < 0.8 else -1.0
+	k.vis = move_toward(k.vis, k.vis_to, dt * 0.45); var e: float = smoothstep(0.0, 1.0, k.vis); visitor.position = Vector3(-2.95, 0, 0.8).lerp(Vector3(-1.05, 0, 0.62), e); visitor.rotation.y = lerp_angle(visitor.rotation.y, PI / 2 if k.vis_to > 0.5 else -PI / 2, 0.08); lift_force = 1.0 if k.vis != k.vis_to or k.vis_to > 0.5 and k.vis < 0.8 else -1.0
 	if k.vis_to == 0.0 and k.vis == 0.0: visitor.queue_free(); visitor = null; lift_force = -1.0
 
 func _paint(id: String, m: Material) -> void:
@@ -551,13 +543,14 @@ func _figure(s: Dictionary) -> void:
 	figure.visible = on
 	if not on: return
 	var steps := [Vector3(-0.45, 0, 1.55), Vector3(-0.35, 0, 1.55), Vector3(-0.05, 0, 1.05), Vector3(0.22, 0, 0.55), Vector3(0.10, 0, 0.10), Vector3(0, 0, -0.2)]
-	figure.position = steps[clampi(s.figure, 0, 5)]; figure.rotation.y = PI + 0.12 * sin(t * 0.4)
-	figure.get_child(0).visible = s.figure < 4
-	if figure.get_child_count() > 1: figure.get_child(1).visible = s.figure >= 4
+	figure.position = steps[clampi(s.figure, 0, 5)]; figure.rotation.y = PI + 0.05 * sin(t * 0.4); figure.stoop(1.0 if s.figure >= 4 else 0.0)
 
 func _cctv(dt: float, s: Dictionary, cam: Camera3D) -> void:
 	cctv_wait -= dt
-	if cam: body.position = Vector3(cam.global_position.x, 0.0, cam.global_position.z + k.get("mirror_shift", 0.0)); body.rotation.y = cam.global_rotation.y + PI
+	if cam and dt > 0.0:
+		var p := Vector3(cam.global_position.x, 0.0, cam.global_position.z + k.get("mirror_shift", 0.0)); var yaw := cam.global_rotation.y + PI; body.sit(s.sitting); body.crouch(cam.global_position.y < 1.25 and not s.sitting)
+		p += Vector3(sin(yaw), 0, cos(yaw)) * (-0.02 if s.sitting else -0.11); body.position = p; body.drive((p - k.get("body_was", p)) / dt, yaw, cam.global_rotation.x, dt); k.body_was = p; body.torch(s.flash and not s.sitting)
+		if visitor: visitor.look_at_point(cam.global_position)
 	body.visible = not s.hiding
 	if not g.monitor_on(): return
 	var h := int(s.t)

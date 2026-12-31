@@ -28,7 +28,8 @@ func _hall(night: float) -> void: ## coats, a bowl of keys, a light left on, toa
 func part_mat() -> void: s.block(surf("cloth", Color("#6b5638"), {bump = 2.0}), Vector3(0.9, 0.022, 0.55), Vector3(0.1, 0, -0.62), Vector3.ZERO, 0.006)
 func _hallwayman() -> void: ## he needs his sleep
 	_hall(1.0); var p := who("guard_1974", Vector3(0.05, 0, -1.6), 0.0); prop("slippers", Vector3(0.05, 0.0, -0.4), 0, Color("#a8504c"), 1.1, p); var h := 0.0
-	tick(func(t: float, _d: float) -> void: p.position.z = lerpf(-1.6, -0.35, smoothstep(0.5, 1.9, t)) - 1.2 * smoothstep(4.6, 5.6, t); p.position.y = absf(sin(t * 7.0)) * 0.012 * (smoothstep(0.5, 0.7, t) - smoothstep(1.7, 1.9, t)); p.rotation.y = 0.85 * (smoothstep(2.0, 2.5, t) - smoothstep(3.0, 3.6, t)) - 0.85 * (smoothstep(3.0, 3.6, t) - smoothstep(4.2, 4.7, t)); p.rotation.z = 0.03 * sin(t * 1.3))
+	var n := [0]; var todo := [[0.4, func() -> void: p.walk_to(w_(Vector3(0.05, 0, -0.42)), 0.95)], [2.3, func() -> void: p.look_at_point(w_(Vector3(1.6, 1.45, 1.2)))], [3.3, func() -> void: p.look_at_point(w_(Vector3(-1.6, 1.45, 1.2)))], [4.3, func() -> void: p.look_at_point(Vector3.INF); p.act("shake_head")], [5.2, func() -> void: p.walk_to(w_(Vector3(0.05, 0, -1.7)), 0.8)]]
+	tick(func(t: float, _d: float) -> void: while p is Person and n[0] < todo.size() and t > todo[n[0]][0]: n[0] += 1; (todo[n[0] - 1][1] as Callable).call())
 
 func _cosy() -> void: ## twenty-two degrees
 	var wd := surf("wood", Color("#6b4328"), {gloss = 0.2}); var pap := surf("paper", Color("#a04a32"), {ink = "stripe", ink_m = 0.42, a = Color("#8a3c28"), b = Color("#cf9a58"), damp = 0.1})
