@@ -63,7 +63,7 @@ func _ready() -> void:
 	snd = Audio.new(); add_child(snd); snd.build(); await get_tree().process_frame
 	stage = Stage.new(); add_child(stage); stage.build(room, you, ui, snd)
 	title = Title.new(); add_child(title); title.build(self); forms.main = self
-	_listen(); _dots(); tuning = int(sett.quality) < 0; pace.watch([get_viewport().get_viewport_rid(), room.cctv.get_viewport_rid()] as Array[RID]); apply(); go_home()
+	_listen(); _dots(); tuning = int(sett.quality) < 0; pace.watch([get_viewport().get_viewport_rid(), room.cctv.get_viewport_rid()] as Array[RID]); apply(); await Chamber.rehearse(self, you.cam); go_home()
 	wait_label.queue_free()
 	ui.load_icons()
 	print("The room is ready.")   # the release job waits for this line

@@ -514,7 +514,7 @@ func _reflect(cam: Camera3D) -> void:
 # ------------------------------------------------------------------ foam, and people who come down in the lift
 func foam(at: Vector3, dir: Vector3, stay := false) -> void:
 	for i in 16:
-		var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = randf_range(0.02, 0.05); sp.height = sp.radius * 2; sp.radial_segments = 8; sp.rings = 5; b.mesh = sp; b.material_override = Mats.flat(Color(0.86, 0.88, 0.90), 0.9); add_child(b); b.position = at + Vector3(randf_range(-0.03, 0.03), randf_range(-0.03, 0.03), randf_range(-0.03, 0.03)); foam_bits.append(b)
+		var b := MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = randf_range(0.02, 0.05); sp.height = sp.radius * 2; sp.radial_segments = 20; sp.rings = 10; b.mesh = sp; b.material_override = Mats.foam(); add_child(b); b.position = at + Vector3(randf_range(-0.03, 0.03), randf_range(-0.03, 0.03), randf_range(-0.03, 0.03)); foam_bits.append(b)
 		if not stay: puffs.append([b, dir * randf_range(1.2, 2.6) + Vector3(randf_range(-0.4, 0.4), randf_range(-0.2, 0.5), randf_range(-0.4, 0.4)), 3.0 + randf()])
 		else: b.scale = Vector3(1.4, 1.4, 0.8)
 func _puff(dt: float) -> void:

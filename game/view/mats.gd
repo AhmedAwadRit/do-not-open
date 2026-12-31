@@ -20,6 +20,9 @@ static func flat(color: Color, rough := 0.5, metal := 0.0, glow := 0.0, glow_col
 	return m
 
 static func lamp(n: String) -> StandardMaterial3D: return get_mat(n)
+static func foam() -> ShaderMaterial:
+	if not cache.has("foam"): var m := ShaderMaterial.new(); m.shader = load("res://shaders/foam.gdshader"); cache["foam"] = m
+	return cache["foam"]
 
 static func get_mat(n: String) -> Material:
 	if not cache.has(n):
