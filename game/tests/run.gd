@@ -13,6 +13,7 @@ const Panels_ := preload("res://core/panels.gd")
 const Documents_ := preload("res://core/documents.gd")
 const Journal_ := preload("res://core/journal.gd")
 const Quiet_ := preload("res://core/quiet.gd")
+const Pace_ := preload("res://core/pace.gd")
 const JumpTo := preload("res://tests/jump_to.gd")
 const Words := preload("res://tests/words.gd")
 
@@ -94,6 +95,7 @@ func _initialize() -> void:
 	_check_hidden_writing()
 	_check_journal()
 	_check_quiet()
+	_check_pace()
 	_check_without_covers()
 	_check_tools()
 
@@ -956,6 +958,7 @@ func _check_quiet() -> void:
 			one.save.found[Book.LIST[i].id] = 1
 		var shown := []
 		one.quiet.connect(func(id, item): shown.append([id, item.show]))
+		one.save.sold = "C3"
 		one.state.t = x.when.from + 0.0
 		one.state.quiet = [{id = x.id, at = x.when.from}]
 		one.state.ch = x.when.get("ch", 1)
@@ -974,6 +977,111 @@ func _check_quiet() -> void:
 		_same(shown.size(), 1, x.id + " comes once")
 		before.quiet = []
 		_same(str(one.state), str(before), x.id + " changes nothing in the rules")
+
+
+## The time between the appointments: see docs/production/PACING.md.
+func _check_pace() -> void:
+	var g = _new_game()
+	g.start()
+	_same(g.state.pace, {hush = [117.5], early = false, opening = ""}, "nothing is held back on the first night but the air at two")
+	for drawer: String in Book.DRAWERS:
+		_ok(Pace_.OPENING.has(drawer) and Pace_.COMPLAINT.has(drawer), "Control and the complaints have heard about " + drawer)
+	for id: String in Pace_.OPENING:
+		_ok(Book.BY_ID.has(id) or Book.DRAWERS.has(id), id + " is an ending or a drawer")
+
+	var early := 0
+	var greeted := 0
+	var false_hush := 0
+	for night in 300:
+		g.save.last = [Book.LIST[(night * 7) % Book.LIST.size()].id]
+		var twin = Rules.new(JSON.parse_string(JSON.stringify(g.save)), true)
+		var before: String = g.save.opening
+		g.start()
+		twin.start()
+		if str(g.state.pace) != str(twin.state.pace):
+			_ok(false, "the same save gave two different paces")
+		if before != "" and before == g.state.pace.opening:
+			_ok(false, "Control said the same thing twice running")
+		early += int(g.state.pace.early)
+		greeted += int(g.state.pace.opening != "")
+		false_hush += int(g.state.pace.hush.any(func(at): return at < 117.0 or (at > 118.0 and at < 297.0)))
+	_ok(early > 60 and early < 150 and greeted > 120 and greeted < 260 and false_hush > 70 and false_hush < 170, "now and then, not every night: %d %d %d" % [early, greeted, false_hush])
+
+	# a paper may grow a line, but whatever it told you it still tells you
+	for id: String in Documents_.DOCS:
+		for e: Dictionary in Book.LIST:
+			g.save.last = [e.id]
+			for night in [1, 2, 3, 4, 40]:
+				g.save.runs = night
+				g.state.reads = {}
+				var now: Dictionary = g.doc(id)
+				if not str(now.pages).length() >= str(Documents_.DOCS[id].pages).length() or not _keeps(Documents_.DOCS[id], now):
+					_ok(false, "%s lost something after %s on night %d" % [id, e.id, night])
+	g.save.runs = 1
+	g.save.last = []
+	_same(str(g.doc("binder_81")), str(Documents_.DOCS.binder_81), "and on the first night nothing has grown")
+
+	# the card
+	g = _shift()
+	g.give("card")
+	g.read("card")
+	_ok(str(g.doc("card")).contains("it is blank"), "the card is blank")
+	g.close_read()
+	g.read("card")
+	_ok(str(g.doc("card")).contains("pencil line"), "and then there is a line to sign on")
+
+	# the air stops before the knocking, and small things only come when it is calm
+	g = _shift()
+	var heard := []
+	g.fx.connect(func(n, _a): heard.append(n))
+	while g.state.t < 121.0:
+		g.tick(0.25)
+		g.poke()
+		g.state.figure_away = 0.0
+	_ok(heard.has("hush") and heard.has("doorknocks") and heard.find("hush") < heard.find("doorknocks"), "silence, then the knocking")
+	g = _shift()
+	g.state.t = 90.0
+	g.state.said_at = g.state.real - 20.0
+	g.state.slow = 0.0
+	_ok(Pace_.calm(g), "half past one is calm")
+	g.say("you", "Hm.")
+	_ok(not Pace_.calm(g), "not while somebody is talking")
+	g.state.said_at = -99.0
+	for at: int in Pace_.APPOINTMENTS:
+		g.state.t = at - 3.0
+		_ok(not Pace_.calm(g), "not just before %d" % at)
+
+	# somebody knocks first, once, on a later night
+	g = _shift()
+	var knocks := []
+	g.fx.connect(func(n, a): if n == "doorknocks": knocks.append(a))
+	g.state.pace.early = true
+	g.state.t = 140.0
+	g.state.next_letter.at = 999.0 # the jump would drop the letters of the last hour through the slot, talking
+	g.state.said_at = -99.0
+	g.state.slow = 0.0
+	g.state.once.at60 = true
+	g.state.once.at120 = true
+	g.look_at_spot("door")
+	g.tick(6.0)
+	_same(knocks, [[1]], "one knock before yours")
+	g.tick(6.0)
+	_same(knocks.size(), 1, "and no more")
+
+	g = _new_game()
+	g.save.runs = 4
+	g.save.last = ["penpals"]
+	g.start()
+	_same(g.state.next_letter.at, 9.0, "they write sooner to somebody who wrote")
+
+
+## Every line of the first is still in the second, or has grown.
+func _keeps(was: Dictionary, now: Dictionary) -> bool:
+	for i in was.pages.size():
+		for j in was.pages[i].p.size():
+			if not now.pages[i].p[j].begins_with(was.pages[i].p[j]):
+				return false
+	return true
 
 
 ## With the constant off the player must not notice that any of this exists.

@@ -2114,6 +2114,7 @@ static func _vend(g, k) -> void:
 	else:
 		v.credit -= 1
 		v.slot = shelf[chosen].item
+		g.save.sold = chosen
 		g.sound("vend")
 
 
@@ -2384,7 +2385,8 @@ static func _read_letter(g) -> void:
 
 static func on_start(g) -> void:
 	g.say_in(1.5, "control", "Welcome to your first shift. The door is behind you. Do not open it. That is the whole job.", "intro", 6.0)
-	g.say_in(9.0, "control", "There is a handbook on the desk. Everything else in the room is also nothing to worry about.", "intro", 6.0)
+	var hello := "There is a handbook on the desk. Everything else in the room is also nothing to worry about."
+	g.say_in(9.0, "control", g.state.pace.opening if g.state.pace.opening else hello, "intro", 6.0)
 
 
 ## True once, the first time the night gets this far.
@@ -2409,7 +2411,9 @@ static func on_tick(g, dt: float, minutes: float) -> void:
 static func _tick_covers(g, _dt: float, _minutes: float) -> void:
 	if g.panels:
 		_Panels.tick(g)
-		g._Quiet.tick(g)
+		g._Pace.tick(g)
+		if g._Pace.calm(g):
+			g._Quiet.tick(g)
 
 
 static func _tick_dark(g, dt: float, _minutes: float) -> void:

@@ -8,6 +8,7 @@ extends RefCounted
 ## Each night is drawn when it begins, by a generator seeded from the save, so the same save always gives the same night:
 ## none on the first, usually none or one, now and then two, never the same one twice in a night.
 ## g.quiet(id, item) says when to show one. The view may ignore any of them.
+## World only asks in a calm moment (Pace.calm): nobody talking, nothing large about to happen.
 
 const LIST := [
 	{id = "clock_back", weight = 3, cooldown = 5, when = {from = 40, to = 330, look_away = "clock"}, secs = 3.0,
@@ -40,6 +41,12 @@ const LIST := [
 		show = "In the blank metal right of the lamps there is a seam that is not there. A thirteenth module. It closes."},
 	{id = "stars_moved", weight = 1, cooldown = 12, when = {from = 60, to = 350, dark = true, found = 20}, secs = 0.0,
 		show = "In the dark, the joined-up stars are the other way round. The next dark has them right again."},
+	{id = "vend_again", weight = 2, cooldown = 6, when = {from = 30, to = 350, sold = true}, secs = 1.6,
+		show = "The display of the vending machine lights up with the number of the last thing you ever bought, and goes out."},
+	{id = "kettle_click", weight = 2, cooldown = 6, when = {from = 30, to = 350, look_away = "kettle"}, secs = 0.1,
+		show = "The kettle clicks, as it does when it has boiled. It has not been on."},
+	{id = "bulb_dips", weight = 3, cooldown = 3, when = {from = 20, to = 350, lit = true}, secs = 0.4,
+		show = "The bulb loses an eighth of its light for a moment, as if something large had been switched on. Not here."},
 ]
 
 
@@ -96,4 +103,5 @@ static func fits(g, when: Dictionary) -> bool:
 			"sitting": if s.sitting != want: return false
 			"shut": if s.panels[want] > 0.0: return false
 			"found": if g.found_count() < want: return false
+			"sold": if g.save.sold == "": return false
 	return true

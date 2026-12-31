@@ -39,6 +39,7 @@ const _Chains := preload("res://core/chains.gd")
 const _Documents := preload("res://core/documents.gd")
 const _Journal := preload("res://core/journal.gd")
 const _Quiet := preload("res://core/quiet.gd")
+const _Pace := preload("res://core/pace.gd")
 
 ## The desk with covers, and everything that came with it. Stays off until the view can show it.
 ## To try it in a build that is not a release: godot --path game -- --panels
@@ -98,6 +99,7 @@ static func fresh_state() -> Dictionary:
 		matrix = _dark_lamps(), colour = {round = 0, pos = 0, wrong = 0, playing = false}, roman = [], year = _Codes.YEAR,
 		flap = false, greens = [], shutter = false, eye_for = 0.0, resets = 0,
 		panels = {}, corners = [], errors = 0, line = "OUT", parcel_at = null, quiet = [],
+		said_at = 0.0, reads = {}, pace = {hush = [], early = false, opening = ""},
 		monitor_touched = false, figure = 0, figure_away = 0.0, figure_watch = 0.0, figure_at = 150.0, off_for = 0.0,
 	}
 
@@ -115,11 +117,12 @@ static func _system_now() -> Dictionary:
 
 ## A save can come from an old file or from JSON, so fill the gaps and turn the numbers back into whole ones.
 func _set_save(from: Dictionary) -> void:
-	var clean := {found = {}, runs = 0, hints = 3, hinted = {}, last = [], seen_intro = false, seen = {}, quiet = {}, note = -1}
+	var clean := {found = {}, runs = 0, hints = 3, hinted = {}, last = [], seen_intro = false, seen = {}, quiet = {}, note = -1, opening = "", sold = "", read_upto = 0}
 	clean.merge(from, true)
 	clean.runs = int(clean.runs)
 	clean.hints = int(clean.hints)
 	clean.note = int(clean.note)
+	clean.read_upto = int(clean.read_upto)
 	for tally: Dictionary in [clean.found, clean.hinted, clean.seen, clean.quiet]:
 		for id in tally:
 			tally[id] = int(tally[id])
@@ -129,6 +132,7 @@ func _set_save(from: Dictionary) -> void:
 # ---------------------------------------------------------------- telling the view
 
 func say(who: String, text: String, dur := 0.0) -> void:
+	state.said_at = state.real
 	said.emit(who, text, dur)
 
 
@@ -161,6 +165,7 @@ func start() -> void:
 	state.started = true
 	save.runs += 1
 	_Quiet.plan(self)
+	_Pace.plan(self)
 	_World.on_start(self)
 	save_changed.emit(save)
 
@@ -401,6 +406,7 @@ func choose(i: int) -> void:
 
 func read(id: String) -> void:
 	state.reading = id
+	state.reads[id] = state.reads.get(id, 0) + 1
 	sound("paper")
 	learn("read_" + id)
 	read_opened.emit(id, doc(id))
@@ -412,7 +418,7 @@ func doc(id: String) -> Dictionary:
 		var whole: Dictionary = _Texts.DOCS.handbook.duplicate()
 		whole.pages = whole.pages + _Documents.DOCS.alterations.pages
 		return whole
-	return _Texts.DOCS[id] if _Texts.DOCS.has(id) else _Documents.DOCS[id]
+	return _Texts.DOCS[id] if _Texts.DOCS.has(id) else _Pace.alter(self, id, _Documents.DOCS[id])
 
 
 func close_read() -> void:
