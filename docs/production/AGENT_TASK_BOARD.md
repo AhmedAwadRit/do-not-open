@@ -1,18 +1,21 @@
 # Who does what
 
-Updated by the lead. State on 30 December 2026.
+Updated by the lead. State on 31 December 2026, early afternoon.
 
 | Specialist | Owns | State | Reports in |
 |---|---|---|---|
-| Lead | light, materials, torch, monitor picture, levels, stage, joining everything | working on speed and light | this folder |
-| Sound | every sound, ambience, voices, mix | working | AUDIO_*.md |
-| People | guards, figure, own body, clothes, hair, animation | working | CHARACTER_PRODUCTION.md, ANIMATION_LIBRARY.md |
-| Flesh | first-person hands, peephole eye, giant smile, red hand | working | CHARACTER_PRODUCTION.md |
-| Print and interface | documents, labels, posters, subtitles, menus | working | DOCUMENT_AND_LABEL_AUDIT.md, UI_DESIGN_SYSTEM.md |
-| Rules | puzzles, endings, inventories, tests | covers, chains and tables done; working on | PUZZLE_DEPENDENCY_GRAPH.md and others |
-| Vending | machine, products, held things | working | VENDING.md |
-| Room | door, walls, furniture, wall papers | working | ENVIRONMENT_DESIGN.md |
-| Console | desk with ten covers, monitor housing | working | CONSOLE_BUILD.md |
-| Sets | about fifty places behind the door | working | SETS.md |
-| Endings, in batches | staging of all 156 | not started | ENDING_COVERAGE.csv |
-| Independent reviewers | picture, sound, story, code | not started | VISUAL_QA.md, AUDIO_QA_REPORT.md |
+| Lead | light, materials, torch, monitor picture, levels, stage, joining, release | joining; bounced light waits for the last wall | this folder |
+| Sound | every sound, ambience, voices, mix | 324 families in the game; wishes of the directors next | AUDIO_*.md |
+| People | guards, figure, clothes, hair, animation | in the game; hair, cloth and walking in being finished | ANIMATION_LIBRARY.md |
+| Flesh | first-person hands, peephole eye, giant smile | in the game | FLESH.md |
+| Print and interface | documents, labels, subtitles, menus, settings | joining the new interface | UI_DESIGN_SYSTEM.md |
+| Rules | puzzles, pacing, violet writing, notebook, tests | pacing in; violet writing, finds, covers on | PUZZLE_DEPENDENCY_GRAPH.md, PACING.md, UV_PUZZLE_SYSTEM.md |
+| Vending | machine, products, held things | machine in the game; held things next | VENDING.md |
+| Room | door, walls, furniture, wall papers | walls committed one after another, east last | ENVIRONMENT_DESIGN.md |
+| Console | desk with ten covers, monitor housing | in the game; second bake with larger figures | CONSOLE_BUILD.md |
+| Sets | about sixty places behind the door | in the game; being made lighter and quicker to open | SETS.md |
+| Director A | The Shift, The Telephone, Outside the Room (31) | working | DIRECTORS.md, build/review/director_a.csv |
+| Director B | The Keypad, The Locks (34) | working | build/review/director_b.csv |
+| Director C | The Buttons, The Machines, The Console (42) | working | build/review/director_c.csv |
+| Director D | Through the Slot, Damage to Property, Around the Room (49) | working | build/review/director_d.csv |
+| Independent reviewers | picture, sound, story, code | after the directors | VISUAL_QA.md, AUDIO_QA_REPORT.md |
