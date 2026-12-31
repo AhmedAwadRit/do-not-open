@@ -127,7 +127,7 @@ Guards were given the whole desk in 1961. In 1978 it was covered, one good reaso
 **`line`: LINE**
 - The Company's reason: The exchange may connect this desk to the one opposite. The guard may not.
 - Way in: Type 8162 on the keypad.
-- Clue: A label under the monitor's shelf, where only the eye in the desk can see it: channel five, once the knob's stop is unscrewed.
+- Clue: A label under the monitor, where only the eye in the desk can see it: channel five, once the knob's stop is unscrewed.
 - Second way: The exchange tests the line at five in the morning and the plate lets go. Or Works, extension 118.
 - What opening it tells you: A telephone line to the other side of the door.
 - As the tests open it: `key 8162`, or `until 304; do pn_line`
@@ -189,7 +189,7 @@ None of these is needed for an ending. Each changes something.
 Suggested form: a pocket notebook, opened with a key of its own, one spread per group, the newest line last, in the guard's own hand. No counters and no percentages; those belong to the filing cabinet.
 
 <!-- journal -->
-77 entries.
+109 entries.
 
 | Group | id | Text |
 |---|---|---|
@@ -208,6 +208,22 @@ Suggested form: a pocket notebook, opened with a key of its own, one spread per 
 | The desk | `desk_inspection` | The inspector looks at the desk as well. |
 | The desk | `channel5` | The knob goes round to five, if you take the stop out. Five is what the eye sees. |
 | The desk | `alterations` | The last page of the handbook comes unstuck in steam. |
+| The desk | `prog_cal` | 44. A test picture. Three knobs, and it swims until they're right. |
+| The desk | `prog_power` | 17. Who gets how much: lights 1, door magnet 4, lift 3, fan 1, desk 2. Eleven in all. Heating gets the leavings. |
+| The desk | `prog_signal` | 73. Shows a wave from whatever the radio is tuned to. SEND answers it, if mine looks the same. |
+| The desk | `prog_archive` | 61. Files, by the year on the counter. Some of them can be amended. |
+| The desk | `prog_net` | 29. A plan of the lines. Twelve relays. Records, the door and the lift are at the far side. |
+| The desk | `prog_over` | 05. An interlock with three conditions, for the three keys. |
+| The desk | `load_short` | The heating can only have what the rest leaves over. |
+| The desk | `file_1961` | 1961: they never cut the ribbon. The desk and the door didn't agree on the date. |
+| The desk | `file_1964` | 1964: opened once, from the other side. Afterwards the three keys were locked. Form O-7. |
+| The desk | `file_1978` | 1978: his drawing looked fine on the tube. The tube was true then. |
+| The desk | `file_1983` | 1983: there's a mat in the game, as there is here. |
+| The desk | `file_1985` | 1985: nine flashes, answered. He should have given the answer back. |
+| The desk | `line_records` | A line to Records. The terminal can write as well as read. |
+| The desk | `line_door` | A line to the door. They hum the same note now. |
+| The desk | `line_lift` | A line to the lift. There's a floor that isn't on the panel. |
+| The desk | `keys_live` | The three keys are live. Control would like to know why. |
 | Numbers | `code_7258` | 7258. It lights a lamp and doesn't open anything. |
 | Numbers | `code_8162` | 8162, on a label nobody was meant to read from there. |
 | Numbers | `read_plaque` | 1961. The plaque is older than me. The door is older than the plaque. |
@@ -220,6 +236,11 @@ Suggested form: a pocket notebook, opened with a key of its own, one spread per 
 | Numbers | `read_photo` | 555-0188. I should ring her. |
 | Numbers | `read_cards` | My relief has already punched in for six o'clock, and out again. |
 | Numbers | `read_yearslip` | Somebody has been checking years. |
+| Numbers | `cal_true` | The picture stands still at hold 2, height 7, tilt 4. The lamps are in the middle of it. |
+| Numbers | `wave_static` | 106.6 answers to 3, 8, 5. |
+| Numbers | `wave_numbers` | 97.3 answers to 6, 2, 0. It would. |
+| Numbers | `wave_weather` | 93.7 answers to 2, 6, 3. |
+| Numbers | `wave_talk` | 101.9 answers to 7, 4, 1. I've been on the air. |
 | Voices | `read_phonecard` | The list under the telephone. One line is crossed out. |
 | Voices | `ext_101` | Control doesn't mind being asked for instructions. It isn't used to it. |
 | Voices | `ext_118` | Works will open one cover a night. It's in the agreement. |
@@ -235,6 +256,12 @@ Suggested form: a pocket notebook, opened with a key of its own, one spread per 
 | Voices | `letter_n1` | Somebody on the inside writes letters. |
 | Voices | `letter_n4` | They were given a shape to keep safe. I was given a number. |
 | Voices | `letter_n5` | Five o'clock, together. |
+| Voices | `forecast` | In the chamber: drizzle, clearing by four. They do a forecast for it. |
+| Voices | `marzipan` | The word is marzipan. It's a word for getting in, or for getting somebody to come. |
+| Voices | `file_0413` | Aldous Pell, first, a nine. |
+| Voices | `file_0414` | Rose Tilley, second, a three. |
+| Voices | `file_0415` | Dennis Okoro, third, a six. |
+| Voices | `file_0416` | Ines Halloran, fourth, a one. |
 | Writing | `uv_first` | The first guard kept a nine. |
 | Writing | `uv_second` | The second guard kept a three. |
 | Writing | `uv_third` | The third guard kept a six, and was sorry about the chair. |
@@ -258,6 +285,7 @@ Suggested form: a pocket notebook, opened with a key of its own, one spread per 
 | Writing | `uv_own_hand` | One of them is in my handwriting. |
 | The room | `read_coatnote` | Ines had my peg. |
 | The room | `read_doodle` | Somebody couldn't stop drawing it. |
+| The room | `read_handbook` | Ten rules, and somebody's pencil in the margins. The big screen does more than cameras. It wants a card, and one of them is where my knees go. |
 | The room | `read_calendar` | It has been the 21st for some time. |
 | The room | `read_binder_61` | It was opened in 1964. The page is gone. |
 | The room | `read_binder_71` | A guard drew a face on the lamps. It smiled first. |
@@ -270,6 +298,10 @@ Suggested form: a pocket notebook, opened with a key of its own, one spread per 
 | The room | `mirror_steam` | The mirror was drawn on from the other side. |
 | The room | `card_sent` | I sent them a card. It came back signed. |
 | The room | `screws_cola` | The cola works. |
+| The room | `yesterday` | With my own number on the knobs it shows last night. |
+| The room | `load_mystery` | The breaker with no label won't stay down while the rest of the room is running. |
+| The room | `heating` | There are pipes behind the paper, and now they're warm. |
+| The room | `wire` | The red button has one wire. It goes under the rug. |
 <!-- /journal -->
 
 ## Small wrong things

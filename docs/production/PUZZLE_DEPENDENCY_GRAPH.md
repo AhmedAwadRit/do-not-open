@@ -270,8 +270,8 @@ flowchart LR
 | 005 | Unpaid | handbook + keycard | 1 | 3 | shown |
 | 006 | Overtime | nothing | 1 | 4 | nudge |
 | 007 | Let Go | nothing | 1 | 5 | shown |
-| 008 | Promotion | redcard | 3 | 6 | shown |
-| 009 | Between Floors | axe | 1 | 4 | nudge |
+| 008 | Promotion | redcard | 3 | 16 | shown |
+| 009 | Between Floors | axe | 1 | 5 | nudge |
 | 010 | Gross Misconduct (Cat) | cat + keycard | 4 | 10 | nudge |
 | 011 | Regional Has Left The Building | mug_fish + keycard | 3 | 7 | nudge |
 | 012 | Fast Hands | nothing | 1 | 12 | shown |
@@ -336,20 +336,20 @@ flowchart LR
 
 | No. | Ending | Needs | Depth | Steps | Fair |
 |---|---|---|---|---|---|
-| 014 | Factory Settings | keyman | 1 | 4 | shown |
-| 015 | Security Audit | mails | 3 | 4 | shown |
-| 016 | Ribbon-Cutting | plaque | 1 | 4 | shown |
-| 017 | Birthday Boy | tankplate | 1 | 4 | nudge |
-| 018 | Personal Effects | badge | 1 | 4 | nudge |
+| 014 | Factory Settings | keyman | 1 | 18 | shown |
+| 015 | Security Audit | mails | 3 | 8 | shown |
+| 016 | Ribbon-Cutting | plaque | 1 | 15 | shown |
+| 017 | Birthday Boy | tankplate | 1 | 9 | nudge |
+| 018 | Personal Effects | badge | 1 | 5 | nudge |
 | 019 | Tomorrow Morning | handbook | 1 | 4 | nudge |
-| 020 | Upside Down | memo | 1 | 4 | shown |
+| 020 | Upside Down | memo | 1 | 21 | shown |
 | 021 | Wrong Game | scratched | 4 | 4 | shown |
-| 022 | Somebody Was Counting | knocks | 1 | 4 | nudge |
-| 023 | The Reunion | four + coatnote **or** four | 5 | 4 | shown |
-| 024 | Zero Days | days | 1 | 4 | nudge |
-| 025 | Punctual | mails | 3 | 4 | nudge |
-| 026 | Rollover | keyman | 1 | 4 | shown |
-| 027 | The Numbers | numbers | 1 | 4 | shown |
+| 022 | Somebody Was Counting | knocks | 1 | 5 | nudge |
+| 023 | The Reunion | four + coatnote **or** four | 5 | 28 | shown |
+| 024 | Zero Days | days | 1 | 11 | nudge |
+| 025 | Punctual | mails | 3 | 5 | nudge |
+| 026 | Rollover | keyman | 1 | 8 | shown |
+| 027 | The Numbers | numbers | 1 | 14 | shown |
 | 028 | Brute Force | nothing | 1 | 40 | shown |
 | 029 | Every Number At Once | mug_tea + keyman **or** mug_water + keyman | 2 | 4 | shown |
 
@@ -426,14 +426,14 @@ flowchart LR
 | 037 | Both Sides | plan + ironkey + shape | 6 | 34 | shown |
 | 038 | Upper Body Strength | nothing | 1 | 10 | shown |
 | 039 | Wrong Key | brasskey | 1 | 2 | nudge |
-| 040 | Under the Mat | matkey | 1 | 3 | shown |
+| 040 | Under the Mat | matkey | 1 | 5 | shown |
 | 041 | Unhinged | screwdriver | 2 | 9 | shown |
-| 042 | Do Not Disturb | sleepposter | 1 | 2 | nudge |
-| 043 | It's U | uline | 5 | 2 | shown |
-| 044 | Inward | doodle | 3 | 2 | shown |
-| 045 | Planetarium | stars + nolight | 1 | 2 | nudge |
-| 046 | Miso's Room | flapname | 1 | 2 | nudge |
-| 047 | The Smallest Possible Secret | nothing | 1 | 2 | luck |
+| 042 | Do Not Disturb | sleepposter | 1 | 4 | nudge |
+| 043 | It's U | uline | 5 | 3 | shown |
+| 044 | Inward | doodle | 3 | 8 | shown |
+| 045 | Planetarium | stars + nolight | 1 | 4 | nudge |
+| 046 | Miso's Room | flapname | 1 | 10 | nudge |
+| 047 | The Smallest Possible Secret | nothing | 1 | 9 | luck |
 
 ## The Buttons
 
@@ -489,8 +489,8 @@ flowchart LR
 | 056 | Backwards | slots + lockeropen | 2 | 18 | nudge |
 | 057 | All of Them | slots + lockeropen | 2 | 19 | shown |
 | 058 | Overkill | axe | 1 | 3 | nudge |
-| 059 | Follow the Wire | screwdriver + slots | 2 | 7 | shown |
-| 060 | Response Time | nothing | 1 | 1 | shown |
+| 059 | Follow the Wire | screwdriver + slots | 2 | 10 | shown |
+| 060 | Response Time | nothing | 1 | 8 | shown |
 
 ## The Telephone
 
@@ -522,14 +522,14 @@ flowchart LR
 |---|---|---|---|---|---|
 | 061 | Your Call Is Important To Us | nothing | 1 | 2 | outside |
 | 062 | Wasting Police Time | nothing | 1 | 8 | outside |
-| 063 | Long Distance | doorext | 5 | 7 | shown |
-| 064 | It's For You | ext | 1 | 6 | nudge |
-| 065 | Call Your Mother | mumnumber | 1 | 11 | shown |
-| 066 | Press Coverage | flyers | 1 | 9 | shown |
-| 067 | Grievance | nothing | 1 | 5 | none |
+| 063 | Long Distance | doorext | 5 | 10 | shown |
+| 064 | It's For You | ext | 1 | 7 | nudge |
+| 065 | Call Your Mother | mumnumber | 1 | 18 | shown |
+| 066 | Press Coverage | flyers | 1 | 20 | shown |
+| 067 | Grievance | nothing | 1 | 12 | none |
 | 068 | Employee of the Month | letters | 2 | 8 | none |
 | 069 | Pauline Speaking | nothing | 1 | 6 | shown |
-| 070 | False Confession | nothing | 1 | 5 | shown |
+| 070 | False Confession | nothing | 1 | 7 | shown |
 
 ## The Machines
 
@@ -565,15 +565,15 @@ flowchart LR
 
 | No. | Ending | Needs | Depth | Steps | Fair |
 |---|---|---|---|---|---|
-| 071 | Asked Nicely, With Privileges | commands + marzipan | 4 | 3 | shown |
-| 072 | Record Not Found | commands + badge | 3 | 2 | shown |
-| 073 | Nested | commands | 3 | 3 | shown |
-| 074 | Reply All | commands | 3 | 2 | shown |
-| 075 | Creative Accounting | commands | 3 | 2 | shown |
-| 076 | Channel Four | nothing | 1 | 3 | nudge |
+| 071 | Asked Nicely, With Privileges | commands + marzipan | 4 | 13 | shown |
+| 072 | Record Not Found | commands + badge | 3 | 12 | shown |
+| 073 | Nested | commands | 3 | 5 | shown |
+| 074 | Reply All | commands | 3 | 3 | shown |
+| 075 | Creative Accounting | commands | 3 | 12 | shown |
+| 076 | Channel Four | nothing | 1 | 7 | nudge |
 | 077 | Nothing Happens | login | 2 | 2 | outside |
-| 078 | Night Shift Disco | nothing | 1 | 10 | nudge |
-| 079 | Good Listener | hiss | 1 | 2 | nudge |
+| 078 | Night Shift Disco | nothing | 1 | 12 | nudge |
+| 079 | Good Listener | hiss | 1 | 10 | nudge |
 | 080 | Side B | tape | 3 | 5 | shown |
 
 ## Through the Slot
@@ -631,11 +631,11 @@ flowchart LR
 
 | No. | Ending | Needs | Depth | Steps | Fair |
 |---|---|---|---|---|---|
-| 081 | Handshake | nothing | 1 | 2 | shown |
+| 081 | Handshake | nothing | 1 | 5 | shown |
 | 082 | Their Turn | ironkey | 3 | 6 | nudge |
 | 083 | Accepted With Immediate Effect | resign_signed + formtext | 3 | 5 | shown |
-| 084 | Company Policy | handbookc | 1 | 3 | nudge |
-| 085 | Identity Theft | keycard | 1 | 1 | nudge |
+| 084 | Company Policy | handbookc | 1 | 6 | nudge |
+| 085 | Identity Theft | keycard | 1 | 2 | nudge |
 | 086 | Mixtape | tape | 3 | 4 | nudge |
 | 087 | Light Reading | torch | 4 | 10 | nudge |
 | 088 | Pen Pals | letters + keycard | 2 | 10 | shown |
@@ -643,11 +643,11 @@ flowchart LR
 | 090 | Two Bits | nothing | 1 | 5 | outside |
 | 091 | Knock Knock | nothing | 1 | 4 | shown |
 | 092 | The Magic Word | nothing | 1 | 6 | shown |
-| 093 | Staring Contest | nothing | 1 | 1 | nudge |
+| 093 | Staring Contest | nothing | 1 | 2 | nudge |
 | 094 | Extra Large | pizza | 2 | 11 | nudge |
 | 095 | The Rest of the Sign | signhalf + brokensign | 3 | 6 | shown |
 | 096 | Through the Flap | small | 3 | 8 | shown |
-| 097 | Watched Pot | handbook | 1 | 0 | nudge |
+| 097 | Watched Pot | handbook | 1 | 1 | nudge |
 | 098 | Delegation | nothing | 1 | 3 | shown |
 
 ## Damage to Property
@@ -691,16 +691,16 @@ flowchart LR
 | No. | Ending | Needs | Depth | Steps | Fair |
 |---|---|---|---|---|---|
 | 099 | Ow | axe | 1 | 7 | shown |
-| 100 | The Long Way Round | axe + xmark **or** axe | 1 | 5 | shown |
+| 100 | The Long Way Round | axe + xmark **or** axe | 1 | 7 | shown |
 | 101 | Evacuation Drill | keycard | 1 | 3 | shown |
-| 102 | High Water | nothing | 1 | 1 | shown |
-| 103 | Fail-Safe | nothing | 1 | 2 | nudge |
-| 104 | Unlabelled | nothing | 1 | 1 | shown |
+| 102 | High Water | nothing | 1 | 3 | shown |
+| 103 | Fail-Safe | nothing | 1 | 3 | nudge |
+| 104 | Unlabelled | nothing | 1 | 4 | shown |
 | 105 | Eyes Adjusted | nolight | 1 | 2 | nudge |
-| 106 | Loose Leaf | nothing | 1 | 19 | nudge |
-| 107 | Cold Storage | nothing | 1 | 15 | nudge |
-| 108 | Stuffy | nothing | 1 | 3 | nudge |
-| 109 | Natural Light | axe | 1 | 3 | shown |
+| 106 | Loose Leaf | nothing | 1 | 26 | nudge |
+| 107 | Cold Storage | nothing | 1 | 21 | nudge |
+| 108 | Stuffy | nothing | 1 | 4 | nudge |
+| 109 | Natural Light | axe | 1 | 5 | shown |
 | 110 | Conductivity | mug_tea **or** mug_water | 2 | 4 | nudge |
 | 111 | Smash and Grab | axe | 1 | 3 | nudge |
 | 112 | Camera Shy | extinguisher | 1 | 2 | nudge |
@@ -771,13 +771,13 @@ flowchart LR
 | No. | Ending | Needs | Depth | Steps | Fair |
 |---|---|---|---|---|---|
 | 113 | Centrifuge | nothing | 1 | 20 | shown |
-| 114 | Asleep at the Door | nolight | 1 | 4 | nudge |
+| 114 | Asleep at the Door | nolight | 1 | 6 | nudge |
 | 115 | Beanstalk | mug_tea **or** mug_water | 2 | 10 | nudge |
 | 116 | Performance Review | fishfood | 2 | 5 | nudge |
 | 117 | Please Open | nothing | 1 | 2 | shown |
-| 118 | After You | nothing | 1 | 5 | nudge |
+| 118 | After You | nothing | 1 | 6 | nudge |
 | 119 | Statistically Likely | nothing | 1 | 5 | shown |
-| 120 | Out of Stock | f6 | 5 | 2 | shown |
+| 120 | Out of Stock | f6 | 5 | 19 | shown |
 | 121 | Ductwork | small + ventopen | 3 | 14 | shown |
 | 122 | Scale Model | small | 3 | 8 | shown |
 | 123 | Underfoot | small | 3 | 7 | nudge |
@@ -821,25 +821,25 @@ flowchart LR
 
 | No. | Ending | Needs | Depth | Steps | Fair |
 |---|---|---|---|---|---|
-| 130 | Lit Up Like A Building | nothing | 1 | 52 | nudge |
-| 131 | Draughtsman | nothing | 1 | 19 | none |
-| 132 | It Smiled First | nothing | 1 | 14 | none |
-| 133 | X | nothing | 1 | 16 | luck |
+| 130 | Lit Up Like A Building | nothing | 1 | 55 | nudge |
+| 131 | Draughtsman | nothing | 1 | 23 | none |
+| 132 | It Smiled First | nothing | 1 | 18 | none |
+| 133 | X | nothing | 1 | 19 | luck |
 | 134 | Good Pupil | nothing | 1 | 31 | shown |
 | 135 | Not What It Played | nothing | 1 | 9 | shown |
-| 136 | Three, Two, One | nothing | 1 | 8 | nudge |
-| 137 | This Is A Drill | drillposter | 1 | 8 | shown |
-| 138 | Before The Hole | nothing | 1 | 19 | nudge |
-| 139 | Delivery | plaque | 1 | 10 | nudge |
-| 140 | Rolled Over | nothing | 1 | 8 | nudge |
-| 141 | Hello From Here | mails | 3 | 9 | nudge |
-| 142 | Please Do Not Touch The Guard | nothing | 1 | 17 | nudge |
+| 136 | Three, Two, One | nothing | 1 | 38 | nudge |
+| 137 | This Is A Drill | drillposter | 1 | 4 | shown |
+| 138 | Before The Hole | nothing | 1 | 27 | nudge |
+| 139 | Delivery | plaque | 1 | 18 | nudge |
+| 140 | Rolled Over | nothing | 1 | 17 | nudge |
+| 141 | Hello From Here | mails | 3 | 19 | nudge |
+| 142 | Please Do Not Touch The Guard | nothing | 1 | 26 | nudge |
 | 143 | We Did Say | nothing | 1 | 8 | shown |
 | 144 | It Blinked First | nothing | 1 | 6 | nudge |
 | 145 | From The Top | nothing | 1 | 16 | nudge |
 | 146 | Don't Turn Round | nothing | 1 | 4 | nudge |
 | 147 | Out Of Sight | nothing | 1 | 5 | nudge |
-| 148 | Signal | nothing | 1 | 9 | none |
+| 148 | Signal | nothing | 1 | 10 | none |
 
 ## Outside the Room
 
@@ -1053,8 +1053,11 @@ flowchart LR
 
 | No. | Ending | Ways | Depth | Fair |
 |---|---|---|---|---|
+| 014 | Factory Settings | keyman + panel_reset | 1 → 2 | shown |
+| 016 | Ribbon-Cutting | plaque + panel_year | 1 → 2 | shown |
 | 019 | Tomorrow Morning | handbook **or** cards | 1 → 1 | nudge → shown |
 | 022 | Somebody Was Counting | knocks **or** mugdoor **or** binders | 1 → 1 | nudge → shown |
+| 023 | The Reunion | four + names + panel_year | 5 → 5 | shown |
 | 032 | More Wall | shape + panel_shape **or** thru + panel_shape **or** mugdoor + panel_shape | 3 → 2 | shown |
 | 034 | Signage | fingers + shape + panel_shape | 5 → 5 | shown |
 | 035 | It Breathes In | ironkey + shape + panel_shape | 3 → 3 | shown |
@@ -1064,29 +1067,29 @@ flowchart LR
 | 043 | It's U | uline + panel_shape **or** steam + panel_shape | 5 → 3 | shown |
 | 044 | Inward | doodle + panel_shape | 3 → 3 | shown |
 | 045 | Planetarium | stars + nolight + panel_shape | 1 → 2 | nudge |
-| 046 | Miso's Room | flapname + panel_shape | 1 → 2 | nudge |
-| 047 | The Smallest Possible Secret | panel_shape | 1 → 2 | luck |
+| 046 | Miso's Room | flapname + cat + panel_shape | 1 → 4 | nudge |
+| 047 | The Smallest Possible Secret | smallcan + panel_shape | 1 → 2 | luck |
 | 061 | Your Call Is Important To Us | phonecard | 1 → 1 | outside → shown |
-| 067 | Grievance | phonecard | 1 → 1 | none → shown |
+| 067 | Grievance | phonecard + doorext | 1 → 5 | none → shown |
 | 068 | Employee of the Month | letters + phonecard | 2 → 2 | none → shown |
-| 070 | False Confession | phonecard | 1 → 1 | shown |
+| 070 | False Confession | phonecard + extinguisher | 1 → 1 | shown |
 | 077 | Nothing Happens | login + binders | 2 → 2 | outside → shown |
 | 090 | Two Bits | binders | 1 → 1 | outside → nudge |
-| 114 | Asleep at the Door | nolight **or** from_chair | 1 → 1 | nudge → shown |
+| 114 | Asleep at the Door | from_chair + nolight **or** nolight | 1 → 1 | nudge → shown |
 | 127 | Duet | duck **or** duck + drawer_side | 1 → 1 | nudge → shown |
-| 130 | Lit Up Like A Building | panel_array | 1 → 2 | nudge |
-| 131 | Draughtsman | pencilgrid + panel_array | 1 → 3 | none → shown |
-| 132 | It Smiled First | binders + panel_array | 1 → 2 | none → shown |
-| 133 | X | panel_array | 1 → 2 | luck |
+| 130 | Lit Up Like A Building | picture + panel_array | 1 → 2 | nudge |
+| 131 | Draughtsman | pencilgrid + picture + panel_array | 1 → 3 | none → shown |
+| 132 | It Smiled First | binders + picture + panel_array | 1 → 2 | none → shown |
+| 133 | X | picture + panel_array | 1 → 2 | luck |
 | 134 | Good Pupil | panel_colour | 1 → 2 | shown |
 | 135 | Not What It Played | panel_colour | 1 → 2 | shown |
-| 136 | Three, Two, One | panel_keys | 1 → 2 | nudge |
+| 136 | Three, Two, One | live + panel_year + panel_line + panel_keys | 1 → 7 | nudge |
 | 137 | This Is A Drill | drillposter + panel_keys | 1 → 2 | shown |
-| 138 | Before The Hole | panel_year **or** yearslip + panel_year | 1 → 2 | nudge → shown |
-| 139 | Delivery | plaque + panel_year **or** yearslip + panel_year | 1 → 2 | nudge → shown |
-| 140 | Rolled Over | panel_year **or** yearslip + panel_year | 1 → 2 | nudge → shown |
-| 141 | Hello From Here | mails + panel_year **or** yearslip + panel_year | 3 → 3 | nudge |
-| 142 | Please Do Not Touch The Guard | panel_year **or** yearslip + panel_year | 1 → 2 | nudge → shown |
+| 138 | Before The Hole | yearslip + files + panel_year | 1 → 4 | nudge → shown |
+| 139 | Delivery | yearslip + files + pen + panel_year | 1 → 4 | nudge → shown |
+| 140 | Rolled Over | yearslip + files + battery + panel_year | 1 → 4 | nudge → shown |
+| 141 | Hello From Here | yearslip + files + panel_year | 3 → 4 | nudge |
+| 142 | Please Do Not Touch The Guard | yearslip + files + panel_year | 1 → 4 | nudge → shown |
 | 143 | We Did Say | panel_lid | 1 → 2 | shown |
 | 144 | It Blinked First | panel_eye | 1 → 2 | nudge |
 | 145 | From The Top | panel_reset | 1 → 2 | nudge |
@@ -1094,11 +1097,12 @@ flowchart LR
 
 | Depth | Endings (without the last one) |
 |---|---|
-| 1 | 82 |
-| 2 | 37 |
-| 3 | 23 |
-| 4 | 5 |
-| 5 | 8 |
+| 1 | 67 |
+| 2 | 41 |
+| 3 | 22 |
+| 4 | 11 |
+| 5 | 13 |
+| 7 | 1 |
 
 | Fair | Endings (without the last one) |
 |---|---|
@@ -1108,4 +1112,4 @@ flowchart LR
 | luck | 2 |
 | none | 0 |
 
-**New things that no ending needs:** `corners`, `canteen`, `stores`, `alterations`, `card`, `card_signed`, `panel_logger`. They lead to other clues, to trust, to the tape deck or to nothing.
+**New things that no ending needs:** `corners`, `canteen`, `stores`, `card`, `card_signed`, `panel_logger`. They lead to other clues, to trust, to the tape deck or to nothing.
