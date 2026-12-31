@@ -198,4 +198,4 @@ func commit(shadow := true) -> MeshInstance3D:
 		var A := []; A.resize(Mesh.ARRAY_MAX); A[Mesh.ARRAY_VERTEX] = b.v; A[Mesh.ARRAY_NORMAL] = b.n; A[Mesh.ARRAY_TANGENT] = b.t; A[Mesh.ARRAY_TEX_UV] = b.uv; A[Mesh.ARRAY_TEX_UV2] = b.k; A[Mesh.ARRAY_CUSTOM0] = b.e; A[Mesh.ARRAY_INDEX] = b.i
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); am.surface_set_material(am.get_surface_count() - 1, m)
 	var o := MeshInstance3D.new(); o.mesh = am; if not shadow: o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	into.add_child(o); bufs = {}; return o
+	o.set_meta("shell", true); into.add_child(o); bufs = {}; return o

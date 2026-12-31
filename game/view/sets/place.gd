@@ -16,9 +16,27 @@ func finish() -> void:
 		if v.has_meta("only"): v.layers = v.get_meta("only")
 		else: v.layers |= Chamber.OWN
 		if Chamber.quality == 0 and v.lod_bias == 1.0: v.lod_bias = 0.4
+	harden()
+	for k: Node3D in c.find_children("knurl*", "MeshInstance3D", true, false): k.visible = false # made for the hand in front of your eyes
+	for k: MeshInstance3D in c.find_children("i_*", "MeshInstance3D", true, false): k.lod_bias = minf(k.lod_bias, 0.3)
 	# Low: one lamp with shadows, Medium: two. A lamp that has lost its shadow no longer reaches the guard room
 	var most: int = [1, 2, 8, 8][Chamber.shadows]; var sh := c.find_children("*", "Light3D", true, false).filter(func(l: Light3D) -> bool: return l.shadow_enabled)
 	if sh.size() > most: sh.sort_custom(func(a: Light3D, b: Light3D) -> bool: return weight(a) > weight(b)); for l: Light3D in sh.slice(most): l.shadow_enabled = false; stays(l)
+## Walls, furniture and people are solid for the torch (torch.gd dims for whatever it hits close by), as boxes in one body. Nobody walks in here.
+func harden() -> void:
+	var b := StaticBody3D.new(); b.name = "hard"; b.collision_layer = Room.L_WORLD; b.collision_mask = 0; b.set_meta("tint", Color(0.74, 0.68, 0.60)); c.add_child(b)
+	var wall := func(at: Vector3, size: Vector3) -> void: _hard(b, Transform3D(Basis(), at), size)
+	wall.call(Vector3(0, s.h / 2, -s.d - 0.05), Vector3(s.w, s.h, 0.1))
+	for k: float in [-1.0, 1.0]: wall.call(Vector3(k * (s.w / 2 + 0.05), s.h / 2, -s.d / 2 - 0.1), Vector3(0.1, s.h, s.d - 0.2))
+	if s.w < 6.0: wall.call(Vector3(0, -0.05, -s.d / 2 - 0.1), Vector3(s.w, 0.1, s.d - 0.2))
+	for m: MeshInstance3D in c.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or m.has_meta("shell"): continue
+		var x := m.transform; var p := m.get_parent()
+		while p != c and p is Node3D: x = (p as Node3D).transform * x; p = p.get_parent()
+		var bb := m.get_aabb(); var size := bb.size * x.basis.get_scale(); var long := maxf(size.x, maxf(size.y, size.z)); var thin_ := minf(size.x, minf(size.y, size.z))
+		if long < 0.25 or long > 2.6 or size.x + size.y + size.z - long - thin_ < 0.12: continue
+		_hard(b, Transform3D(x.basis.orthonormalized(), x * bb.get_center()), size.maxf(0.01))
+static func _hard(b: StaticBody3D, x: Transform3D, size: Vector3) -> void: var o := b.create_shape_owner(b); b.shape_owner_set_transform(o, x); var q := BoxShape3D.new(); q.size = size; b.shape_owner_add_shape(o, q)
 static func weight(l: Light3D) -> float: return 1000.0 if l is DirectionalLight3D else l.light_energy * (l.omni_range if l is OmniLight3D else l.spot_range * 0.5 if l is SpotLight3D else l.area_range * 0.5)
 func stays(l: Light3D) -> void: l.light_cull_mask = Chamber.OWN; seen_only.append(l)
 
@@ -155,9 +173,11 @@ func twin() -> Node3D:
 func solid(at: Vector3, size: Vector3, tint := Color(0.72, 0.62, 0.6)) -> void: var b := StaticBody3D.new(); b.set_meta("tint", tint); b.collision_layer = Room.L_WORLD; b.collision_mask = 0; var h := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = size; h.shape = x; b.add_child(h); c.add_child(b); b.position = at
 ## A wall of the room as a copy some metres away: simpler sooner, and on Low without its knobs, hooks and screws.
 func plain(w: Node3D, n: String) -> void:
-	cheap(w, 0.16 if Chamber.quality == 0 else 0.3 if n == "shell" else 0.45); if Chamber.quality: return
+	cheap(w, 0.16 if Chamber.quality == 0 else 0.2); var cord: Node3D = w.find_child("phone_cord", true, false)
+	if cord: cord.visible = false
+	if Chamber.quality: return
 	for v: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false): if v.get_child_count() == 0 and v.get_aabb().size[v.get_aabb().size.max_axis_index()] < 0.07: v.visible = false
-	var u: Node3D = w.find_child("desk_under", true, false); if u: u.visible = false
+	for k: String in ["desk_under", "radio", "radio_door", "kettle"]: var u: Node3D = w.find_child(k, true, false); if u: u.visible = false
 ## Meadow, path, gate, trees, hills and sky. Used by the way out and by the stage.
 func meadow(sun: bool) -> void:
 	s.w = 40.0; s.d = 40.0; s.h = 12.0; var hill := func(x: float, y: float) -> float: var q := Vector2(x - 24.0, y); var far := smoothstep(9.0, 30.0, y); return (sin(q.x * 0.22 + 1.0) * 0.5 + sin(q.x * 0.11 + y * 0.09) * 1.1 + 0.9) * far * 1.7 + (sin(q.x * 1.1) * sin(y * 0.9)) * 0.05 * smoothstep(1.0, 4.0, absf(q.x) + y * 0.3) + 0.45 * smoothstep(3.0, 9.0, absf(q.x + 2.0)) * smoothstep(2.0, 12.0, y)
