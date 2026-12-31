@@ -241,7 +241,7 @@ func _quality(q: int) -> void:
 	var sh := _own("shadows", q); var rf := _own("reflections", q); var fg := _own("fog", q); var tx := _own("textures", q); var li := _own("light", q); var ao := _own("ao", q); var aa := _own("aa", q)
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][aa]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 0 else Viewport.SCREEN_SPACE_AA_SMAA # after the exposure: hair-thin bright edges come out whole
 	RS.screen_space_roughness_limiter_set_active(true, 1.0, 0.35)
-	vp.texture_mipmap_bias = [1.0, 0.4, 0.0, -0.25][tx]; vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tx]; RS.global_shader_parameter_set("detail_amount", 0.0 if tx == 0 else 1.0)
+	TexSize.keep(tx); vp.texture_mipmap_bias = [0.4, 0.2, 0.0, -0.25][tx]; vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tx]; RS.global_shader_parameter_set("detail_amount", 0.0 if tx == 0 else 1.0)
 	e.volumetric_fog_enabled = fg >= 1; RS.environment_set_volumetric_fog_volume_size([32, 48, 64, 96][fg], [32, 48, 64, 64][fg])
 	e.ssao_enabled = ao >= 1; RS.environment_set_ssao_quality([RS.ENV_SSAO_QUALITY_VERY_LOW, RS.ENV_SSAO_QUALITY_LOW, RS.ENV_SSAO_QUALITY_MEDIUM, RS.ENV_SSAO_QUALITY_HIGH][ao], ao < 3, 0.5, 2, 50, 300)
 	RS.gi_set_use_half_resolution(li < 3); RS.voxel_gi_set_quality(RS.VOXEL_GI_QUALITY_LOW); e.glow_enabled = q >= 1; e.ssr_enabled = rf >= 3

@@ -86,6 +86,7 @@ run={
 textures/canvas_textures/default_texture_filter=1
 rendering_device/driver.windows="vulkan"
 lights_and_shadows/directional_shadow/size=2048
+reflections/reflection_atlas/reflection_count=8
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/positional_shadow/atlas_size=4096
 lights_and_shadows/positional_shadow/atlas_quadrant_0_subdiv=1
