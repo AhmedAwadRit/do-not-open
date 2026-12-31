@@ -190,7 +190,7 @@ func _voxels() -> void:
 	gi = VoxelGI.new(); gi.size = Vector3(4.8, 2.9, 4.4); gi.position = Vector3(0, 1.3, 0); gi.subdiv = VoxelGI.SUBDIV_128; add_child(gi)
 	var kept := "res://assets/light/room_voxels.res"
 	if not ResourceLoader.exists(kept): gi.queue_free(); gi = null; return # made by res://tests/voxels.tscn after the room changes
-	gi.data = load(kept)
+	gi.data = load(kept); gi.data.bias = 2.5; gi.data.normal_bias = 2.5 # farther from the surface: thin things such as papers took their own light for that of the room and glowed
 ## Dust in the air. It only shows where light goes through it.
 func _motes() -> void:
 	motes = GPUParticles3D.new(); motes.amount = 260; motes.lifetime = 22.0; motes.preprocess = 22.0; motes.visibility_aabb = AABB(Vector3(-2.3, 0, -2.1), Vector3(4.6, 2.7, 4.2)); motes.fixed_fps = 30

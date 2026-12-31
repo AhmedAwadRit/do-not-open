@@ -22,5 +22,5 @@ func _ready() -> void:
 						swap[m] = s
 					mi.set_surface_override_material(i, swap[m])
 	print("baking ", count, " things"); gi.bake(room); var d: VoxelGIData = gi.data
-	d.interior = false; d.energy = 1.6; d.dynamic_range = 4.0; d.propagation = 0.6; d.bias = 1.2; d.normal_bias = 0.6; d.use_two_bounces = true
+	d.interior = false; d.energy = 1.6; d.dynamic_range = 4.0; d.propagation = 0.6; d.bias = 2.5; d.normal_bias = 2.5; d.use_two_bounces = true
 	DirAccess.make_dir_recursive_absolute("res://assets/light"); print("saved ", ResourceSaver.save(d, "res://assets/light/room_voxels.res", ResourceSaver.FLAG_COMPRESS), "  ", d.get_octree_size()); get_tree().quit()
