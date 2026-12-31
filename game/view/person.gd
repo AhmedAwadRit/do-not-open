@@ -291,10 +291,15 @@ func pose(n: String, after := 0.0) -> void:
 func loop(n: String, pace_ := 1.0) -> void:
 	if n: doing = ""; doing_full = true; ((tree.tree_root as AnimationNodeBlendTree).get_node("full_clip") as AnimationNodeAnimation).animation = n; tree.set("parameters/full_seek/scale", pace_); tree.set("parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 	else: tree.set("parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
-## hands stay on two points of the world for as long as wanted (INF lets go)
-func hand_to(hand: String, p: Vector3) -> void:
+## hands stay on two points of the world for as long as wanted (INF lets go). Shoulder, chest, hips and knees go along, the other arm balances.
+## fingers, back: where the fingers point and the back of the hand looks, in the world. Without them an empty hand follows its forearm, a hand that holds something stays as it is.
+func hand_to(hand: String, p: Vector3, fingers := Vector3.INF, back := Vector3.INF) -> void:
 	if p.is_finite(): bones.pin[hand] = p
 	else: bones.pin.erase(hand)
+	if p.is_finite() and fingers.is_finite(): bones.aim[hand] = [fingers, back if back.is_finite() else Vector3.UP]
+	elif p.is_finite(): bones.aim.erase(hand)
+## how far the fingers are closed: 0 flat, 0.35 about a plate, 0.6 round a mug, 1 a fist; -1: as the movement has them. Goes there softly
+func curl(hand: String, amount: float) -> void: bones.curl_to[hand] = amount
 ## puts a thing in a hand: its -Z points out over the forefinger side, its +Y out of the back of the hand
 func hold(node: Node3D, hand := "r") -> void:
 	var a := BoneAttachment3D.new(); a.bone_name = "grip_" + hand; sk.add_child(a); var old := node.get_parent()
@@ -338,7 +343,7 @@ func sit(on: bool, at_once := false) -> void:
 	if on == seated: return
 	seated = on; low = false
 	if at_once: sm.start("sit" if on else "loco")
-	else: sm.travel("sit" if on else "loco")
+	else: sm.travel("sit_down" if on else "loco") # which goes on to "sit" by itself
 func crouch(on: bool) -> void:
 	if on == low or seated: return
 	low = on; sm.travel("low" if on else "loco")
@@ -365,7 +370,7 @@ class Limb:
 class Bones extends SkeletonModifier3D:
 	var who: Person; var far := false; var s: Skeleton3D; var ix := {}; var rest := []; var leg := {}; var arm := {}
 	var dt := 0.0; var speed := 0.0; var turn := 0.0; var nod := 0.0; var stoop := 0.0; var look := Vector3.INF; var ly := 0.0; var lp := 0.0; var ey := 0.0; var ep := 0.0
-	var reach := {}; var pin := {}; var pin_w := {"l": 0.0, "r": 0.0}; var pin_p := {"l": Vector3.ZERO, "r": Vector3.ZERO}; var foot := {}; var drop := 0.0; var palm := {}; var clock := 0.0; var done: Array[Transform3D] = []
+	var reach := {}; var pin := {}; var pin_w := {"l": 0.0, "r": 0.0}; var pin_p := {"l": Vector3.ZERO, "r": Vector3.ZERO}; var foot := {}; var stand := {}; var aim := {}; var aim_w := {"l": 0.0, "r": 0.0}; var aim_b := {"l": Basis(), "r": Basis()}; var fol := {}; var follow := 1.0; var curl_to := {}; var curl_now := {}; var curl_w := {"l": 0.0, "r": 0.0}; var drop := 0.0; var palm := {}; var clock := 0.0; var done: Array[Transform3D] = []
 	func setup(k: Skeleton3D) -> void:
 		s = k; rest.resize(s.get_bone_count())
 		for i in s.get_bone_count(): ix[String(s.get_bone_name(i))] = i; rest[i] = s.get_bone_global_rest(i).origin
@@ -388,10 +393,52 @@ class Bones extends SkeletonModifier3D:
 		if who == null: return
 		if stoop > 0.001:
 			for q: Array in [["spine_01", 0.26], ["spine_02", 0.24], ["spine_03", 0.20], ["neck_01", -0.14], ["neck_02", -0.18], ["head", -0.26]]: add_turn(ix[q[0]], Basis(Vector3.RIGHT, stoop * q[1]))
+		if not far:
+			for h: String in ["l", "r"]: stand[h] = s.get_bone_global_pose((leg[h] as Limb).c) # where the feet are before the rest of somebody bends
+			_body(d)
 		_head(d)
-		if not far: _legs(d); _arms(d)
+		if not far: _legs(d); _arms(d); _fingers(d)
 		_helpers(); var g := s.global_transform; done.resize(rest.size() if not far else 0)
 		for i in done.size(): done[i] = g * s.get_bone_global_pose(i)
+	## What the rest of somebody does while a hand is on its way: nobody reaches with an arm alone
+	func _body(d: float) -> void:
+		var gi := s.global_transform.affine_inverse(); var yaw := 0.0; var lean := Vector3.ZERO; var hip := Vector3.ZERO; var sh := {}; var free := {}; var still := speed < 0.15 and not who.seated and not who.low and not (who.doing_full and who.doing)
+		for h: String in ["l", "r"]:
+			var l: Limb = arm[h]; var S := s.get_bone_global_pose(l.a).origin; var side := 1.0 if h == "l" else -1.0; var L := l.la + l.lb; var c := s.get_bone_global_pose(l.c).origin
+			var w := smoothstep(0.0, 1.0, float(pin_w[h])) if pin.has(h) or float(pin_w[h]) > 0.0 else 0.0
+			var to: Vector3 = (gi * (pin.get(h, pin_p[h]) as Vector3) - S).lerp(c - S, 1.0 - w) if w > 0.0 else c - S
+			if not fol.has(h): fol[h] = [c - S, Vector3.ZERO, 0.0]
+			var f: Array = fol[h]; var n := maxi(1, ceili(d / 0.02)) # a soft spring: the body comes a moment after the hand and settles
+			for i in n: var q := d / n; f[1] = (f[1] as Vector3) + ((to - (f[0] as Vector3)) * 60.0 - (f[1] as Vector3) * 14.0) * q; f[0] = (f[0] as Vector3) + (f[1] as Vector3) * q; f[2] = float(f[2]) + (w - float(f[2])) * minf(1.0, 7.0 * q)
+			var k: float = float(f[2]) * follow; free[h] = 1.0 - k
+			if k < 0.002: continue
+			var v: Vector3 = f[0]; var flat := Vector3(v.x, 0, v.z); var hz := flat.length() / L; var e := v.length() / L; var ext := smoothstep(0.30, 1.0, hz); var dir := flat.normalized() if flat.length() > 0.01 else Vector3.BACK
+			yaw += k * (-side) * (0.22 * ext * clampf(dir.z, -0.3, 1.0)) + k * 0.20 * clampf((v.x - side * 0.12) / L, -1.0, 1.0) * ext
+			var down := clampf((-v.y / L - 0.45) * 1.3, 0.0, 1.0) * smoothstep(0.25, 0.6, hz); lean += dir * k * (1.0 - 0.9 * smoothstep(0.1, 0.7, v.y / L)) * minf(0.12 * ext + 0.35 * down + 0.8 * maxf(e - 0.94, 0.0), 0.85)
+			var deep := clampf((-v.y - L * 1.02) / 0.75, 0.0, 1.0); hip += k * (Vector3(side * 0.018 * ext, 0, 0) + dir * 0.02 * ext - dir * 0.14 * (down * 0.5 + deep) + Vector3(0, -0.40 * deep - 0.03 * down, 0))
+			sh[h] = [k * (0.30 * smoothstep(-0.25, 0.75, v.y / L) + 0.06 * ext), k * 0.24 * ext * clampf(dir.z, 0.0, 1.0)]
+		if sh.is_empty(): return
+		yaw = clampf(yaw, -0.45, 0.45); var la := minf(lean.length(), 0.9)
+		if still: var hp := s.get_bone_pose_position(ix.hips); s.set_bone_pose_position(ix.hips, hp + hip); add_turn(ix.hips, Basis(Vector3.UP, yaw * 0.25)) # the feet stay where they stand, the knees do the rest
+		var ax := Vector3.UP.cross(lean.normalized()) if la > 0.001 else Vector3.RIGHT; var ld := lean.normalized() if la > 0.001 else Vector3.BACK; la *= lerpf(0.55, 1.0, clampf(ld.z, 0.0, 1.0)) # sideways nobody bends as far
+		for q: Array in [["spine_01", 0.34, 0.24], ["spine_02", 0.34, 0.33], ["spine_03", 0.32, 0.43]]: add_turn(ix[q[0]], Basis(Vector3.UP, yaw * q[2]) * Basis(ax, la * q[1]))
+		for q: Array in [["neck_01", 0.25], ["neck_02", 0.25], ["head", 0.30]]: add_turn(ix[q[0]], Basis(ax, -la * q[1]) * Basis(Vector3.UP, -yaw * q[1]))
+		for h: String in ["l", "r"]:
+			var side := 1.0 if h == "l" else -1.0
+			if sh.has(h): add_turn(ix["clavicle_" + h], Basis(Vector3.UP, -side * float(sh[h][1])) * Basis(Vector3.BACK, side * float(sh[h][0])))
+			else:
+				var o: Array = sh["r" if h == "l" else "l"]; var k := clampf(float(o[1]) / 0.24 + la * 0.6, 0.0, 1.0) * float(free[h]) * (0.0 if who.doing or who.pose_w > 0.1 else 1.0); if k < 0.01: continue
+				add_turn(arm[h].a, Basis(Vector3.BACK, side * (0.10 + 0.10 * la) * k) * Basis(Vector3.RIGHT, (0.20 - la * 0.5) * k)); add_turn(arm[h].b, Basis(Vector3.RIGHT, -0.34 * k)) # hangs straight down when the back is bent, a little bent itself
+	func _fingers(d: float) -> void:
+		for h: String in ["l", "r"]:
+			var on: bool = float(curl_to.get(h, -1.0)) >= 0.0; curl_w[h] = move_toward(curl_w[h], 1.0 if on else 0.0, d * 4.0); if float(curl_w[h]) <= 0.0: continue
+			if on: curl_now[h] = lerpf(float(curl_now.get(h, curl_to[h])), float(curl_to[h]), 1.0 - exp(-d * 9.0))
+			var c: float = curl_now.get(h, 0.0); var k := smoothstep(0.0, 1.0, float(curl_w[h])); var sg := -1.0 if h == "l" else 1.0; var t: Vector3 = palm[h][1]; var up: Vector3 = palm[h][0]
+			for q: Array in [["index", 0.92, 1.0], ["middle", 1.0, 1.05], ["ring", 1.04, 1.08], ["pinky", 1.02, 1.0]]:
+				for j in 3: var i: int = ix["%s_0%d_%s" % [q[0], j + 1, h]]; var a: float = sg * c * [1.15, 1.55, 0.95][j] * q[1] + sg * [0.10, 0.14, 0.08][j]; _bend(i, t, a, k)
+			for j in 3: _bend(ix["thumb_0%d_%s" % [j + 1, h]], (up * (0.75 if j == 0 else 0.35) + t * (0.35 if j == 0 else 0.2)).normalized(), sg * c * [0.55, 0.45, 0.60][j], k)
+	func _bend(i: int, axis: Vector3, a: float, k: float) -> void:
+		var r := s.get_bone_rest(i).basis; var ax := (s.get_bone_global_rest(i).basis.inverse() * axis).normalized(); s.set_bone_pose_rotation(i, s.get_bone_pose_rotation(i).slerp((r * Basis(ax, a)).get_rotation_quaternion(), k))
 	func _head(d: float) -> void:
 		var y := turn; var p := nod; var gy := 0.0; var gp := 0.0
 		if look.is_finite():
@@ -404,7 +451,7 @@ class Bones extends SkeletonModifier3D:
 	func _legs(d: float) -> void:
 		var g := s.global_transform; var gi := g.affine_inverse(); var k := g.basis.get_scale().y; var want := {}; var need := 0.0; var still := speed < 0.12
 		for h: String in ["l", "r"]:
-			var f: Dictionary = foot[h]; var l: Limb = leg[h]; var at := s.get_bone_global_pose(l.c); var w := g * at.origin; var b := (g.basis * at.basis).orthonormalized(); var o: Dictionary = foot["r" if h == "l" else "l"]; var was: Vector3 = f.was; var v: Vector3 = (w - was) / maxf(d, 0.001) if was.is_finite() else Vector3.ZERO; f.was = w; v.y = 0.0; var high: float = at.origin.y - rest[l.c].y
+			var f: Dictionary = foot[h]; var l: Limb = leg[h]; var at: Transform3D = stand[h]; var w := g * at.origin; var b := (g.basis * at.basis).orthonormalized(); var o: Dictionary = foot["r" if h == "l" else "l"]; var was: Vector3 = f.was; var v: Vector3 = (w - was) / maxf(d, 0.001) if was.is_finite() else Vector3.ZERO; f.was = w; v.y = 0.0; var high: float = at.origin.y - rest[l.c].y
 			if (f.p as Vector3).distance_to(w) > 0.7 * k: f.on = false; f.off = Vector3.ZERO; f.bo = 0.0; f.step = -1.0
 			if f.step >= 0.0:
 				f.step += d / 0.30; var t := smoothstep(0.0, 1.0, minf(f.step, 1.0)); f.p = (f.from as Vector3).lerp(w, t); f.b = Basis(Quaternion(f.fb).slerp(Quaternion(b), t)); var up := sin(PI * minf(f.step, 1.0)) * 0.05 * k
@@ -430,6 +477,13 @@ class Bones extends SkeletonModifier3D:
 			if reach.has(h) and who.doing: var r: Dictionary = reach[h]; var t := who.doing_t; var k := smoothstep(0.0, 1.0, (t - r["in"] * 0.25) / (r["in"] * 0.75)) * (1.0 - smoothstep(0.0, 0.32, t - r.out)); move = (gi * (r.goal as Vector3) - (r.touch as Vector3)) * k
 			pin_w[h] = move_toward(pin_w[h], 1.0 if pin.has(h) else 0.0, d * 4.0)
 			if pin.has(h): pin_p[h] = pin[h]
+			var eb := w.basis
+			if pin_w[h] > 0.0 and (aim.has(h) or float(aim_w[h]) > 0.0): # where the hand looks
+				aim_w[h] = move_toward(aim_w[h], 1.0 if aim.has(h) and pin.has(h) else 0.0, d * 3.5)
+				if aim.has(h): var fi: Vector3 = (gi.basis * (aim[h][0] as Vector3)).normalized(); var bk: Vector3 = gi.basis * (aim[h][1] as Vector3); bk = (bk - fi * bk.dot(fi)).normalized(); var A := Basis(fi, bk, fi.cross(bk)); var pd: Vector3 = palm[h][0]; var pb: Vector3 = pd.cross(palm[h][1] as Vector3) * (-1.0 if h == "l" else 1.0); aim_b[h] = A * Basis(pd, pb, pd.cross(pb)).transposed()
+				eb = Basis(eb.orthonormalized().get_rotation_quaternion().slerp((aim_b[h] as Basis).get_rotation_quaternion(), smoothstep(0.0, 1.0, float(aim_w[h])))); w.basis = eb
+			elif pin_w[h] > 0.0 and not _full(h): # an empty hand goes on in the line of its forearm
+				var S := s.get_bone_global_pose(l.a).origin; var E := s.get_bone_global_pose(l.b).origin; var g0: Vector3 = gi * (pin_p[h] as Vector3); var f1 := (g0 - (S + g0) * 0.5 + ((S + g0) * 0.5 - E) * 0.35).normalized(); var f0 := (w.origin - E).normalized(); if f0.dot(f1) > -0.98: w.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(f0, f1), 0.7 * smoothstep(0.0, 1.0, float(pin_w[h])))) * w.basis
 			if pin_w[h] > 0.0: var c: Vector3 = w.origin + w.basis * ((rest[ix["grip_" + h]] as Vector3) - (rest[l.c] as Vector3)); move = move.lerp(gi * (pin_p[h] as Vector3) - c, smoothstep(0.0, 1.0, pin_w[h]))
 			if move.length() > 0.001: goal[h] = [w.origin + move, w.basis, s.get_bone_global_pose(l.b).origin]
 		if goal.is_empty(): return
@@ -437,6 +491,9 @@ class Bones extends SkeletonModifier3D:
 		for h: String in goal: var l: Limb = arm[h]; var q: Vector3 = goal[h][0] - s.get_bone_global_pose(l.a).origin; var x := q.length() - (l.la + l.lb) * 0.97; if x > far_: far_ = x; way = q
 		if far_ > 0.002: var ax := Vector3.UP.cross(Vector3(way.x, 0, way.z)).normalized(); var an := clampf(far_ * 1.5, 0.0, 0.5); for b in ["spine_01", "spine_02", "spine_03"]: add_turn(ix[b], Basis(ax, an / 3.0)); add_turn(ix.head, Basis(ax, -an * 0.6))
 		for h: String in goal: var l: Limb = arm[h]; var o := s.get_bone_global_pose(l.a).origin; var side := 1.0 if h == "l" else -1.0; solve(l, goal[h][0], ((goal[h][2] as Vector3) - (o + (goal[h][0] as Vector3)) * 0.5).normalized() + Vector3(side * 0.15, -0.35, -0.1), goal[h][1])
+	func _full(h: String) -> bool: # is there something in it?
+		for c in s.get_children(): if c is BoneAttachment3D and (c as BoneAttachment3D).bone_name == "grip_" + h and c.get_child_count() > 0: return true
+		return false
 	func _helpers() -> void:
 		for h: String in ["l", "r"]:
 			var a: Limb = arm[h]; var l: Limb = leg[h]; var ua := a.u0.transposed().x; var fa := a.f0.transposed().x; var ta := l.u0.transposed().x

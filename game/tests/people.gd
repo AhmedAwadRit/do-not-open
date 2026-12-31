@@ -164,3 +164,13 @@ func do_cast(_k: String) -> void:
 		for q: Person in all: q.drive(Vector3.ZERO, 0.0, 0.0, 1 / 60.0)
 		await get_tree().process_frame
 	sheet([await snap()], "cast"); print("drawn: ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " triangles with shadows, ", all.size(), " people"); for q in all: q.queue_free()
+## reach=guard: where a hand goes, how does the rest of them follow? Above without, below with the body
+func do_reach(k: String) -> void:
+	var T := [Vector3(-0.15, 1.22, 0.52), Vector3(-0.10, 1.15, 0.85), Vector3(-0.18, 0.12, 0.62), Vector3(-0.28, 1.98, 0.35), Vector3(-0.82, 1.15, 0.10), Vector3(0.42, 1.10, 0.40), Vector3(-0.2, 0.72, 0.62)]
+	var L := []
+	for f: float in [0.0, 1.0]:
+		await fresh(k); p.bones.follow = f
+		for t: Vector3 in T:
+			p.hand_to("r", t); await run(1.4); see(Vector3(-2.3, 1.45, 2.9), Vector3(0, 0.92, 0.15), 34.0); L.append(await snap()); p.hand_to("r", Vector3.INF); await run(0.8)
+		p.hand_to("r", Vector3(-0.16, 0.30, 0.60), Vector3(0.3, -0.2, 1), Vector3(-0.6, 0.5, 0)); p.hand_to("l", Vector3(0.16, 0.30, 0.60), Vector3(-0.3, -0.2, 1), Vector3(0.6, 0.5, 0)); p.curl("r", 0.35); p.curl("l", 0.35); await run(1.5); L.append(await snap())
+	await sheet(L, "reach_" + k, 8)
