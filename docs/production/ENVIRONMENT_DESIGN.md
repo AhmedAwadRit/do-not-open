@@ -67,6 +67,21 @@ Small corrections to old faults:
 - The seventh brass button faced into the sheet metal of the locker, so nobody could see it. It now faces into the locker.
 - The tank's name plate, the door's warning label and half sign hung in the air. They now have a frame, a plate or a stud behind them.
 - The binder spines were squeezed to 72 % of their width. They now have the shape they were drawn in.
+- The intercom's pipe ran across the brass plaque. It now goes round it.
+- The mop stood in front of the newspaper. It now leans beside it.
+- Two of the thirty wall papers were empty sheets. They are gone. Square repair patches in the wall paint, which looked like paper too, now have uneven, trowelled edges.
+- The door turned about its old edge when a place behind it opened. It now turns about the hinge pin everywhere.
+
+## Hidden faces
+
+Before a wall is baked, faces that nobody can see are removed, so that the sheet is spent on the rest. The kit's own test (`Asset.cull` in `art/kit.py`) asks at the middle of a small face, from 20 places. A face that was half covered, or only seen from close by, was thrown away and left a hole. `Made.cull` in `art/shop.py` replaces it for everything in this room:
+
+- Every corner and edge of a face is asked, from a grid of standing, sitting and bent positions, from the camera pictures and from the cameras of the endings (`STANDS`). New ending cameras in unusual places belong in that list.
+- What lies behind a wall is only seen through the lift, the vent, the safe and the door (`GAPS`).
+- A part that moves is asked from all around, and loses the layers inside itself.
+- Flat rings, such as frames and flanges, are cut at their corners along edges they already have. As one piece they wrapped an empty middle and wasted the sheet.
+
+On the east wall the old test had removed 3,393 faces, 0.57 square metres, that can be seen.
 
 ## What must stay readable
 
@@ -77,7 +92,7 @@ Small corrections to old faults:
 1. Change the wall's own file. Every part keeps its name and its pivot, because rules and pictures refer to them.
 2. Look at it: `art/try.py` renders single models without the game.
 3. Wear on a wall: change `art/marks.py`, run `python art/marks.py N` (or E, S, W, F, C, doorf, doorb, rug, desk), then bake that model again.
-4. Bake: `bash tools/blend.sh art/build_all.py -- north cabinet`.
+4. Bake: `BAKE_SCALE=4 bash tools/blend.sh art/build_all.py -- north cabinet`, then `python art/halve.py north cabinet`. That bakes at 4096 and keeps 2048: smoother edges, and the margins between the pieces cost half as much. Without `BAKE_SCALE` it gives 2048 at once, a little coarser. `shell` stays at 4096 and is not halved.
 5. Check: `python art/check_prints.py north cabinet`. "Hidden on purpose" and "torn on purpose" are listed in that script.
 6. Test in a private copy (`tools/mine.sh`), then look at the wall in the game with `tests/envshots.tscn`.
 

@@ -67,7 +67,7 @@ def tank(A):
         for sy in (-1, 1): t.box('rubber', (.007, .007, Ht - .02), (sx * (W / 2 - .003), sy * (D / 2 - .003), Ht / 2), (0, 0, PI / 4), bev=0)
     g = random.Random(9); q = bmesh.new(); nx, ny = 18, 12; f = lambda i, j: .020 + .012 * (j / ny) + .006 * nz.noise(Vector((i * .4, j * .4, 3)))   # gravel slopes to the front, as it does when a fish digs
     V = [[q.verts.new(((i / nx - .5) * (W - .012), (j / ny - .5) * (D - .012), f(i, j))) for i in range(nx + 1)] for j in range(ny + 1)]; [q.faces.new((V[j][i], V[j][i + 1], V[j + 1][i + 1], V[j + 1][i])) for j in range(ny) for i in range(nx)]; t._take(q, 'soil'); t.box('soil', (W - .010, D - .010, .016), (0, 0, .011), bev=0)
-    for i in range(58): x, y = g.uniform(-.187, .187), g.uniform(-.118, .118); r = g.uniform(.0040, .0080); t.ball(g.choice(('bone', 'bone', 'concrete', 'blue', 'pink', 'stone')), r, (x, y, .022 + .012 * (y / D + .5)), (1, g.uniform(.7, 1.2), .7), seg=6)
+    for i in range(58): x, y = g.uniform(-.187, .187), g.uniform(-.118, .118); r = g.uniform(.0040, .0080); pebble(t, g.choice(('bone', 'bone', 'concrete', 'blue', 'pink', 'stone')), r, (x, y, .022 + .012 * (y / D + .5)))
     with t.at(T(.105, .062, .030) @ R(0, .05, -.25)):   # the castle leans: he has been at its foundations
         cut(t, 'concrete', rect(-.042, 0, .042, .062), [[(-.013, .001), (.013, .001), (.013, .022), (.009, .031), (0, .035), (-.009, .031), (-.013, .022)]], .010, (0, -.030, 0), bev=.0015); t.box('black', (.03, .002, .036), (0, -.019, .018), bev=0); t.box('concrete', (.084, .048, .060), (0, .006, .030), bev=.002); [t.box('concrete', (.011, .012, .012), (-.036 + i * .018, -.025, .068), bev=.002) for i in range(5)]
         for sx in (-1, 1): t.lathe('concrete', [(.0185, 0), (.0170, .010), (.0160, .080), (.0195, .086), (.0195, .098), (.0150, .098), (.0150, .092), (0, .092)], (sx * .046, -.014, 0), seg=14); [t.box('concrete', (.0050, .0062, .0075), (sx * .046 + math.cos(a) * .0172, -.014 + math.sin(a) * .0172, .1015), (0, 0, a), bev=.001, seg=1) for a in A_(6)]; t.box('black', (.0036, .002, .016), (sx * .046, -.0306, .058), bev=0)
@@ -93,9 +93,9 @@ def kettle(A, b):
 
 def radio(A, b):
     c = A.part('radio', (-1.72, 1.70, 1.53)); c.box('dark', (.500, .118, .218), (0, .006, .113), bev=.014, seg=3); feet(c, 'rubber', [(sx * .20, sy * .04) for sx in (-1, 1) for sy in (-1, 1)], .008, .005)
-    pts = [(.0112 * math.sqrt(3) / 2 * j, .0112 * (i + (j % 2) / 2)) for i in range(-9, 10) for j in range(-9, 10)]; dots = [(x, z) for x, z in pts if x * x + z * z < .0605 ** 2]
+    pts = [(.0125 * math.sqrt(3) / 2 * j, .0125 * (i + (j % 2) / 2)) for i in range(-9, 10) for j in range(-9, 10)]; dots = [(x, z) for x, z in pts if x * x + z * z < .0605 ** 2]
     for sx in (-1, 1):   # two speakers behind real holes
-        cut(c, 'alu', rr(sx * .1610, .1010, .140, .1500, .008, 3), [circ(sx * .1610 + x, .0960 + z, .0036, 6) for x, z in dots], .0016, (0, -.0555, 0), bev=0); c.cyl('black', .064, .002, (sx * .1610, -.0525, .0960), OUT, seg=24, bev=0); c.lathe('chrome', [(.0660, 0), (.0668, .0022), (.0640, .0034), (.0618, .0010)], (sx * .1610, -.0555, .0960), OUT, seg=36); screws(c, [(sx * .1610 + a * .062, -.0555, .1010 + d * .067) for a in (-1, 1) for d in (-1, 1)], .0024, kind='x')
+        cut(c, 'alu', rr(sx * .1610, .1010, .140, .1500, .008, 3), [circ(sx * .1610 + x, .0960 + z, .0041, 6) for x, z in dots], .0016, (0, -.0555, 0), bev=0, back=False); c.cyl('black', .064, .002, (sx * .1610, -.0525, .0960), OUT, seg=24, bev=0); c.lathe('chrome', [(.0660, 0), (.0668, .0022), (.0640, .0034), (.0618, .0010)], (sx * .1610, -.0555, .0960), OUT, seg=36); screws(c, [(sx * .1610 + a * .062, -.0555, .1010 + d * .067) for a in (-1, 1) for d in (-1, 1)], .0024, kind='x')
         c.ball('dark', .024, (sx * .1610, -.0500, .0960), (1, .25, 1), seg=16)
     cut(c, 'black', rr(0, .092, .168, .132, .006, 3), [rr(0, .0730, .134, .086, .004, 3)], .009, (0, -.0620, 0), bev=.0016); c.box('black', (.136, .002, .090), (0, -.0530, .073), bev=0); c.box('cream', (.098, .009, .060), (0, -.0555, .070), bev=.002); c.box('i' if False else 'paper', (.084, .0006, .034), (0, -.0603, .078), bev=0); [c.lathe('white', [(.0085, 0), (.0085, .0030), (.0050, .0030), (.0050, .0005)], (s_ * .0215, -.0600, .0690), OUT, seg=12) for s_ in (-1, 1)]
     c.box('black', (.330, .006, .046), (0, -.0600, .185), bev=.002); c.face('m_radiodial', .30, .030, loc=(0, -.0675, .185)); [c.box('black', (.312, .008, .0055), (0, -.0660, .185 + s_ * .0178), bev=.0015) for s_ in (-1, 1)]; [c.box('black', (.0055, .008, .041), (s_ * .1528, -.0660, .185), bev=.0015) for s_ in (-1, 1)]
@@ -153,7 +153,7 @@ def north():
     # lowest: what nobody will carry to the lift
     carton(b, -1.935, 1.755, .1185, .370, .380, .290, .04, 'boxlabel', .15, True, 0, seed=2); carton(b, -1.500, 1.765, .118, .340, .350, .205, -.07, 'box_a', .16, False, .55, None, seed=3)
     for k in range(9): b.box('paper' if k % 4 else 'card', (.215, .300, .0045), (-1.50 + rnd.uniform(-.012, .012), 1.79 + rnd.uniform(-.012, .012), .262 + k * .0047), (0, 0, rnd.uniform(-.09, .09)), bev=0)
-    for k, (r_, dz) in enumerate(((.112, 0), (.098, .003), (.110, .024), (.100, .028), (.106, .050))): b.torus('orange' if k > 2 else 'rubber', r_, .0085, (-1.500 + .004 * k, 1.735 - .003 * k, .335 + dz * .62), (.03 * (k % 3 - 1), .04 * (k % 2), 0), seg=30, rs=6)
+    for k, (r_, dz) in enumerate(((.112, 0), (.098, .003), (.110, .024), (.100, .028), (.106, .050))): b.torus('orange' if k > 2 else 'rubber', r_, .0085, (-1.500 + .004 * k, 1.735 - .003 * k, .335 + dz * .62), (.03 * (k % 3 - 1), .04 * (k % 2), 0), seg=24, rs=5)
     # beneath the lowest board: a trap, a torch cell, dust, a slipper
     b.box('woodlt', (.048, .098, .007), (-1.42, 1.60, .0035), (0, 0, .5), bev=.001); b.tube('copper', [(-1.440, 1.590, .009), (-1.432, 1.632, .010), (-1.396, 1.613, .010), (-1.408, 1.573, .009)], .0011, 5); b.ball('foam', .006, (-1.415, 1.590, .011), (1, 1, .7), seg=8); b.cyl('green', .0070, .048, (-1.85, 1.575, .007), (PI / 2, 0, .9), seg=12, bev=.001)
     # files: seven years of them, one pulled out and put back badly
@@ -252,7 +252,7 @@ def cabinet():
     b.lathe('glass' if False else 'tin', [(0, .003), (.0400, .003), (.0420, 0), (.0470, .006), (.0480, .017), (.0455, .019), (.0430, .008), (0, .005)], (1.850, 1.560, H_), seg=30)
     for i, a in enumerate((.5, 1.4, 2.6, 4.4)):
         with b.at(T(1.850 + math.cos(a) * .024, 1.560 + math.sin(a) * .024, H_ + .009) @ R(PI / 2, .25 * i, a * 2.1)): b.cyl('paper', .0036, .014 + .004 * (i % 2), (0, 0, .006), seg=8, bev=0); b.cyl('foam', .0037, .012, (0, 0, .020 - .001 * i), seg=8, bev=.0004, bseg=1)
-    for _ in range(14): b.ball('concrete', g.uniform(.0015, .0040), (1.850 + g.gauss(0, .016), 1.560 + g.gauss(0, .016), H_ + .0055), (1, 1, .5), seg=6)
+    for _ in range(14): pebble(b, 'concrete', g.uniform(.0015, .0040), (1.850 + g.gauss(0, .016), 1.560 + g.gauss(0, .016), H_ + .0055))
     # ------------------------------------------------------------ noticeboard
     nx, nz_, nw, nh = 1.68, 1.57, .88, .68; b.box('cork', (nw, .010, nh), (nx, 1.9930, nz_), bev=0)
     for s_ in (-1, 1): b.slab('wood', [(-nw / 2 - .022, 0), (nw / 2 + .022, 0), (nw / 2 - .012, .034), (-nw / 2 + .012, .034)][::1], .024, (nx, 1.9740, nz_ + s_ * (nh / 2 + .022)), (0, 0 if s_ < 0 else PI, 0) if False else (0, 0, 0), bev=.003) if s_ < 0 else b.slab('wood', [(-nw / 2 + .012, -.034), (nw / 2 - .012, -.034), (nw / 2 + .022, 0), (-nw / 2 - .022, 0)], .024, (nx, 1.9740, nz_ + nh / 2 + .022), bev=.003)

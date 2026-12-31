@@ -4,6 +4,7 @@ from kit import *
 from kit import _n, _math, _mix, _mixf
 import random
 from mathutils import noise as nz
+from mathutils.bvhtree import BVHTree
 N_, S_, E_, W_ = T(0, 2, 0), T(0, -2, 0) @ R(0, 0, PI), T(2.2, 0, 0) @ R(0, 0, -PI / 2), T(-2.2, 0, 0) @ R(0, 0, PI / 2)   # wall frames: x right, z up, -y towards you
 H = 2.6
 OUT = (PI / 2, 0, 0)   # turns a thing's own z towards you
@@ -54,6 +55,81 @@ def overlay(m, k):
     b = _n(nt, 'ShaderNodeBump'); b.inputs['Strength'].default_value = 1; b.inputs['Distance'].default_value = k.get('deep', .006); nt.links.new(_math(nt, 'MULTIPLY', mask, sp.outputs[1]), b.inputs['Height']); nt.links.new(pb.inputs['Normal'].links[0].from_socket, b.inputs['Normal']); nt.links.new(b.outputs[0], pb.inputs['Normal'])
 WALL_MARKS = dict(N=dict(normal=(0, -1, 0), u=(0, -2.2, 2.2), v=(2, 0, H)), S=dict(normal=(0, 1, 0), u=(0, 2.2, -2.2), v=(2, 0, H)), E=dict(normal=(-1, 0, 0), u=(1, 2, -2), v=(2, 0, H)), W=dict(normal=(1, 0, 0), u=(1, -2, 2), v=(2, 0, H)), F=dict(normal=(0, 0, 1), u=(0, -2.2, 2.2), v=(1, -2, 2)), C=dict(normal=(0, 0, -1), u=(0, -2.2, 2.2), v=(1, -2, 2)))
 def marks(img, side, roles=None, **kw): return dict(WALL_MARKS[side], img='mk_' + img, roles=roles, **kw)
+# Where an eye can be. You: all over the free floor, 9 cm (made small), bent down, sitting, standing. Then the camera pictures (door, room, inside the lift), three places behind the open door, and the cameras of the endings, taken from stage.gd and scenes/ on 31 December
+STANDS = [(x, y * .47, z) for x in (-1.95, -1.41, -.94, -.47, 0, .47, .94, 1.41, 1.95) for y in range(-4, 4) for z in (.09, .60, 1.12, 1.60) if not (abs(x) < 1.15 and y * .47 > .9 and z < 1.05)]
+STANDS += [(.95, 1.60, 2.36), (.4, .9, 2.35), (-2.9, -1.25, 1.9), (.1, -4.9, 1.55), (-.5, -3.2, 1.6), (.5, -3.2, .9)] + [(-2.18, -.8, 1.3), (-2.06, -.05, .74), (-1.98, -.74, 1.54), (-1.92, -.12, 1.24), (-1.75, -.8, 1.5), (-1.62, -1.45, 1.5), (-1.62, -.34, 1.36), (-1.62, .5, .34), (-1.6, -1.36, 1.46), (-1.58, -1.3, .98), (-1.45, -.1, 1.42), (-1.45, -.08, .92), (-1.35, -.8, 1.52), (-1.28, .4, 1.56), (-1.2, -.6, 1.6), (-1.1, -.05, 1.0), (-1.05, -.1, 1.5), (-1.0, -.75, 1.58), (-.95, .95, 1.5), (-.92, -.62, .17), (-.92, 1.42, 1.86), (-.7, -1.1, 1.44), (-.6, -.66, .95), (-.56, -1.12, 1.45), (-.5, -.72, 1.5), (-.42, .42, 1.42), (-.36, -.42, 1.12), (-.34, -.55, .74), (-.3, -1.45, 1.5), (-.3, -.72, 1.05), (-.3, -.3, 1.6), (-.3, -.1, 1.0), (-.23, 1.22, 1.28), (-.22, .86, 1.36), (-.2, -.2, .06), (-.2, .28, 1.07), (-.18, -.45, 1.58), (-.17, -1.4, 1.27), (-.16, -.02, 1.6), (-.15, -1.3, .72), (-.13, .8, 1.5), (-.12, -.62, 1.57), (-.1, -1.35, 1.52), (-.1, .86, 1.26), (-.06, -1.9, 1.56), (-.06, .5, 1.6), (-.06, 1.02, 1.24), (-.05, 1.6, 1.5), (-.03, -1.74, 1.46), (-.02, -1.27, .4), (.0, -1.8, .23), (.0, -1.75, .72), (.0, -.95, .44), (.0, -.7, 1.08), (.0, -.35, 1.35), (.0, -.1, .75), (.0, -.1, 1.34), (.0, .22, 1.0), (.02, -1.72, 1.36), (.04, -1.55, .06), (.04, .42, .34), (.07, -.56, .03), (.1, -.78, 2.52), (.16, -.6, 2.54), (.2, .6, 1.9), (.28, -.94, 1.14), (.3, -.75, 1.62), (.35, -.35, 1.52), (.35, .45, 2.22), (.4, -1.0, 2.4), (.4, .8, .9), (.42, -1.25, 1.55), (.44, .22, .92), (.52, .12, .95), (.56, -1.22, .72), (.62, -.62, .8), (.75, -.45, 1.6), (.75, .35, 1.75), (.75, .85, 1.35), (.78, -.1, 1.6), (.8, -1.42, 1.44), (.8, -.72, 1.5), (.9, -.95, 1.1), (.92, -.52, .96), (.93, 1.36, 2.28), (.95, 1.6, 2.3), (1.02, -.22, 1.55), (1.05, -.95, 1.72), (1.05, -.35, 1.86), (1.25, -1.2, 1.8), (1.3, -.8, 2.02), (1.5, -1.4, .4), (1.5, -1.15, 1.66), (1.55, -1.45, 1.5), (1.55, -1.4, 2.35), (1.55, 1.2, .09), (1.6, -1.95, 1.3), (1.66, -.4, .95), (2.0, -.05, 1.5)]
+# openings in the walls (art/shell.py), room coordinates: lift, vent, safe, door. What lies behind a wall is only seen through these
+GAPS = {(0, -2.2): [(-1.33, -.27, 0, 2.08), (.29, .71, .145, .455)], (0, 2.2): [(.203, .497, 1.413, 1.747)], (1, -2.0): [(-.60, .60, 0, 2.07)], (1, 2.0): []}
+def walled(q, v):
+    """does a wall of the room stand between the point q and the eye v?"""
+    for (k, w), gaps in GAPS.items():
+        a, b = (q[k] - w) * (1 if w > 0 else -1), (v[k] - w) * (1 if w > 0 else -1)
+        if (a > .004) == (b > .004): continue
+        t = a / (a - b); u, z = q[1 - k] + (v[1 - k] - q[1 - k]) * t, q[2] + (v[2] - q[2]) * t
+        if not any(g[0] - .01 < u < g[1] + .01 and g[2] - .01 < z < g[3] + .01 for g in gaps): return True
+    return False
+def _sides(bm, V, blocked=None):
+    """the game draws a face from its front only. An open surface (a skin, a disc, a bell) that is mostly seen from behind is turned over; where it is seen from both sides it gets an inner skin, 1 mm behind the first"""
+    bm.faces.ensure_lookup_table(); bm.normal_update(); tree = BVHTree.FromBMesh(bm); done = set(); turned = 0; twin = []; last = [0]
+    def seen(f, s_):
+        n = f.normal * s_; c = f.calc_center_median()
+        for q in [c] + [c.lerp(v.co, .8) for v in f.verts]:
+            q = q + n * .0008
+            for i in range(len(V)):
+                k = (last[0] + i) % len(V); d = V[k] - q
+                if d.dot(n) > .05 * d.length and not (blocked and blocked(q, V[k])) and tree.ray_cast(q, d.normalized(), d.length)[0] is None: last[0] = k; return True
+        return False
+    for f0 in bm.faces:
+        if f0 in done: continue
+        comp = [f0]; done.add(f0)
+        for f in comp:
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g not in done: done.add(g); comp.append(g)
+        if not any(len(e.link_faces) == 1 for f in comp for e in f.edges): continue
+        back = [f for f in comp if seen(f, -1)]; ab = sum(f.calc_area() for f in back)
+        if ab < 2e-5: continue
+        af = sum(f.calc_area() for f in comp if seen(f, 1))
+        if ab > 1.5 * af: bmesh.ops.reverse_faces(bm, faces=comp); turned += 1; back = [f for f in comp if f not in back] if af > 2e-5 else []; back = [f for f in back if seen(f, -1)]
+        if sum(f.calc_area() for f in back) > 1e-4: twin += back
+    if twin:
+        bm.normal_update(); r = bmesh.ops.duplicate(bm, geom=twin); nf = [q for q in r['geom'] if isinstance(q, bmesh.types.BMFace)]; nv = [q for q in r['geom'] if isinstance(q, bmesh.types.BMVert)]; bm.normal_update(); mv = [(v, v.co - v.normal * .001) for v in nv]
+        for v, c in mv: v.co = c
+        bmesh.ops.reverse_faces(bm, faces=nf)
+    return turned, len(twin)
+def _drop(bm, V, blocked=None):
+    """delete the faces that none of the eyes V can see: every corner and edge of a face is asked, not only its middle"""
+    bm.faces.ensure_lookup_table(); bm.normal_update(); tree = BVHTree.FromBMesh(bm); dead = []; last = 0
+    for f in bm.faces:
+        c = f.calc_center_median(); n = f.normal; vs = [v.co for v in f.verts]; pts = [c] + [c.lerp(v, .93) for v in vs] + [c.lerp((a + b) / 2, .93) for a, b in zip(vs, vs[1:] + vs[:1])]; big = f.calc_area(); ok = False
+        if big > .002: pts += [c.lerp(p, k) for p in pts[1:] for k in ((.5,) if big < .02 else (.25, .5, .75))]
+        for q in pts:
+            q = q + n * .0008
+            for i in range(len(V)):
+                k = (last + i) % len(V); d = V[k] - q   # neighbours are mostly seen from the same place: ask there first
+                if d.dot(n) > 0 and not (blocked and blocked(q, V[k])) and tree.ray_cast(q, d.normalized(), d.length)[0] is None: ok = True; last = k; break
+            if ok: break
+        if not ok: dead.append(f)
+    k = len(dead); bmesh.ops.delete(bm, geom=dead, context='FACES'); return k
+def _strips(bm):
+    """a flat ring (frame, flange, rim) unwraps as one island round an empty middle and wastes the sheet. Cut it at its corners along edges it already has: no new points, nothing to see"""
+    bm.faces.ensure_lookup_table(); bm.normal_update(); done = set(); cut_ = set(); rings = 0
+    for f0 in sorted(bm.faces, key=lambda f: -f.calc_area()):
+        if f0 in done or f0.calc_area() < 2e-4: continue
+        n = f0.normal.copy(); comp = {f0}; stack = [f0]
+        while stack:
+            for e in stack.pop().edges:
+                for g in e.link_faces:
+                    if g not in comp and g not in done and g.normal.dot(n) > .42: comp.add(g); stack.append(g)
+        done |= comp; u = n.orthogonal().normalized() if abs(n.z) > .9 else Vector((0, 0, 1)).cross(n).normalized(); w = n.cross(u)
+        if abs(n.z) > .9: u = Vector((1, 0, 0)); w = n.cross(u)
+        P = [(v.co.dot(u), v.co.dot(w)) for f in comp for v in f.verts]; a0, a1, b0, b1 = min(p[0] for p in P), max(p[0] for p in P), min(p[1] for p in P), max(p[1] for p in P); A, B = a1 - a0, b1 - b0
+        if min(A, B) < .08 or sum(f.calc_area() for f in comp) > .5 * A * B: continue
+        side = {}
+        for f in comp: c = f.calc_center_median(); x, y = c.dot(u) - (a0 + a1) / 2, c.dot(w) - (b0 + b1) / 2; m = min(A, B) / 2; x, y = x / (A / 2) if abs(x) < A / 2 - m else math.copysign(1 - (A / 2 - abs(x)) / m, x), y / (B / 2) if abs(y) < B / 2 - m else math.copysign(1 - (B / 2 - abs(y)) / m, y); side[f] = (0 if x > 0 else 1) if abs(x) > abs(y) else (2 if y > 0 else 3)
+        k = len(cut_); cut_ |= {e for f in comp for e in f.edges if len(e.link_faces) == 2 and all(g in side for g in e.link_faces) and side[e.link_faces[0]] != side[e.link_faces[1]]}; rings += len(cut_) > k
+    if cut_: bmesh.ops.split_edges(bm, edges=list(cut_))
+    return rings
 class Made(Asset):
     marks = ()
     def build(s):
@@ -67,6 +143,14 @@ class Made(Asset):
             for m in [q for q in bpy.data.materials if q.name.startswith('R_')]:
                 if not k['roles'] or m.name[2:] in k['roles']: overlay(m, k)
         return s
+    def cull(s, views, names=None):
+        """drop only what nobody can see. kit.cull asks at the middle of a small face and from 20 places; that left holes where a face was half covered or only seen from close by"""
+        E = [Vector(v) for v in STANDS]; t = [_sides(s.body.bm, E, walled)]; k = _drop(s.body.bm, E, walled); q = 0
+        for p in s.parts.values():   # a part that moves can be seen from anywhere, but not into its own layers
+            if p is s.body or len(p.bm.faces) < 60: continue
+            v = [w.co for w in p.bm.verts]; lo = Vector([min(a[i] for a in v) for i in range(3)]); hi = Vector([max(a[i] for a in v) for i in range(3)]); c, h = (lo + hi) / 2, (hi - lo) / 2
+            E = [c + Vector([h[k] * a[k] + e * a[k] for k in range(3)]) for e, g in ((.12, (-1, -.4, 0, .4, 1)), (1.5, (-1, 0, 1))) for a in [(x, y, z) for x in g for y in g for z in g] if 1 in map(abs, a)]; t.append(_sides(p.bm, E)); q += _drop(p.bm, E)
+        r = sum(_strips(p.bm) for p in s.parts.values() if len(p.bm.faces)); print('culled', k, 'hidden faces of', s.name, 'and', q, 'inside its parts;', r, 'rings cut into strips;', sum(x[0] for x in t), 'surfaces turned over,', sum(x[1] for x in t), 'faces given a second side'); return s
     def at(s, name, x, y, z, frame=None, parent=None, rot=None):
         """an empty or a part placed in a wall frame"""
         return s.part(name, (x, y, z), rot, frame, parent)
@@ -97,15 +181,19 @@ def round_run(pts, rad, n=5):
 
 # ---------------------------------------------------------------- shapes; p is a Part
 _up = lambda r: [v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)]
-def cut(p, m, outer, holes=(), depth=.004, loc=(0, 0, 0), rot=(0, 0, 0), bev=.001, seg=1):
-    """a plate with holes of any outline, face towards you, going back by depth"""
+def cut(p, m, outer, holes=(), depth=.004, loc=(0, 0, 0), rot=(0, 0, 0), bev=.001, seg=1, back=True):
+    """a plate with holes of any outline, face towards you, going back by depth; back=False: something lies behind it, so it needs no back"""
     b = bmesh.new(); es = []
     for loop in (outer, *holes):
         vs = [b.verts.new((x, 0, z)) for x, z in loop]; es += [b.edges.new((vs[i - 1], vs[i])) for i in range(len(vs))]
     bmesh.ops.triangle_fill(b, use_beauty=True, use_dissolve=False, edges=es, normal=(0, -1, 0))
     r = bmesh.ops.extrude_face_region(b, geom=b.faces[:], use_keep_orig=True); bmesh.ops.translate(b, verts=_up(r), vec=(0, depth, 0)); bmesh.ops.recalc_face_normals(b, faces=b.faces[:])
     if bev: rim = [e for e in b.edges if len(e.link_faces) == 2 and e.link_faces[0].normal.angle(e.link_faces[1].normal, 0) > 1.0 and abs(e.verts[0].co.y - e.verts[1].co.y) < 1e-6]; bmesh.ops.bevel(b, geom=rim, offset=min(bev, depth * .45), segments=seg, profile=.6, affect='EDGES', clamp_overlap=True)
+    if not back: b.normal_update(); bmesh.ops.delete(b, geom=[f for f in b.faces if f.normal.y > .99], context='FACES')
     return p._take(b, m, T(*loc) @ R(*rot))
+def pebble(p, m, r, loc):
+    """a small stone half in the ground"""
+    p.lathe(m, [(r, -.25 * r), (r * .8, .48 * r), (0, .72 * r)], loc, seg=6)
 def hexb(p, x, y, z, r=.008, rot=OUT, m='steel', washer=True, turn=None, stud=0):
     """hexagon head on a washer; stud: the end of a thread standing out of a nut"""
     h = r * 1.1; t = rnd.uniform(0, 1.05) if turn is None else turn
