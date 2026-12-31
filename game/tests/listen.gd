@@ -64,7 +64,9 @@ func _desk() -> void:
 	await _go("enter", null, 0.7, "terminal"); await _go("mail", null, 1.1, "terminal"); await _go("switch", null, 0.8, "screen"); m.g.state.screen = false; await _s(1.6); m.g.state.screen = true; await _go("switch", null, 1.4, "screen"); await _go("write", null, 1.0); await _go("sip", null, 1.2); await _go("chair", null, 1.6)
 func _covers() -> void:
 	_at(0.0, -0.6, 0.0)
-	for id: String in Panels.LIST: await _go("cover_stuck" if id == "shape" else "cover_corner", null, 0.5); await _go(Panels.LIST[id].sound, null, 2.2)
+	for id: String in Panels.LIST:
+		await _go("cover_stuck" if id == "shape" else "cover_corner", null, 0.5); m.g.state.panels[id] = 1.0; await _go(Panels.LIST[id].sound, null, 2.2)
+	m.g.state.panels.year = Panels.AJAR; await _s(1.6)
 	await _go("cover_shut", null, 0.9); await _go("mains", null, 1.6); await _go("selector", null, 0.6); await _go("rewind", null, 4.4); await _go("cover_all", null, 3.2)
 func _door() -> void:
 	_at(0.2, -0.6, PI); await _s(5); _at(0.1, 1.1, PI); m.snd.next_door = 2.0; await _s(9)
@@ -85,7 +87,9 @@ func _radio() -> void:
 	for k in 26: m.g.state.radio.f = lerpf(93.7, 89.1, k / 25.0); await _s(0.16)
 	await _s(12); await _go("switch", null, 1.0, "radio"); m.g.state.radio.on = false; await _s(1.0)
 func _vending() -> void:
-	_at(0.7, 0.5, -1.5); await _s(1); await _go("coin", null, 1.5, "vending"); await _go("beep", 10, 0.4, "vending"); await _go("beep", 1, 0.5, "vending"); await _go("vend", null, 4.0, "vending"); await _go("kick", null, 1.6); await _go("kick", null, 2.0); await _go("pour", null, 2.0)
+	_at(0.7, 0.5, -1.5); await _s(1); m.g.state.vend.credit += 1; await _go("coin", null, 1.5, "vending")
+	var code: String = GameRules._Codes.VEND.keys().filter(func(k): return GameRules._Codes.VEND[k].item in ["cola", "smallcan"])[0]
+	m.g.act("vending", code[0]); await _s(0.45); m.g.act("vending", code[1]); await _s(3.0); m.g.act("vendtray"); await _s(1.4); await _go("kick", null, 1.6); await _go("kick", null, 2.0); await _go("pour", null, 2.0)
 func _steps() -> void:
 	m.g.state.light_switch = true
 	for s in [[0.9, -0.3, false, 0.0], [-0.62, 0.95, false, 0.0], [0.0, 0.52, true, 0.0], [0.3, 1.7, false, 0.0], [0.9, 0.0, false, 0.2]]:

@@ -1,6 +1,7 @@
 """Turns the recordings of game/tests/listen.gd into the listening folder: measures them, draws them and packs them as Ogg.
 bash art/audio/py.sh art/audio/listen.py IN_DIR   ->  build/listening/*.ogg, build/sound/listening.json
-bash art/audio/py.sh art/audio/listen.py IN_DIR endings   measures only, for all the endings"""
+bash art/audio/py.sh art/audio/listen.py IN_DIR endings   measures only, for all the endings
+bash art/audio/py.sh art/audio/listen.py report           writes the numbers into docs/production/AUDIO_QA_REPORT.md"""
 import sys, os, json, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dsp
@@ -36,4 +37,10 @@ def main(d):
         with sf.SoundFile(o + n + '.ogg', 'w', sr, X.shape[1], format='OGG', subtype='VORBIS', compression_level=.4) as f:
             for i in range(0, len(X), 16384): f.write(X[i:i + 16384])
     json.dump(R_, open(J, 'w'), indent=0)
-if __name__ == '__main__': endings(sys.argv[1]) if 'endings' in sys.argv else main(sys.argv[1])
+def report():
+    """docs/production/AUDIO_QA_REPORT.md, numbers only from what was measured"""
+    A = json.load(open(ROOT + '/build/sound/endings.json')); P = ROOT + '/docs/production/AUDIO_QA_REPORT.md'; t = open(P, encoding='utf8').read(); q = lambda k: sorted(r[k] for r in A.values() if k in r); F = lambda v: f'{v:.1f}'.replace('-', '\u2212')
+    m, vo, st = q('top'), q('voice'), q('stands'); L = ['<!-- numbers -->', f'{len(A)} of 156 endings were measured.', '', '| | lowest | middle | highest | limit |', '|---|---|---|---|---|', f'| Loudest 0.4 seconds, LUFS | {F(m[0])} | {F(m[len(m) // 2])} | {F(m[-1])} | \u221212 |', f"| Highest sample, dBFS | {F(q('peak')[0])} | {F(q('peak')[len(A) // 2])} | {F(q('peak')[-1])} | \u22120.8 |", f"| At the limiter's ceiling, thousandths of a second | {F(q('held')[0])} | {F(q('held')[len(A) // 2])} | {F(q('held')[-1])} | 25 |", f'| Voice over everything else, dB ({len(vo)} endings with a voice) | {F(vo[0])} | {F(vo[len(vo) // 2])} | {F(vo[-1])} | 6 |', f'| Leading sound over the second before it, dB | {F(st[0])} | {F(st[len(st) // 2])} | {F(st[-1])} | 3 |', '', '| Ending | Loudest 0.4 s | at second | Highest sample | Voice over the rest | Leading sound at | stands out by |', '|---|---|---|---|---|---|---|']
+    L += [f"| {k} | {F(r['top'])} | {r['at']} | {F(r['peak'])} | {F(r['voice']) if 'voice' in r else ''} | {r['lead'] if r['lead'] >= 0 else 'none'} | {F(r['stands']) if 'stands' in r else ''} |" for k, r in A.items()] + ['<!-- /numbers -->']
+    i, j = t.index('<!-- numbers -->'), t.index('<!-- /numbers -->') + len('<!-- /numbers -->'); open(P, 'w', encoding='utf8', newline='\n').write(t[:i] + '\n'.join(L) + t[j:])
+if __name__ == '__main__': report() if sys.argv[1] == 'report' else endings(sys.argv[1]) if 'endings' in sys.argv else main(sys.argv[1])

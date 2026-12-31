@@ -9,6 +9,7 @@ const DIR := "res://assets/sfx/"
 const DOOR := Vector3(0, 1.1, 1.95)
 const BEHIND := Vector3(0, 1.25, 2.75)
 const NOWHERE := Vector3.INF
+const LEADS := preload("res://view/leads.gd")
 const PLAY := 2 ## main.gd: MENU 1, PLAY 2, PAUSE 3, SCENE 4, CARD 5
 
 ## Bus, and the bus it goes to. Room: what is in here with you. Beyond: what is behind the steel.
@@ -35,7 +36,7 @@ const FROM := {
 	axedoor = "door", letter = "slot", catflap = "low", flap = "slot", shaker = "door", thud = "door", key = "door", mugdoor = "door", gasp = "door", hinge = "door",
 	door_move = "behind", door_drag = "behind", door_nail = "door", door_answer = "door",
 	ding = "lift", liftmove = "lift", punch = "punch", locker = "locker", locker_shut = "locker", coat = "locker", fusebox = "fusebox", breaker = "fusebox", contactor = "desk", relay = "fusebox",
-	hatch = "hatch", rug = "rug", shutter = "desk", lever = "desk", mains = "desk", selector = "desk", cover_all = "desk", rewind = "desk", bigbutton = "desk", drawer = "drawers", drawer_shut = "drawers", drawer_stuck = "drawers",
+	hatch = "hatch", rug = "rug", shutter = "desk", lever = "desk", mains = "mains", selector = "linebox", cover_all = "desk", rewind = "logger", bigbutton = "desk", drawer = "drawers", drawer_shut = "drawers", drawer_stuck = "drawers",
 	vend = "vending", vendslide = "vending", kick = "vending", chute = "vending", solenoid = "vending", vendkey = "vending", glassbreak = "vending",
 	phonering = "phone", pickupphone = "phone", hangup = "phone", dial = "phone", doorphone = "behind",
 	tape = "radio", tapestop = "radio", clockstop = "clock", wind = "clock", tockl = "clock", smokechirp = "smoke", soil = "plant", kettle = "kettle", kettleclick = "kettle", steam = "kettle",
@@ -99,10 +100,7 @@ const CAMERA := {
 }
 ## And a few that want something of their own.
 const SPECIAL := {
-	"handshake": "@1.1 cloth:2 @1.5 v_low:-2 @1.9 squeak:-22 @2.2 cloth:3 @2.35 clap:-20 @2.6 cloth:3 @2.75 clap:-22 @3.8 breath:0", "abandoned": "@3.6 lp_breath:4 @5 door_move:2 @6.2 v_low:0", "longdistance": "@0.3 doorphone:-6 @3.2 pickupphone:-6 @4.2 vq_door:-2", "mixtape": "@0.6 tape:-2", "penpals": "~letter:-8:1.2:1.8", "policy": "~write:-2:0.8:1.4",
-	"lunchbreak": "@2.6 growl:4 @4 v_low:0", "duet": "@1.4 squeak:-8 @2.6 squeak:-7", "ow": "@1.6 v_low:2", "watchedpot": "~door_move:0:2:3.4", "twobits": "@4 v_low:0", "goodlistener": "@2.8 v_door:-4", "extralarge": "~eat:0:0.7:1.2 @4.6 v_low:0", "letgo": "~v_operator:-8:1.6:2.6", "stolecat": "~purr:-2:2.4:2.6", "stolefish": "~bubble:-10:2:4 ~splash:-18:2:4", "mother": "@1.2 v_mum:0 @4.4 vq_mum:0", "hold": "lp_hold:2", "emergency": "@0.8 v_operator:0", "foryou": "@0.6 v_caller:0 @4 vq_caller:0",
-	"looting": "~eat:-2:0.8:1.6 ~glass:-8:1.5:3", "tomorrow": "~v_other:-8:2:3", "press": "e_rocket:-16", "evacuation": "lp_rain:-2 e_crowd:-8", "gold": "@0.4 goldrise:0", "roster": "@1.4 v_other:-2", "fasthands": "@1.4 v_other:-2 ~clockstop:-14:3:4", "betweenfloors": "e_stone:0 ~groan:-8:2:4", "compulsion": "~bigbutton:-3:0.3:0.6", "dizzy": "@4.8 stinger:-14", "upperbody": "@1 bolt:0", "conductivity": "@1.4 hush:4",
-	"instincts": "e_morning:-6", "bedrock": "e_stone:3 ~soil:-2:1.2:3", "hideseek": "@1 v_radio:0 @4 v_radio:2", "behindyou": "@4.4 breath:2", "itsyou": "@3.4 gasp_me:-6", "staring": "@1 breath:0", "asleep": "~breath:-4:3.2:4", "donotquit": "@1 chair:0", "employee": "@2 clunk:-6", "confession": "@0.8 v_control:0",
+	"abandoned": "@3.6 lp_breath:2", "stolefish": "~bubble:-16:2:4", "evacuation": "lp_rain:-8 e_crowd:-14", "betweenfloors": "e_stone:0", "instincts": "e_morning:-10", "bedrock": "e_stone:3", "asleep": "~breath:-8:3.2:4", "policy": "~write:-10:0.8:1.4",
 }
 ## The rules' names for a few things that are really another recording.
 const ALIAS := {wood = "step_wood"}
@@ -171,7 +169,8 @@ func volumes(sett: Dictionary) -> void:
 	for k: String in SLIDERS:
 		var i := AudioServer.get_bus_index(SLIDERS[k]); var v: float = sett.get(k, 1.0)
 		if i > 0: AudioServer.set_bus_volume_db(i, linear_to_db(maxf(0.0001, v))); AudioServer.set_bus_mute(i, v <= 0.001)
-	AudioServer.set_bus_effect_enabled(0, 0, bool(sett.get("night", false)))
+	amb_db = linear_to_db(maxf(0.0001, float(sett.get("v_ambience", 1.0)))); AudioServer.set_bus_effect_enabled(0, 0, bool(sett.get("night", false)))
+var amb_db := 0.0
 
 # ---------------------------------------------------------------- recordings
 ## The folder is read once. "paper_1.wav … paper_8.wav" are one family; an exported game lists them as .import files.
@@ -203,10 +202,15 @@ func _stream(path: String) -> AudioStream:
 	return cache[path]
 
 ## Another one than last time: a bag is emptied before anything repeats, and a new bag never starts with the last one.
+## A name nobody has recorded: silent in the finished game, said aloud while it is being made. tests/sounds.gd finds them before anybody plays.
+func _none(n: String) -> void:
+	missing[n] = true
+	if OS.is_debug_build(): print("NO SOUND CALLED ", n)
+
 func _pick(n: String) -> AudioStream:
 	var all := _family(n)
 	if all.is_empty():
-		if n and not missing.has(n): missing[n] = true; print("NO SOUND CALLED ", n)
+		if n and not missing.has(n): _none(n)
 		return null
 	if all.size() == 1: return _stream(all[0])
 	var b: Dictionary = bag.get_or_add(n, {left = [], last = ""})
@@ -234,7 +238,7 @@ func _spot(n: String) -> Vector3:
 	if n == "back":
 		var c := get_viewport().get_camera_3d()
 		return ears + (c.global_basis.z if c else Vector3.BACK) * 1.1 + Vector3(randf_range(-0.5, 0.5), -0.3, 0)
-	if room and n in ["kettle", "tank", "terminal", "cat", "plant", "clock", "radio"]:
+	if room and n in ["kettle", "tank", "terminal", "cat", "plant", "clock", "radio", "mains", "linebox", "logger"]:
 		var o = room.n.get(n)
 		if o is Node3D and o.is_inside_tree(): return o.global_position
 	return PLACE.get(n, PLACE.desk)
@@ -243,11 +247,19 @@ func _spot(n: String) -> Vector3:
 func one(n: String, db := 0.0, pitch := 1.0, pos := NOWHERE, delay := 0.0, bus := "") -> Node:
 	if delay > 0.0: get_tree().create_timer(delay, false).timeout.connect(func(): one(n, db, pitch, pos, 0.0, bus)); return null
 	if n.begins_with("step") and n.length() == 5: n = "step_wet" if stage and stage.active and stage.id == "lookedaway" else "step_concrete"
+	var lead := n.begins_with("x_")
+	if lead: _scene_now()
+	var mine := lead and n == "x_" + end_id
+	if mine and led_auto: return null # it has been heard; once is enough
+	if lead:
+		var row: Array = LEADS.TABLE.get(n.substr(2), ["", "", "", ""])
+		if pos == NOWHERE: pos = _lead_place(row[2])
+		if bus == "": bus = row[3] if row[3] else "Room"
 	n = ALIAS.get(n, n); var s := _pick(n); var on: Node
 	if s == null: return null
 	if bus == "": bus = _bus_for(n)
 	if pos == NOWHERE and bus != "Interface" and FROM.has(n) and ears.z < 20.0: pos = _spot(FROM[n])
-	if bus == "Room" and pos != NOWHERE and pos.z > 2.15 and pos.z < 20.0: bus = "Beyond"
+	if bus == "Room" and pos != NOWHERE and pos.z > 2.15 and pos.z < 20.0 and not lead: bus = "Beyond"
 	if bus == "Interface" or pos == NOWHERE:
 		var p := pool[0]
 		for q in pool: if not q.playing: p = q; break
@@ -255,7 +267,8 @@ func one(n: String, db := 0.0, pitch := 1.0, pos := NOWHERE, delay := 0.0, bus :
 	else:
 		var p := pool3[0]
 		for q in pool3: if not q.playing: p = q; break
-		var o := _blocked(pos); p.position = pos; p.stream = s; p.bus = bus; p.volume_db = db + 2.0 - 5.0 * o; p.pitch_scale = pitch; p.attenuation_filter_cutoff_hz = lerpf(11000.0, 1500.0, o); p.play(); on = p
+		var o := 0.0 if lead else _blocked(pos); p.position = pos; p.stream = s; p.bus = bus; p.volume_db = db + 2.0 - 5.0 * o; p.pitch_scale = pitch; p.attenuation_filter_cutoff_hz = lerpf(11000.0, 1500.0, o); p.play(); on = p
+	if mine: led = true; lead_node = on
 	return on
 
 func _bus_for(n: String) -> String:
@@ -293,6 +306,7 @@ func play(n: String, arg = null) -> void:
 			for c in arg:
 				for i in int(c): one("doorknock", 2, randf_range(0.97, 1.02), DOOR, d); d += 0.40
 				d += 0.75
+		"knock": _knock.call_deferred()
 		"holdmusic": hold = true
 		"hangup": hold = false; off_hook = 0.0; one("hangup")
 		"pickupphone": stop_ring(); off_hook = 3600.0; one("pickupphone")
@@ -313,7 +327,13 @@ func play(n: String, arg = null) -> void:
 		"strain":
 			if id == "drawer3": _go("drawer_stuck", p)
 			else: _go("strain", NOWHERE); _go("bolt", NOWHERE, -10, 0.3)
-		"wheel": _go("wheel", NOWHERE); _go("groan", NOWHERE, -11, 0.9)
+		"wheel":
+			_go("wheel", NOWHERE); _go("groan", NOWHERE, -11, 0.9)
+			for i in 3: _go("bolt", NOWHERE, -7 - i, 0.30 + 0.27 * i)
+		"tape": _go("tape", _spot("logger") if touched == "logger" else NOWHERE)
+		"bolt": # three of them on one crank
+			for i in 3: _go("bolt", NOWHERE, -1.5 * i, 0.07 * i)
+		"paper": _go({binders = "binder", cards = "cards", p_parcel = "parcel"}.get(id, "paper"), p)
 		"switch": _go({lightswitch = "cord", screen = "rocker", radio = "knob"}.get(id, "switch"), p)
 		"click": _go({panic = "bigbutton", clock = "tick", phone = "key_dn"}.get(id, "click"), p)
 		"cloth": _go({rug = "rug", coat = "coat"}.get(id, "cloth"), NOWHERE)
@@ -323,19 +343,32 @@ func play(n: String, arg = null) -> void:
 		"chirp": _go("smokechirp" if id == "smoke" else "chirp", p if id == "smoke" else _spot("terminal"))
 		"breaker": _go("breaker", p); _go("contactor", _spot("desk") if id == "fusebox" else NOWHERE, -9, 0.06)
 		"screw": _go("screw", p); _go("screwdrop", p, -4, 0.9)
-		"coin": _go("coin", p); _go("relay", _spot("vending"), -6, 0.7)
+		"coin":
+			if machine and _credit() > machine_credit: pass # it goes into the machine, which says so itself
+			else: _go("coin", p)
+		"vend":
+			if machine == null or (stage and stage.active and not stage.done): _go("vend", _spot("vending"))
+		"kick":
+			_go("kick", _spot("vending"))
+			if machine and int(_state().vend.kicks) == 2: one("vend_cup", 0, 1, _spot("vending"), 0.42) # it pays out
 		"key2", "enter", "mail": _go(n, _spot("terminal"))
 		"matrix": _go("matrix", p); _go("relay", _spot("desk"), -10, 0.02)
 		"tape": _go("tape", _spot("desk") if id == "logger" else NOWHERE)
 		"spark": _go("spark", _spot("desk") if id == "keypad" else NOWHERE)
 		_:
-			if n.begins_with("cover_") and n != "cover_all": _go(n, _cover(n, h))
-			else: _go(n, p)
+			if n.begins_with("x_"): one(n) # it knows its place
+			elif n.begins_with("q_"): _quiet(n.substr(2))
+			elif n.begins_with("cover_") and n != "cover_all": cover_ms = Time.get_ticks_msec(); one(n, randf_range(-1.0, 0.6), COVER_PACE.get(n, 1.0) * randf_range(0.985, 1.015), _cover(n, h))
+			else:
+				if n == "cover_all": cover_ms = Time.get_ticks_msec() + 2500
+				_go(n, p)
 
 func _go(n: String, pos: Vector3, db := 0.0, delay := 0.0) -> void:
 	var j := 1.0 if _tuned(n) else randf_range(0.97, 1.03)
 	one(n, db + (0.0 if _tuned(n) else randf_range(-1.0, 0.6)), j, pos, delay)
 
+## The recording is slowed until its stop meets the stop of the metal (desk.gd, MOVE).
+const COVER_PACE := {cover_roll = 0.89, cover_turn = 0.88, cover_drawer = 0.84, cover_screws = 0.91, cover_leaves = 0.87, cover_dial = 0.89, cover_hinge = 0.94}
 ## A cover is where its well is, whether you are touching it or not.
 func _cover(n: String, h: Dictionary) -> Vector3:
 	if h.has("point") and str(h.get("id", "")).begins_with("pn_"): return h.point
@@ -355,6 +388,7 @@ func _step() -> void:
 	var small: bool = s and s.small
 	one(on, -10.0 if small else randf_range(-2.0, 0.0), 1.7 if small else randf_range(0.94, 1.06)); stood = 0.0
 	if randf() < 0.45: one("cloth", -11, randf_range(0.95, 1.2))
+	if follow > 0.0: one("step_rug", -3, 0.88, _behind_you(), 0.09)
 
 # ---------------------------------------------------------------- the telephone
 var ring_id := 0
@@ -401,10 +435,10 @@ func _phrase(n: String, want: float) -> AudioStream:
 		var s := _stream(p); var c := absf(s.get_length() - want) + randf() * 0.35 + (2.0 if said.get(n) == p else 0.0)
 		if c < cost: cost = c; best = s; said[n + "+"] = p
 	said[n] = said.get(n + "+")
-	if best == null and not missing.has(n): missing[n] = true; print("NO SOUND CALLED ", n)
+	if best == null and not missing.has(n): _none(n)
 	return best
 func _say(s: AudioStream, who: String) -> Node:
-	var where: String = WHO[who][0]; var db: float = WHO[who][1]
+	var where: String = "logger" if who == "tape" and touched == "logger" else WHO[who][0]; var db: float = WHO[who][1]
 	if where == "":
 		var p := pool[0]
 		for q in pool: if not q.playing: p = q; break
@@ -457,6 +491,89 @@ var tune_f := 0.0
 var tune_wait := 0.0
 var quiet_k := 0.0
 
+# ---------------------------------------------------------------- things nobody asks a sound for
+var wired := false
+var noted := false
+var touched := "" ## what you last had under your hand
+var follow := 0.0 ## slippers behind the door, in step with you
+var peel := 0.0
+func _wire() -> void:
+	wired = true
+	if stage: stage.moment.connect(_marked)
+	var g = get_parent().get("g")
+	if g is GameRules: g.fx.connect(func(n: String, a): if n == "doorknocks" and a is Array and a.size() == 1: outside_ms = Time.get_ticks_msec() + 450 * int(a[0]))
+	if room and room.get("desk"): room.desk.moment.connect(_desk)
+	if room and room.get("vending"): _wire_vending(room.vending)
+
+## The rules say "knock" for your knuckles and for the one on the other side. If the door shakes with it, it was not you.
+var outside_ms := -9999
+func _knock() -> void:
+	if Time.get_ticks_msec() < outside_ms: one("doorknock", 1, randf_range(0.97, 1.02), DOOR)
+	else: _go("knock", _spot("door"))
+
+## The drinks machine tells its own moments (vending.gd); "coin" and "vend" of the rules are then left to it, so that nothing is heard twice.
+var machine: Vending
+var machine_motor: Node
+var machine_credit := 0
+func _credit() -> int: return int(_state().vend.credit) if _state().has("vend") else 0
+func _wire_vending(v: Vending) -> void:
+	machine = v
+	v.coin.connect(func(p: Vector3): machine_credit = _credit(); one("coin", 0, randf_range(0.98, 1.02), p); one("relay", -6, 1, p, 0.7))
+	v.returned.connect(func(p: Vector3): one("vend_cup", 0, 1, p))
+	v.relay.connect(func(p: Vector3): one("solenoid", -7, 1, p))
+	v.motor.connect(func(on: bool, p: Vector3):
+		if on: machine_motor = one("vend_turn", 0, 1, p)
+		else:
+			if is_instance_valid(machine_motor) and machine_motor.playing and machine_motor.get_playback_position() < 0.7: _let_go(machine_motor)
+			one("vend_halt", 0, 1, p))
+	v.tipped.connect(func(p: Vector3): one("vend_tip", 0, randf_range(0.95, 1.05), p))
+	v.landed.connect(func(p: Vector3, heavy: float): one("vend_can" if heavy > 0.55 else "vend_box" if heavy > 0.25 else "vend_bag", lerpf(-4.0, 0.0, heavy), randf_range(0.97, 1.03), p))
+	v.flap.connect(func(p: Vector3, open: bool): one("vend_flap", 0 if open else -3, 1.0 if open else 0.88, p))
+	v.rattled.connect(func(p: Vector3, how: float): one("vend_feet", lerpf(-14.0, 0.0, clampf(how / 0.4, 0.0, 1.0)), randf_range(0.96, 1.04), p))
+
+## What a cover does on its way, to the moment. The main sound of the cover is asked for by the rules; these lie under it.
+const DESK_TICK := {shape = ["desk_slat", 1.0], keys = ["desk_key", 1.0], lid = ["desk_screw", 1.0], line = ["desk_slat", 0.72]}
+const DESK_WEIGHT := {shape = 0.95, array = 0.88, colour = 0.80, keys = 1.2, year = 0.95, lid = 1.08, eye = 0.76, reset = 1.3, logger = 1.0, line = 0.85} ## small and thin is higher
+var cover_ms := -9999
+func _desk(id: String, what: String, p: Vector3) -> void:
+	if _mode() != PLAY or (stage and stage.active and not stage.done): return
+	var j: float = DESK_WEIGHT.get(id, 1.0) * randf_range(0.96, 1.04); var alone := Time.get_ticks_msec() - cover_ms > 500
+	match what:
+		"flap": one("counter", -4, randf_range(0.9, 1.1), p)
+		"tick":
+			var d: Array = DESK_TICK.get(id, ["desk_slat", 1.0]); one(d[0], randf_range(-3.0, 0.0), d[1] * randf_range(0.95, 1.05), p)
+		"stop": one("desk_stop", 0, j, p)
+		"settle": one("desk_settle", 0, j, p)
+		"catch":
+			if alone: one("cover_catch", -10, j, p) # it went by itself
+		"start":
+			if alone: one("desk_start", 0, j, p)
+
+## Core/quiet.gd, asked for as "q_" and the name at the moment it is seen. Only what would really make a noise makes one, and never louder than the thing itself.
+func _quiet(id: String) -> void:
+	match id:
+		"clock_back":
+			for i in 3: one("tockl", -3, 0.82, _spot("clock"), 0.02 + i * 0.5)
+			for i in 4: one("tockl", -4, 1.05, _spot("clock"), 2.2 + i * 0.16)
+		"half_ring":
+			var p := one("phonering", -6); get_tree().create_timer(0.42, false).timeout.connect(func(): if is_instance_valid(p) and p.playing: _let_go(p))
+		"slippers_stop":
+			if stood > 0.5: one("step_rug", -3, 0.86, _behind_you()) # you have stopped already: one more than you
+			else: follow = 12.0
+		"vend_again": one("vendglow", 0, 1, _spot("vending"))
+		"kettle_click": one("kettleclick", -5, 1, _spot("kettle"))
+		"bulb_dips": one("dip", -2, randf_range(0.95, 1.05), _spot("up")); lamp_dip = 1.0
+		"paper_breath": one("paperbreath", 0, 1, Vector3(-2.1, 1.3, 0.1))
+		"seam": one("cover_catch", -13, 0.9, _spot("desk"))
+		"fourth_lamp": one("relay", -16, 1.2, _spot("desk"))
+func _behind_you() -> Vector3: return Vector3(clampf(ears.x, -1.0, 1.0), 0.2, 2.6)
+var lamp_dip := 0.0
+
+func _follow(dt: float) -> void:
+	if follow <= 0.0: return
+	follow -= dt
+	if stood > 0.95 and stood < 5.0: follow = 0.0; one("step_rug", -3, 0.86, _behind_you()) # one more than you
+
 func _state() -> Dictionary: var g = get_parent().get("g"); return g.state if g else {}
 
 func update(dt: float, g: GameRules, you: Vector3, menu: float) -> void:
@@ -464,14 +581,20 @@ func update(dt: float, g: GameRules, you: Vector3, menu: float) -> void:
 	_read_ahead()
 	if stage == null: stage = get_parent().get("stage")
 	var s := g.state; var live: bool = s.started and not s.over; var act: bool = stage != null and stage.active
-	if act and end_id != stage.id: ending(stage.id, GameRules._Endings.BY_ID[stage.id].scene if GameRules._Endings.BY_ID.has(stage.id) else {})
+	if act: _scene_now()
 	elif not act and end_id != "": ending_stop()
+	if not wired: _wire()
+	machine_credit = mini(machine_credit, _credit())
+	var book: bool = _mode() == 3 and str(get_parent().get("from_where")) == "notebook"
+	if book and not noted: one("notebook", -2, 1, NOWHERE, 0.0, "Interface") # out of the pocket, the elastic, the cover
+	noted = book
+	if str(_hover().get("id", "")): touched = str(_hover().id)
 	_doorway(dt, act)
 	var far := you.z > 20.0; var q := (0.05 if dead_quiet > 0.0 else 1.0) * (0.0 if far else 1.0); var qs := 7.0 if dead_quiet > 0.0 else 0.9; var out := 0.35 if act else 1.0
 	var pw: Dictionary = s.power; var vent := 1.0 if pw.vent else 0.0
 	_to("bd_deep", 0.9 * q, dt, qs); _to("bd_vent", (0.18 + 0.72 * vent) * q * out, dt, qs); _to("bd_plant", 0.75 * q * out, dt, qs); _to("lp_hush", 0.9 if dead_quiet > 0.0 else 0.0, dt, 1.6)
 	_to("lp_maglock", (0.75 if pw.maglock else 0.0) * q, dt, 14); _to("lp_crt", (0.62 if g.monitor_on() else 0.0) * q, dt, 16); _to("lp_terminal", (0.42 if pw.console else 0.0) * q, dt, 6); _to("lp_fusebox", 0.6 * q, dt, qs)
-	_to("lp_lamp", (0.62 if g.lights_on() else 0.0) * q, dt, 12); _to("lp_fridge", 0.7 * q, dt, qs); _to("lp_aquarium", (0.6 if pw.console else 0.25) * q, dt, 3)
+	lamp_dip = maxf(0.0, lamp_dip - dt * 2.2); _to("lp_lamp", (0.62 if g.lights_on() else 0.0) * q * (1.0 - 0.7 * lamp_dip), dt, 12); _to("lp_fridge", 0.7 * q, dt, qs); _to("lp_aquarium", (0.6 if pw.console else 0.25) * q, dt, 3)
 	_to("lp_fan", 0.95 * vent * q, dt, 1.0); loops.lp_fan.pitch_scale = clampf(0.45 + 0.62 * float(loops.lp_fan.get_meta("v", 0.0)), 0.4, 1.0)
 	_presence(dt, g, live, menu, act)
 	_radio(dt, g, live)
@@ -479,8 +602,10 @@ func update(dt: float, g: GameRules, you: Vector3, menu: float) -> void:
 	_to("lp_hold", 0.75 if hold and live else 0.0, dt, 14); _to("lp_line", 0.55 if off_hook > 0.0 and live and not hold else 0.0, dt, 20); _to("lp_disco", 0.9 if disco else 0.0, dt, 6); _to("lp_warm", 0.8 if warm else 0.0, dt, 1.5)
 	_dread(dt, g, live, menu, act)
 	_muffle(dt, s, live)
-	quiet_k = move_toward(quiet_k, 1.0 if talking.any(func(p): return is_instance_valid(p) and p.playing) else 0.0, dt * 2.5); AudioServer.set_bus_volume_db(AudioServer.get_bus_index("RoomA"), -3.5 * quiet_k) # the room makes way for a voice
-	if live and not act: _changes(s); _by_itself(dt, g)
+	quiet_k = move_toward(quiet_k, 1.0 if talking.any(func(p): return is_instance_valid(p) and p.playing) else 0.0, dt * 2.5); AudioServer.set_bus_volume_db(AudioServer.get_bus_index("RoomA"), -3.5 * maxf(quiet_k, 1.6 * lead_k)) # the room makes way for a voice
+	lead_k = move_toward(lead_k, 1.0 if is_instance_valid(lead_node) and lead_node.playing else 0.0, dt * 4.0)
+	empty_k = move_toward(empty_k, 1.0 if empty and act and not stage.done else 0.0, dt * (6.0 if empty else 1.2)); AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Ambience"), amb_db + linear_to_db(maxf(0.0001, 1.0 - empty_k)))
+	if live and not act: _changes(s); _by_itself(dt, g); _follow(dt)
 	if live and s.clock_battery and int(s.real) != last_tock: last_tock = int(s.real); one("tockl", 0, 1.0 if last_tock % 2 else 0.95)
 	_scene(dt)
 
@@ -503,8 +628,8 @@ func _muffle(dt: float, s: Dictionary, live: bool) -> void:
 	var k := 0.0
 	if live and s.hiding: k = 0.72
 	if live and s.water > 0.9: k = maxf(k, (s.water - 0.9) * 8.0)
-	if stage and stage.active and end_id in ["highwater"] and stage.T > 5.0: k = 0.8
-	if stage and stage.active and end_id in ["hideseek", "dingdong"] and stage.T < 6.0: k = 0.6
+	if stage and stage.active and end_id in ["highwater"] and stage.T > 5.0: k = 0.45
+	if stage and stage.active and end_id in ["hideseek", "dingdong"] and stage.T < 6.0: k = 0.35
 	var m := lerpf(float(get_meta("muf", 0.0)), k, 1.0 - exp(-dt * 6.0)); set_meta("muf", m)
 	for b: String in ["Effects", "Ambience", "Voice", "Music"]:
 		var i := AudioServer.get_bus_index(b); AudioServer.set_bus_effect_enabled(i, 0, m > 0.02); (_fx(b, 0) as AudioEffectLowPassFilter).cutoff_hz = 18000.0 * pow(420.0 / 18000.0, m)
@@ -572,6 +697,10 @@ func _changes(s: Dictionary) -> void:
 		if now.lights != was.lights: one("relay", -2, 1.0, _spot("bulb"), 0.03)
 		if now.figure > was.figure: hush(2.2 + now.figure); one("fig_step", -6 + 2 * now.figure, 1.0, _spot("behind") if now.figure < 3 else _spot("back"), 0.8)
 	was = now
+	if room and room.get("finds"): # the lining paper lets go when it is hot
+		var c: float = maxf(0.0, room.finds.shape.x)
+		if c > 0.04 and peel <= 0.04: one("wallpaper", 0, 1, Vector3(-2.1, 0.3, -0.03))
+		peel = c
 
 ## The building, at random but with manners: never the same twice running, never over somebody's words, and further apart early in the night.
 func _by_itself(dt: float, g: GameRules) -> void:
@@ -607,32 +736,80 @@ var end_t := 0.0
 var door_t := -1.0
 
 ## Called when a scene begins. Nobody has to: update() notices by itself.
+const MARKS := {start = 0.2, reveal = 1.4, key = 2.4, peak = 3.4, resolve = 4.4} ## for scenes without marks: seconds
+var led := false ## the leading sound of this ending has been heard
+var led_auto := false ## and it was I who played it
+var lead_held := false
+var lead_t := -1.0
+var lead_node: Node
+var lead_k := 0.0
+var empty := false ## nothing else is to be heard, no room, no building
+var empty_t := -1.0
+var empty_k := 0.0
+
+## A scene that wants to choose the moment itself says this first, then sfx("x_" + its id) when it likes.
+func hold_lead() -> void: _scene_now(); lead_held = true
+## The view may be a frame ahead of me.
+func _scene_now() -> void:
+	if stage and stage.active and end_id != stage.id: ending(stage.id, GameRules._Endings.BY_ID[stage.id].scene if GameRules._Endings.BY_ID.has(stage.id) else {})
+
+func _directed() -> bool: return Stage.directors.get(end_id) != null
+
+func _marked(what: String) -> void:
+	_scene_now()
+	if end_id == "": return
+	var now := MARKS.keys().find(what) # not every scene has every mark: a later one will do
+	if now < 0: return
+	if now >= MARKS.keys().find(LEADS.TABLE.get(end_id, ["", "key"])[1]): _lead()
+	if LEADS.SILENT.has(end_id) and now >= MARKS.keys().find(LEADS.SILENT[end_id]): empty = true
+
+func _lead() -> void:
+	var n: String = LEADS.TABLE.get(end_id, [""])[0]
+	if led or lead_held or n == "" or n.begins_with("lp_") or (_directed() and not n.begins_with("x_")): return
+	lead_node = one(n, 0.0, 1.0, _lead_place(LEADS.TABLE[end_id][2]), 0.0, "" if n.begins_with("x_") else "Room"); led = true; led_auto = true
+
+## Where a leading sound comes from. Away from the room it is simply there.
+func _lead_place(p: String) -> Vector3:
+	if ears.z > 2.05 or p in ["", "ear", "coat", "wall"]: return _spot("back") if p == "back" else NOWHERE
+	if p == "mirror" and room and room.n.get("mirror"): return room.n.mirror.global_position
+	return _spot({beyond = "behind", far = "up", printer = "terminal", floor = "hatch", speaker = "intercom", lamp = "bulb", mouse = "low"}.get(p, p))
+
 func ending(id: String, scene: Dictionary) -> void:
-	ending_stop(); end_id = id; end_t = 0.0; door_t = -1.0; dead_quiet = 0.0; held = 0.0
+	ending_stop(); end_id = id; end_t = 0.0; door_t = -1.0; dead_quiet = 0.0; held = 0.0; led = false; led_auto = false; lead_held = false; lead_t = -1.0; empty = false; empty_t = -1.0
+	var wait: float = 1.0 if scene.has("door") else 0.0; var own := _directed()
+	if not own:
+		lead_t = MARKS.get(LEADS.TABLE.get(id, ["", "key"])[1], 2.4) + wait
+		if LEADS.SILENT.has(id): empty_t = MARKS[LEADS.SILENT[id]] + wait
+	else: _marked("start")
 	if scene.has("door"): _score(BEYOND.get(scene.door, ""), true); end_bed = true
-	_score(EFFECTS.get(scene.get("fx", ""), ""), false)
-	if not scene.has("door") or scene.get("cam", "") != "": _score(CAMERA.get(scene.get("cam", ""), ""), false)
+	_score(EFFECTS.get(scene.get("fx", ""), ""), false, own)
+	if not scene.has("door") or scene.get("cam", "") != "": _score(CAMERA.get(scene.get("cam", ""), ""), false, own)
 	_score(SPECIAL.get(id, ""), false)
 
 func ending_stop() -> void:
-	end_id = ""; ends = []; end_bed = false
+	end_id = ""; ends = []; end_bed = false; empty = false
+	if is_instance_valid(lead_node) and lead_node.playing: _let_go(lead_node)
+	lead_node = null
 	for k: String in beds: beds[k].v = 0.0
 
-func _score(text: String, there: bool) -> void:
+## beds: a scene with a director of its own gets the long sounds of its place; the single ones it asks for itself.
+func _score(text: String, there: bool, beds_only := false) -> void:
 	var w := text.split(" ", false); var i := 0
 	while i < w.size():
 		var a := w[i]; i += 1
 		if a.begins_with("@"):
 			if i >= w.size(): return
-			var p := w[i].split(":"); i += 1; ends.append({n = p[0], db = _num(p, 1), a = -1.0, b = 0.0, t = float(a.substr(1)), there = there})
+			var p := w[i].split(":"); i += 1
+			if not beds_only: ends.append({n = p[0], db = _num(p, 1), a = -1.0, b = 0.0, t = float(a.substr(1)), there = there})
 		elif a.begins_with("~"):
-			var p := a.substr(1).split(":"); var lo := _num(p, 2); ends.append({n = p[0], db = _num(p, 1), a = lo, b = _num(p, 3), t = randf_range(0.3, 1.0) * lo + 0.3, there = there})
+			var p := a.substr(1).split(":"); var lo := _num(p, 2)
+			if not beds_only: ends.append({n = p[0], db = _num(p, 1), a = lo, b = _num(p, 3), t = randf_range(0.3, 1.0) * lo + 0.3, there = there})
 		else: _bed(a.get_slice(":", 0), _num(a.split(":"), 1), there)
 func _num(p: PackedStringArray, i: int) -> float: return float(p[i]) if p.size() > i else 0.0
 
 func _bed(n: String, db: float, there: bool) -> void:
 	n = ALIAS.get(n, n); var f := _family(n)
-	if f.is_empty(): missing[n] = true; print("NO SOUND CALLED ", n); return
+	if f.is_empty(): _none(n); return
 	var k := n + ("+" if there else ""); var p: Node = beds[k].p if beds.has(k) else null
 	if p == null:
 		p = AudioStreamPlayer3D.new() if there else AudioStreamPlayer.new(); p.volume_db = -80.0; add_child(p)
@@ -643,7 +820,7 @@ func _bed(n: String, db: float, there: bool) -> void:
 func _scene(dt: float) -> void:
 	for k: String in beds.keys():
 		var b: Dictionary = beds[k]; var p: Node = b.p; var ready: bool = not b.there or (stage != null and stage.ch != null) or ears.z > 20.0
-		var want: float = b.v if ready and not (b.there and ears.z > 20.0 and stage.ch == null and end_id == "") else 0.0
+		var want: float = b.v * (1.0 - 0.45 * lead_k) if ready and not (b.there and ears.z > 20.0 and stage.ch == null and end_id == "") else 0.0
 		if stage != null and stage.active and stage.done: want *= 0.3 # the report is on the table
 		b.k += (want - b.k) * (1.0 - exp(-dt * (1.6 if want > b.k else 2.6)))
 		if b.there: p.position = BEHIND if ears.z < 2.0 else ears + Vector3(0, 0, 1.5)
@@ -654,6 +831,9 @@ func _scene(dt: float) -> void:
 		if b.v == 0.0 and b.k < 0.003: p.queue_free(); beds.erase(k)
 	if end_id == "" or stage == null or stage.done: return
 	end_t += dt; var there: bool = stage != null and stage.ch != null
+	if lead_t >= 0.0 and end_t >= lead_t: lead_t = -1.0; _lead()
+	if empty_t >= 0.0 and end_t >= empty_t: empty_t = -1.0; empty = true
+	if empty: return
 	if there: door_t = maxf(0.0, door_t) + dt
 	for e: Dictionary in ends.duplicate():
 		if e.there and not there: continue
