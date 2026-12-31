@@ -22,18 +22,9 @@ func statue() -> void:
 	var brass := Mats.flat(Color(0.74, 0.55, 0.22), 0.45, 0.8); var S := st.D.node(Vector3(-0.80, 0.42, 0.66), yaw - 0.15); S.rotation.x = -0.5; st.D.box(brass, Vector3(0.40, 0.155, 0.008), Vector3.ZERO, Vector3.ZERO, S); st.D.write("GUARD, 1987", Vector3(0, 0.028, 0.0055), 0.042, Color(0.10, 0.07, 0.02), 0, 1.0, S, "archivo"); st.D.write("MIXED MEDIA", Vector3(0, -0.030, 0.0055), 0.026, Color(0.10, 0.07, 0.02), 0, 1.0, S, "archivo"); var post := Mats.flat(Color(0.05, 0.045, 0.04), 0.7); st.D.cyl(post, 0.010, 0.40, Vector3(-0.79, 0.20, 0.66)); st.D.cyl(post, 0.10, 0.014, Vector3(-0.79, 0.007, 0.66))
 	await st.move(Vector3(-1.72, 1.52, 0.30), Vector3(0.0, 1.18, 0.42), 2.2); st.mark("key"); await st.wait(1.5); await st.move(Vector3(-1.36, 0.86, 0.50), Vector3(-0.72, 0.46, 0.63), 2.4); st.mark("peak"); await st.wait(1.5)
 
-## The mirror picture of a place (its ReflectionProbe) is drawn once, a piece in every frame, and takes about twenty of them. Until then it is whatever lay in the memory of the card:
-## white-hot, with coloured noise. A place that is in view from the first frame on must not show it before it is finished.
-func _blind(c: Node) -> void:
-	var ps := c.find_children("*", "ReflectionProbe", true, false); var n0 := Engine.get_frames_drawn(); var on := {}
-	for p: ReflectionProbe in ps: on[p] = p.reflection_mask; p.reflection_mask = 0
-	st.every(func(_t: float, _d: float) -> void:
-		if on.is_empty() or Engine.get_frames_drawn() - n0 < 27: return
-		for p: ReflectionProbe in on: p.reflection_mask = on[p]
-		on.clear())
 ## It has gone past your chair. It has reached the glass.
 func lookedaway() -> void:
-	K._drop(st); K._no_torch(st); st.hide_hands = true; var c := st.load_set("dark"); _blind(c); st.washed = Color.BLACK; st.room.dim = 0.0; st.room.door_angle = 1.5; st.room.bolts = 1.0; st.spot_k = 1.0; st.cut(Vector3(-0.10, 1.34, -1.12), Vector3(0.02, 0.70, 1.6)); var L := SpotLight3D.new(); L.light_color = Color(0.55, 0.78, 0.95); L.light_energy = 14.0; L.spot_range = 9.0; L.spot_angle = 26.0; L.shadow_enabled = true; st.D.add_child(L); L.position = Vector3(0.15, 2.0, 4.6); L.look_at(Vector3(0.0, 0.0, 0.2)); st.light(1, Color(0.40, 0.55, 0.70), 0.25, Vector3(0.0, 2.2, -0.6))
+	K._drop(st); K._no_torch(st); st.hide_hands = true; var c := st.load_set("dark"); st.washed = Color.BLACK; st.room.dim = 0.0; st.room.door_angle = 1.5; st.room.bolts = 1.0; st.spot_k = 1.0; st.cut(Vector3(-0.10, 1.34, -1.12), Vector3(0.02, 0.70, 1.6)); var L := SpotLight3D.new(); L.light_color = Color(0.55, 0.78, 0.95); L.light_energy = 14.0; L.spot_range = 9.0; L.spot_angle = 26.0; L.shadow_enabled = true; st.D.add_child(L); L.position = Vector3(0.15, 2.0, 4.6); L.look_at(Vector3(0.0, 0.0, 0.2)); st.light(1, Color(0.40, 0.55, 0.70), 0.25, Vector3(0.0, 2.2, -0.6))
 	var wet := Mats.flat(Color(0.16, 0.22, 0.26, 0.80), 0.03); wet.emission_enabled = true; wet.emission = Color(0.20, 0.36, 0.46); wet.emission_energy_multiplier = 0.55; wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; wet.metallic_specular = 1.0; var steps := []
 	for i in 9: var z := 1.40 - i * 0.24; steps.append(_foot(wet, Vector3((0.11 if i % 2 else -0.11) - 0.05 - 0.40 * smoothstep(1.3, 0.1, z), 0.026 if z > 0.0 and z < 1.12 else 0.014, z), i % 2 == 1)); steps[i].visible = i < 2
 	st.wash(Color.BLACK, 0.0, 0.8); await st.wait(0.7); st.mark("reveal"); await st.wait(1.0) # you look round again

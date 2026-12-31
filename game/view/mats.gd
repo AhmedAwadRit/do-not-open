@@ -13,7 +13,7 @@ static func flat(color: Color, rough := 0.5, metal := 0.0, glow := 0.0, glow_col
 	m.albedo_color = color
 	m.roughness = rough
 	m.metallic = metal
-	if glow > 0.0:
+	if glow > 0.0 or glow_color != Color.BLACK: # a glow of 0 with a colour: something will turn it up later
 		m.emission_enabled = true
 		m.emission = glow_color if glow_color != Color.BLACK else color
 		m.emission_energy_multiplier = glow

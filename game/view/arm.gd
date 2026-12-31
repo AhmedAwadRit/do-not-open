@@ -72,6 +72,7 @@ func put(wrist: Transform3D, shoulder: Vector3, out: Vector3) -> void:
 	var q0 := F0.get_rotation_quaternion(); var q1 := F1.get_rotation_quaternion(); var g_up := Transform3D(U * rest[ix.upper].basis, shoulder);
 	var g_u2 := Transform3D(U * rest[ix.upper2].basis, shoulder + U * (rest[ix.upper2].origin - rest[ix.upper].origin)); var B := Basis(q0.slerp(q1, 0.45)); var g_f := Transform3D(B * rest[ix.fore].basis, E); var g_f2 := Transform3D(Basis(q0.slerp(q1, 0.92)) * rest[ix.fore2].basis, E + B * (rest[ix.fore2].origin - rest[ix.fore].origin)); var g_w := Transform3D(H * rest[ix.wrist].basis, W)
 	_put(ix.upper, g_up); _put(ix.upper2, g_up.affine_inverse() * g_u2); _put(ix.fore, g_u2.affine_inverse() * g_f); _put(ix.fore2, g_f.affine_inverse() * g_f2); _put(ix.wrist, g_f2.affine_inverse() * g_w)
+	if ix.has("elbow"): _put(ix.elbow, g_u2.affine_inverse() * Transform3D(Basis(U.get_rotation_quaternion().slerp(B.get_rotation_quaternion(), 0.5)) * rest[ix.elbow].basis, E)) # half as far as the forearm
 func _put(i: int, x: Transform3D) -> void: sk.set_bone_pose_position(i, x.origin); sk.set_bone_pose_rotation(i, x.basis.get_rotation_quaternion())
 
 # ------------------------------------------------------------------ closing round something

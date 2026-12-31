@@ -11,7 +11,7 @@ var seen_only: Array[Light3D] = [] ## lights that stay in here
 func _init(ch: Chamber) -> void: c = ch; s = Shell.new(ch)
 func finish() -> void:
 	if not s.bufs.is_empty(): s.commit()
-	for p: ReflectionProbe in c.find_children("*", "ReflectionProbe", true, false): p.visible = true
+	for p: ReflectionProbe in c.find_children("*", "ReflectionProbe", true, false): p.visible = true; _blind(p)
 	for v: GeometryInstance3D in c.find_children("*", "GeometryInstance3D", true, false):
 		var want: int = v.get_meta("only") if v.has_meta("only") else v.layers | Chamber.OWN
 		if want != v.layers: Mats.relayer(v, want)
@@ -22,6 +22,11 @@ func finish() -> void:
 	# Low: one lamp with shadows, Medium: two. A lamp that has lost its shadow no longer reaches the guard room
 	var most: int = [1, 2, 8, 8][Chamber.shadows]; var sh := c.find_children("*", "Light3D", true, false).filter(func(l: Light3D) -> bool: return l.shadow_enabled)
 	if sh.size() > most: sh.sort_custom(func(a: Light3D, b: Light3D) -> bool: return weight(a) > weight(b)); for l: Light3D in sh.slice(most): l.shadow_enabled = false; stays(l)
+## A probe is drawn once, a piece in every frame, and takes about twenty of them. Until then it holds whatever lay in the memory of the card (white-hot, with coloured noise), so nothing may look into it.
+static func _blind(p: ReflectionProbe) -> void:
+	var m := p.reflection_mask; p.reflection_mask = 0; var n := Engine.get_frames_drawn()
+	while is_instance_valid(p) and p.is_inside_tree() and Engine.get_frames_drawn() - n < 27: await p.get_tree().process_frame
+	if is_instance_valid(p): p.reflection_mask = m
 ## Walls, furniture and people are solid for the torch (torch.gd dims for whatever it hits close by), as boxes in one body. Nobody walks in here.
 func harden() -> void:
 	var b := StaticBody3D.new(); b.name = "hard"; b.collision_layer = Room.L_WORLD; b.collision_mask = 0; b.set_meta("tint", Color(0.74, 0.68, 0.60)); c.add_child(b)
