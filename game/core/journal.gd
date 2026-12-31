@@ -77,6 +77,7 @@ const ENTRIES := {
 	# The room
 	read_coatnote = {group = "The room", text = "Ines had my peg."},
 	read_doodle = {group = "The room", text = "Somebody couldn't stop drawing it."},
+	read_handbook = {group = "The room", text = "Ten rules, and somebody's pencil in the margins. The big screen does more than cameras. It wants a card, and one of them is where my knees go."},
 	read_calendar = {group = "The room", text = "It has been the 21st for some time."},
 	read_binder_61 = {group = "The room", text = "It was opened in 1964. The page is gone."},
 	read_binder_71 = {group = "The room", text = "A guard drew a face on the lamps. It smiled first."},
