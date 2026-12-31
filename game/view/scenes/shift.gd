@@ -160,25 +160,39 @@ func notforme() -> void:
 
 ## You go out backwards. The light in the room goes out by itself, and another one comes on, under the door.
 func abandoned() -> void:
-	_lift(st); _drop(st); _no_torch(st); st.hide_hands = true; var wall := _shaft(st); var glow := Mats.flat(Color(0.9, 0.6, 0.3), 1.0, 0, 0.0, Color(1.0, 0.72, 0.40)); var z := 1.925
-	var line := st.D.box(glow, Vector3(0.98, 0.013, 0.006), Vector3(0, 0.0215, z)); line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; line.visible = false; var spill := []; for i in 4: spill.append(st.D.lamp(Color(1.0, 0.66, 0.34), 0.0, Vector3(-0.39 + 0.26 * i, 0.045, z - 0.10), 0.55)); spill[i].light_specular = 0.0
-	var dark := Mats.flat(Color(0.006, 0.005, 0.004), 1.0); var feet := []; for i in 2: feet.append(st.D.box(dark, Vector3(0.11, 0.022, 0.006), Vector3(-0.24 + 0.17 * i, 0.0215, z - 0.004)))
-	for f: MeshInstance3D in feet: f.visible = false; f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	await st.move(Vector3(-0.95, 1.60, 0.45), Vector3(-0.02, 1.02, 2.0), 1.3); await st.move(Vector3(-3.05, 1.48, 0.36), Vector3(-0.02, 0.80, 2.0), 2.5); st.mark("reveal"); await st.wait(0.3)
-	st.sfx("clockstop"); for k: float in [0.3, 0.9, 0.15, 0.6, 0.0]: st.room.dim = k; await st.wait(0.085)
-	_zoom(st, -34.0, 2.2); st.move(Vector3(-3.05, 1.48, 0.36), Vector3(0.05, 0.26, 1.95), 2.2); await st.wait(0.8); line.visible = true; st.snd.one("switch", -6, 0.7, st.DOOR)
-	await st.tw(0.8, func(k: float) -> void: glow.emission_energy_multiplier = 5.0 * k; for l: OmniLight3D in spill: l.light_energy = 0.070 * k); st.sfx("liftmove"); st.bob = 0.4; await st.wait(0.35); st.mark("key"); _to(st, wall[1], 1.150, 5.9, Stage.LIN)
-	for i in 3: # steps that try out the floor: one foot, then the other, then one that dares
-		var f: MeshInstance3D = feet[i % 2]; await st.wait([0.0, 1.30, 1.15][i]); f.visible = true; var x0: float = f.position.x; var far: float = [0.05, 0.10, 0.30][i]; await st.tw(0.30, func(k: float) -> void: f.position.x = x0 + far * k; f.scale.x = 1.0 - 0.5 * sin(k * PI))
-	st.mark("peak"); await st.wait(4.0)
+	_lift(st); _drop(st); _no_torch(st); st.hide_hands = true; var wall := _shaft(st); var glow := Mats.flat(Color(0.9, 0.6, 0.3), 1.0, 0, 0.0, Color(1.0, 0.72, 0.40)); const Z := 1.90
+	var line := st.D.box(glow, Vector3(1.02, 0.023, 0.006), Vector3(0.02, 0.0125, Z + 0.03)); line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; line.visible = false; var spill := []; for i in 8: spill.append(st.D.lamp(Color.WHITE, 0.0, Vector3(-0.43 + 0.128 * i, 0.045, Z - 0.11), 0.60)); spill[i].light_specular = 0.0
+	# what stands behind it: a place, a width, and how far it is off the ground
+	var dark := Mats.flat(Color(0.006, 0.005, 0.004), 1.0); var feet := []; for q: Array in [[-0.27, 0.100], [-0.09, 0.100], [-0.33, 0.034], [-0.23, 0.034], [-0.03, 0.034], [0.07, 0.034], [0.05, 0.60]]: var o := st.D.box(dark, Vector3(q[1], 0.026, 0.006), Vector3(q[0], 0.05, Z)); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; o.visible = false; feet.append({o = o, x = q[0], w = q[1], up = 1.0})
+	var lit := {k = 0.0, c = Color(1.0, 0.66, 0.34)}
+	st.every(func(_t: float, _d: float) -> void:
+		for f: Dictionary in feet: f.o.position = Vector3(f.x, 0.0125 + 0.032 * float(f.up), Z)
+		glow.emission = lit.c; glow.emission_energy_multiplier = 5.0 * float(lit.k)
+		for l: OmniLight3D in spill:
+			var free := 1.0; for f: Dictionary in feet: if f.o.visible: free -= (1.0 - float(f.up)) * (1.0 - smoothstep(float(f.w) * 0.5, float(f.w) * 0.5 + 0.10, absf(l.position.x - float(f.x))))
+			l.light_color = lit.c; l.light_energy = 0.085 * float(lit.k) * maxf(0.06, free))
+	var step := func(i: int, to: float, dur: float) -> void: var f: Dictionary = feet[i]; var x0: float = f.x; var u0: float = f.up; f.o.visible = true; st.tw(dur, func(k: float) -> void: f.x = lerpf(x0, to, k); f.up = maxf(u0 * (1.0 - k), 0.55 * sin(k * PI) if u0 < 0.5 else 0.0))
+	var become := func(c: Color, those: Array) -> void: # the light goes out and on again, and it is something else
+		lit.k = 0.0; for i in feet.size(): feet[i].o.visible = i in those; if i in those: feet[i].up = 0.0
+		st.later(0.13, func() -> void: lit.c = c; st.snd.one("switch", -9, 0.9, st.DOOR); st.tw(0.12, func(k: float) -> void: lit.k = k))
+	await st.move(Vector3(-0.95, 1.60, 0.45), Vector3(-0.02, 1.02, 2.0), 1.0); await st.move(Vector3(-3.05, 1.48, 0.36), Vector3(-0.02, 0.80, 2.0), 1.9); st.mark("reveal"); await st.wait(0.2)
+	st.sfx("clockstop"); for k: float in [0.3, 0.9, 0.15, 0.6, 0.12]: st.room.dim = k; await st.wait(0.075)
+	st.sfx("liftmove"); st.bob = 0.4; await _to(st, wall[1], -0.05, 1.05, Stage.IN) # you go up; it is by itself now
+	st.bob = 0.0; st.fov = -28.0; st.cut(Vector3(-0.34, 0.30, 0.62), Vector3(-0.05, 0.14, 1.9)); st.move(Vector3(-0.22, 0.23, 0.92), Vector3(-0.04, 0.125, 1.9), 7.0, Stage.LIN); await st.wait(0.35); line.visible = true; st.snd.one("switch", -6, 0.7, st.DOOR)
+	await st.tw(0.6, func(k: float) -> void: lit.k = k); st.mark("key"); await st.wait(0.15)
+	step.call(0, -0.27, 0.22); await st.wait(0.45); step.call(1, -0.09, 0.22); await st.wait(0.60); step.call(0, 0.09, 0.34); await st.wait(0.46); step.call(1, 0.27, 0.34); await st.wait(0.75)
+	become.call(Color(0.50, 1.0, 0.46), [2, 3, 4, 5]); await st.wait(0.35); for i in 8: var f: int = 2 + [0, 2, 1, 3][i % 4]; step.call(f, float(feet[f].x) + 0.10, 0.13); await st.wait(0.085)
+	await st.wait(0.25); become.call(Color(1.0, 0.34, 0.72), [6]); await st.wait(0.30); st.mark("peak"); var big: Dictionary = feet[6]; st.tw(1.7, func(k: float) -> void: big.x = 0.05 - 0.16 * k + 0.03 * sin(k * 9.0)); await st.wait(1.8)
 
 ## The chair keeps the shape of you. Then it forgets it, and somebody else sits down.
 func exemplary() -> void:
-	_lift(st); _drop(st); _no_torch(st); var c: Vector2 = st.room.k.chair; var seat := _dent(); var p := _who(st, "relief", Vector3(-2.75, 0, 0.80), PI / 2); st.light(0, Color(1.0, 0.95, 0.85), 0.9, Vector3(c.x - 0.4, 1.9, c.y + 0.5)); st.light(1, Color(1.0, 0.90, 0.74), 0.8, Vector3(c.x + 0.75, 0.80, c.y - 0.25))
-	st.cut(Vector3(c.x, 1.10, c.y + 0.02), Vector3(c.x - 0.1, 1.15, -2)); await st.wait(0.35); st.sfx("chair"); await st.move(Vector3(c.x - 0.62, 1.30, c.y - 0.06), Vector3(c.x + 0.02, 0.48, c.y - 0.02), 1.5); st.mark("reveal"); await st.wait(0.5)
-	st.snd.one("foam", -4, 0.6, Vector3(c.x, 0.5, c.y)); await st.tw(2.4, func(k: float) -> void: seat.call(1.0 - k), Stage.IN); st.mark("key"); await st.wait(0.25)
-	p.walk_along([Vector3(-1.2, 0, 0.35), Vector3(-0.55, 0, c.y - 0.44), Vector3(c.x, 0, c.y - 0.44)], 1.45, PI); await st.move(Vector3(c.x + 0.10, 1.50, c.y + 1.25), Vector3(c.x - 0.12, 1.05, -1.6), 2.6); await st.wait(1.1)
-	p.sit(true); await st.wait(0.8); st.sfx("chair"); st.mark("peak"); await st.move(Vector3(c.x + 0.02, 1.36, c.y + 1.02), Vector3(c.x - 0.10, 1.12, -1.7), 1.6); await st.wash(Color("#f3efe2"), 0.0, 1.2)
+	_lift(st); _drop(st); _no_torch(st); var c: Vector2 = st.room.k.chair; st.undo.append(func() -> void: st.room.k.chair = c); var seat := _dent(); var p := _who(st, "relief", Vector3(-2.75, 0, 0.80), PI / 2); st.light(0, Color(1.0, 0.95, 0.85), 0.9, Vector3(c.x - 0.4, 1.9, c.y + 0.5)); st.light(1, Color(1.0, 0.90, 0.74), 0.8, Vector3(c.x + 0.75, 0.80, c.y - 0.25))
+	st.cut(Vector3(c.x, 1.10, c.y + 0.02), Vector3(c.x - 0.1, 1.15, -2)); await st.wait(0.15); st.sfx("chair"); await st.move(Vector3(c.x - 0.62, 1.30, c.y - 0.06), Vector3(c.x + 0.02, 0.48, c.y - 0.02), 1.25); st.mark("reveal"); await st.wait(0.10)
+	st.snd.one("foam", -4, 0.6, Vector3(c.x, 0.5, c.y)); await st.tw(1.6, func(k: float) -> void: seat.call(1.0 - k), Stage.IO); st.mark("key"); await st.wait(0.10)
+	const BACK := 0.24; st.later(0.5, func() -> void: st.tw(0.8, func(k: float) -> void: st.room.k.chair = c + Vector2(0, BACK * k))) # it makes room for the next one: between it and the desk there is none
+	p.walk_along([Vector3(-1.2, 0, 0.40), Vector3(-0.62, 0, c.y - 0.12), Vector3(c.x, 0, c.y + BACK - 0.44)], 1.45, PI); await st.move(Vector3(c.x + 0.10, 1.50, c.y + 1.25), Vector3(c.x - 0.12, 1.05, -1.6), 2.5); await st.wait(0.75)
+	p.seated = true; p.low = false; p.sm.travel("sit_down"); # (to "sit" it would take the short way)
+	await st.wait(1.45); st.sfx("chair"); st.tw(0.8, func(k: float) -> void: st.room.k.chair = c + Vector2(0, BACK * (1.0 - k)); p.position.z = c.y + BACK * (1.0 - k) - 0.44); st.mark("peak"); await st.move(Vector3(c.x + 0.02, 1.36, c.y + 1.02), Vector3(c.x - 0.10, 1.12, -1.7), 1.3); await st.wait(0.2)
 ## The seat of the chair remembers you. Returns f(how deep, 0 to 1)
 func _dent() -> Callable:
 	var o: Node3D = st.room.n.chair_seat; var all := []; var h := func(x: float, z: float) -> float: # two thighs, and what they belong to
@@ -211,7 +225,8 @@ func endofshift() -> void:
 	var grip := Bend.on(p)
 	p.walk_to(Vector3(-1.28, 0, 0.66), 1.2, PI / 2 + 0.12, "", 1.9); p.look_at_point(me); await st.move(me, Vector3(-1.28, 1.36, 0.66), 1.5); await st.wait(0.5); st.mark("reveal")
 	st.tw(0.8, func(k: float) -> void: q.out = k); await st.wait(0.25); var d := p.act("take", me + Vector3(-0.50, -0.20, 0.0)); await st.wait(d); st.sfx("clink"); q.mine = false; p.hold(t, "r"); st.tw(0.25, func(k: float) -> void: grip.fist.r = k); st.tw(0.6, func(k: float) -> void: hd.on = 1.0 - k); await st.wait(1.1); st.mark("key")
-	p.look_at_point(st.DOOR); await st.wait(1.2); p.look_at_point(me); p.express("sad", 0.4); await st.wait(0.9); p.act("give", me + Vector3(-0.44, -0.24, 0.02), true); await st.wait(0.75); hd.end = 1.0; st.tw(0.6, func(k: float) -> void: hd.on = k); await st.wait(0.65); st.mark("peak"); await st.move(me + Vector3(-0.10, -0.02, 0), Vector3(-1.10, 1.30, 0.62), 1.4)
+	var sign_ := Vector3(0.03, 1.52, 1.86); var aim := {k = 0.0}; st.every(func(_t: float, _d: float) -> void: if not q.mine and aim.k > 0.0: t.global_basis = t.global_basis.orthonormalized().slerp(Basis.looking_at(sign_ + Vector3(0.02 * sin(st.T * 1.3), 0.02 * sin(st.T * 1.7), 0) - t.global_position), aim.k))
+	p.look_at_point(sign_); p.torch(true); p.turn_to(sign_); st.dim(0.13, 1.4); var up := st.room.light_fx[0]; st.tw(1.4, func(k: float) -> void: up.light_energy = lerpf(1.1, 0.30, k); beam.light_energy = lerpf(3.0, 11.0, k); beam.spot_angle = lerpf(36.0, 25.0, k); st.fov = -9.0 * k); st.later(0.35, func() -> void: st.tw(0.9, func(k: float) -> void: aim.k = k)); await st.move(Vector3(0.20, 1.57, -0.52), Vector3(-0.36, 1.36, 1.6), 1.7); st.mark("peak"); await st.move(Vector3(0.16, 1.56, -0.36), Vector3(-0.30, 1.38, 1.6), 1.9)
 
 ## Every slot has a card. Yours has dust.
 func unpaid() -> void:
@@ -267,7 +282,7 @@ func letgo() -> void:
 		var k: float = q[0]; var me := from.lerp(to, k); var b := absf(sin(t * 5.4)) * 0.018; var fwd := (aim - me) * Vector3(1, 0, 1); fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var wide := lerpf(0.56, 0.40, smoothstep(0.35, 0.75, k)); var on := smoothstep(0.0, 1.0, clampf(t / 0.8, 0.0, 1.0))
 		for i in 2: var s := -1.0 if i == 0 else 1.0; g[i].position = Vector3(me.x, 0, me.z) + fwd * lerpf(0.20, 0.72, on) + side * s * (wide + 0.5 * (1.0 - on)); g[i].position.z = maxf(g[i].position.z, 0.50) if g[i].position.x < -1.9 else g[i].position.z
 		st.base = Stage.look(me + Vector3(0, b, 0.012 * sin(t * 5.4)), aim - Vector3(0, 0.10, 0), 0.035 * sin(t * 2.7)))
-	await st.wait(0.4); st.mark("reveal"); await st.wait(0.5); st.mark("key"); await st.tw(4.3, func(k: float) -> void: q[0] = k, Stage.LIN); st.mark("peak"); st.room.lift_force = 0.55; await st.wait(2.2)
+	await st.wait(0.4); st.mark("reveal"); await st.wait(0.5); st.mark("key"); await st.tw(4.3, func(k: float) -> void: q[0] = k, Stage.LIN); st.room.lift_force = 0.0; st.sfx("ding"); await st.wait(0.35); st.mark("peak"); await st.wait(1.0); st.sfx("liftmove"); st.bob = 0.4; await st.wait(0.8)
 
 ## A floor that is not on the panel. The room is on the screen now, and somebody steps out of the lift.
 func promotion() -> void:
@@ -288,7 +303,9 @@ func promotion() -> void:
 	st.every(func(t: float, _d: float) -> void:
 		var k: float = q[0]; a.visible = k > 0.01; var f := Vector3(-0.72, -0.52, -0.46).normalized(); var at := (tip + Vector3(0.30, -0.02, 0.36)).lerp(tip + Vector3(0.010, 0.028, 0.010) * (1.0 - float(q[1])), k); at.y += 0.05 * sin(k * PI) - 0.005 * float(q[1]) + 0.0006 * sin(t * 1.3)
 		a.set_pose(Hands.mix_pose(Hands.shape("rest"), point, smoothstep(0.2, 0.9, k))); var i := a.finger(2, point); var bs := Hands.lay(i[3].origin - i[0].origin, Vector3.UP, f, Vector3(-0.35, 0.80, 0.30)); a.put(Transform3D(bs, at - bs * (i[3].origin + i[2].basis.z.normalized() * 0.003)), st.base * Vector3(0.26, -0.26, 0.10), Vector3(1.0, -0.10, 0.25)))
-	await st.tw(0.55, func(k: float) -> void: q[0] = k); await st.wait(0.1); st.mark("key"); await st.wait(0.3); st.tw(0.12, func(k: float) -> void: q[1] = k; key.position.y = keyat.y + 0.004 - 0.005 * k, Stage.IN); await st.wait(0.9); st.mark("peak"); await st.wait(1.8)
+	await st.tw(0.55, func(k: float) -> void: q[0] = k); await st.wait(0.1); st.mark("key"); await st.wait(0.3); st.tw(0.12, func(k: float) -> void: q[1] = k; key.position.y = keyat.y + 0.004 - 0.005 * k, Stage.IN); await st.wait(0.45)
+	var eye: Camera3D = view.get_node("Cam"); var from := eye.global_transform; n.halt(); n.express("smile", 0.0); n.turn_to(from.origin); n.look_at_point(from.origin); st.move(A + Vector3(0.09, 1.10, -1.50), A + Vector3(0.09, 0.89, -2.1), 1.5); await st.wait(0.45) # who said that?
+	var to_ := Stage.look(from.origin, n.bone_at("head") - Vector3(0, 0.10, 0)); st.tw(0.9, func(k: float) -> void: eye.global_transform = from.interpolate_with(to_, k); eye.fov = lerpf(50.0, 21.0, k)); await st.wait(0.8); st.mark("peak"); await st.wait(1.4)
 
 ## Forty years of guards on one ladder. They move over by one rung.
 func betweenfloors() -> void:
@@ -302,9 +319,9 @@ func betweenfloors() -> void:
 	# they are on the far side of the ladder and look up at you between the rungs
 	var kinds := ["guard_1974", "guard_1961", "officer", "guard_1974", "guard_1961", "officer_2", "guard_1974", "guard_1961"]; var g := []; var eye := A + Vector3(0.05, TOP + 0.45, 0.74); const GAP := 1.74
 	for i in 8: var m := _who(st, kinds[i], A + Vector3(0, TOP - 2.45 - i * GAP, -0.40), 0.0, 2 if i < 3 else 1); m.auto = true; m.loop("climb", 0.02); m.look_at_point(eye); g.append(m)
-	var sp := SpotLight3D.new(); sp.light_color = Color(1.0, 0.94, 0.82); sp.light_energy = 6.0; sp.spot_range = 22.0; sp.spot_attenuation = 0.45; sp.spot_angle = 21.0; sp.spot_angle_attenuation = 0.7; sp.shadow_enabled = true; st.D.add_child(sp); st.every(func(_t: float, _d: float) -> void: sp.global_transform = st.base * Transform3D(Basis(Vector3.RIGHT, 0.02), Vector3(0.0, 0.03, 0.0))); state.flash = false; st.undo.append(func() -> void: state.flash = true)
-	st.cut(eye + Vector3(0, 0.15, 0.10), A + Vector3(0, TOP + 0.3, -0.9)); await st.move(eye, A + Vector3(0, TOP - 1.0, -0.36), 1.5); st.mark("key")
-	await st.wait(0.8); _zoom(st, -14.0, 1.9); await st.move(eye, A + Vector3(0, TOP - 3.0, -0.40), 1.9); await st.wait(0.5)
+	var sp := SpotLight3D.new(); sp.light_color = Color(1.0, 0.94, 0.82); sp.light_energy = 6.0; sp.spot_range = 22.0; sp.spot_attenuation = 0.45; sp.spot_angle = 28.0; sp.spot_angle_attenuation = 0.7; sp.shadow_enabled = true; st.D.add_child(sp); st.every(func(_t: float, _d: float) -> void: sp.global_transform = st.base * Transform3D(Basis(Vector3.RIGHT, 0.09), Vector3(0.0, 0.03, 0.0))); state.flash = false; st.undo.append(func() -> void: state.flash = true)
+	st.cut(eye + Vector3(0, 0.15, 0.10), A + Vector3(0, TOP + 0.3, -0.9)); await st.move(eye, A + Vector3(0, TOP - 1.0, -0.36), 1.2); st.mark("key")
+	await st.wait(0.8); _zoom(st, -14.0, 1.9); await st.move(eye, A + Vector3(0, TOP - 2.45, -0.40), 1.9); await st.wait(0.15)
 	for i in 8: var m: Person = g[i]; var y0 := m.position.y; st.later(0.16 * (7 - i), func() -> void: m.loop("climb", -1.0); st.tw(0.75, func(k: float) -> void: m.position.y = y0 - 0.28 * k); st.later(0.78, func() -> void: m.loop("climb", 0.02)))
 	await st.wait(2.1); st.mark("peak"); _zoom(st, -6.0, 1.5); await st.move(eye, A + Vector3(0, TOP - 0.90, -0.12), 1.5); await st.wait(1.1)
 
@@ -351,7 +368,9 @@ func stolefish() -> void:
 	await st.wait(0.8); st.move(A + Vector3(0, 1.45, -1.05), A + Vector3(0, 1.22, -3.6), 2.6); await st.wait(1.7)
 	for i in 6: st.later(0.14 * i, func() -> void: g[i].act("cap_off"); g[i].look_at_point(A + Vector3(0, 1.1, -1.4)))
 	# he has a look at them, over the rim
-	var fi: Node3D = st.you.both.left.find_child("fish*", true, false); if fi: fi.visible = true; var f0 := fi.transform; st.later(1.1, func() -> void: st.tw(0.8, func(k: float) -> void: fi.transform = f0.interpolate_with(Transform3D(Basis(Vector3.UP, 0.7) * Basis(Vector3.RIGHT, -0.95), Vector3(0, 0.112, 0)), k)))
+	var fi: Node3D = st.you.both.left.find_child("fish*", true, false); if fi: fi.visible = true
+	var rise := func(k: float) -> void: fi.transform = Transform3D(Basis(Vector3.UP, 0.7 + 1.3 * (1.0 - k) + 0.10 * sin(k * 11.0)) * Basis(Vector3.RIGHT, -0.95), Vector3(0, 0.034 + 0.078 * k, 0))
+	if fi: rise.call(0.0); st.later(0.55, func() -> void: st.snd.one("bubble", -8, 1.4, A + Vector3(0, 1.2, -1.2)); st.tw(1.25, rise))
 	await st.wait(2.3); st.mark("peak"); await st.wait(1.4)
 
 ## The lift opens at once. Half of them is dressed.

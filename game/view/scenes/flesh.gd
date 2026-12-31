@@ -28,10 +28,10 @@ func breathesin() -> void:
 	var c := st.load_set("dark"); var S := 34.0; var m := Mouth.new(); c.add_child(m); m.build(S, false); m.own_time = false; m.smile(1.0); m.open(0.0); m.pace = 9.0; for i in 40: m.breathe(0.05)
 	m.pace = 1.2; var foot := Vector3(0, -0.47, -0.42) # where the edge of the lower front teeth is to be
 	var lay := func() -> void: # the lower jaw lies in the floor; it is the head that opens
-		var a: float = -m.jaw.rotation.x; m.basis = Basis(Vector3.RIGHT, a); m.position = foot - Vector3(0, -0.0030, -0.0062) * S; var j := Mouth.JAW * S; m.position += j - m.basis * j
+		var a: float = -m.jaw.rotation.x; m.basis = Basis(Vector3.RIGHT, a); m.position = foot - Vector3(0, -0.0030, -0.0062) * S; var j := Mouth.JAW * S; m.position += j - m.basis * j; m.position.z -= 1.15 * (1.0 - smoothstep(0.30, 1.70, st.room.door_angle)) # it comes up to the door as the door gives way
 	_uvula(m); lay.call(); var heat := c.lamp(Color(1.0, 0.30, 0.20), 0.0, Vector3(0, 0.55, -2.3), 5.0, true); var edge := c.lamp(Color(1.0, 0.86, 0.72), 0.5, Vector3(0.35, 1.5, 0.15), 2.6)
 	st.every(func(t: float, d: float) -> void: m.breathe(d); lay.call(); heat.light_energy = (0.25 + 2.4 * m.now.open) * (1.0 + 0.16 * sin(t * 1.35)))
-	st.move(Vector3(-0.12, 1.50, 0.42), Vector3(0, 0.35, 2.3), 1.5); await st.wait(1.0); st.sfx("creak"); st.swing(1.95, 2.4); await st.wait(2.0); st.mark("reveal"); st.snd.one("breath", 3, 0.5); await st.wait(1.0)
+	st.move(Vector3(-0.12, 1.50, 0.42), Vector3(0, 0.35, 2.3), 1.5); await st.wait(1.0); st.sfx("creak"); st.swing(1.95, 2.2); await st.wait(2.1); st.mark("reveal"); st.snd.one("breath", 3, 0.5); await st.wait(0.45)
 	m.open(0.9); st.shake = 0.12; st.mark("key"); await st.move(Vector3(0, 0.74, 1.38), Vector3(0, 0.52, 3.9), 2.6); st.mark("peak"); await st.move(Vector3(0, 0.44, 2.35), Vector3(0, 0.05, 4.9), 2.6); st.snd.one("breath", 3, 0.42)
 	st.mark("resolve"); await st.wash(Color(0.05, 0.005, 0.005), 1.0, 0.8)
 
@@ -95,15 +95,25 @@ func _on_desk(b: Vector3, id: String, x: float, z: float, yaw: float) -> void:
 
 ## The desk plays you.
 func simondidnt() -> void:
-	st.hide_hands = true; st.sfx("note", 1); await st.move(Vector3(-0.05, 1.62, -0.72), Vector3(-0.05, 1.02, -1.42), 1.1); var th := Mats.flat(Color(0.75, 0.75, 0.7), 0.8)
+	st.hide_hands = true; st.sfx("note", 1); var C := (st.pos("colour_0") + st.pos("colour_1") + st.pos("colour_2") + st.pos("colour_3")) / 4.0; var th := Mats.flat(Color(0.90, 0.88, 0.80), 0.7, 0, 0.55, Color(1.0, 0.95, 0.82)); var glow := st.light(1, Color.WHITE, 0.0, C + Vector3(0, 0.30, 0.10)); glow.light_specular = 0.1; st.undo.append(func() -> void: glow.light_specular = 0.5)
+	st.light(0, Color(0.80, 0.92, 1.0), 0.55, C + Vector3(0.25, 0.95, 0.70)).light_specular = 0.15; var arms := []; var g := {on = 0.0, down = {}, play = 0.0, lit = 0.0}
 	for sx: float in [-1.0, 1.0]:
-		var a := Arm.new(); st.D.add_child(a); a.build(sx < 0.0); var s := []; var up := 1.0 if sx < 0.0 else 2.3
-		for i in 5: s.append(st.D.cyl(th, 0.0006, 3.0, Vector3.ZERO))
-		st.every(func(t: float, _d: float) -> void:
-			var k := smoothstep(up, up + 0.55, st.T - 1.0); var j := sin(t * 5.0 + sx) * k; a.global_transform = st.base; var p := Hands.shape("rest")
-			for f in 4: p[6 + f * 4] += 26.0 * k * (0.5 + 0.5 * sin(t * 6.3 + f * 1.9 + sx)) - 18.0 * k
-			var w := Transform3D(Basis(Vector3.UP, -sx * 0.25) * Basis(Vector3.RIGHT, -0.5 + 1.15 * k + j * 0.10) * Basis(Vector3.BACK, sx * 0.25), Vector3(sx * (0.19 + 0.01 * j), -0.46 + 0.34 * k + 0.012 * j, -0.40)); a.set_pose(p); a.put(w, Vector3(sx * 0.21, -0.34, 0.04), Vector3(sx * 0.8, -0.7, 0.15))
-			for f in 5: _string(s[f], st.base * (w * _tip(a, f + 1, p)), k))
-	await st.wait(1.6); st.mark("reveal"); st.sfx("note", 3); await st.wait(1.4); st.mark("key"); st.sfx("note", 1); await st.wait(1.6); st.mark("peak"); st.sfx("note", 4); await st.wait(1.2)
+		var a := Arm.new(); st.D.add_child(a); a.build(sx < 0.0); a.layer(1 | Player.IN_HAND); var s := []; for i in 5: s.append(st.D.cyl(th, 0.0015, 3.0, Vector3.ZERO)); s[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var q := {k = 0.0, v = 0.0, to = 0.0}; arms.append(q)
+		st.every(func(t: float, d: float) -> void: # hung up by the fingertips: it is pulled up with a jerk, swings a little and falls when it is let go
+			var n := 4; for i in n: q.v += ((float(q.to) - float(q.k)) * 210.0 - float(q.v) * 13.0) * d / n; q.k += float(q.v) * d / n
+			q.k = maxf(q.k, -0.03); var k: float = q.k; var play := float(g.play) * k; var p := Hands.shape("rest"); a.global_transform = st.base
+			for f in 4: p[6 + f * 4] += -16.0 * k + 30.0 * play * (0.5 + 0.5 * sin(t * 8.5 + f * 1.7 + sx))
+			var at := C + Vector3(0.07 + sx * (0.235 + 0.02 * k), 0.028 + 0.25 * k + 0.004 * sin(t * 2.0 + sx) * k, 0.235 - 0.02 * k); var w := st.base.affine_inverse() * Transform3D(Basis(Vector3.UP, -sx * (0.12 + 0.12 * k)) * Basis(Vector3.RIGHT, 0.24 + 0.86 * k + 0.02 * float(q.v)) * Basis(Vector3.BACK, sx * 0.14 * k), at); w = Transform3D(Basis(Vector3.RIGHT, -0.4), Vector3(sx * 0.26, -0.72, -0.24)).interpolate_with(w, smoothstep(0.75, 1.35, st.T)) # you lay them on the desk yourself; that is the last thing they do for you
+			a.set_pose(p); a.put(w, Vector3(sx * 0.21, -0.38, 0.06), Vector3(sx * 0.8, -0.7, 0.15)); for f in 5: _string(s[f], st.base * (w * _tip(a, f + 1, p)), g.on))
+	st.every(func(_t: float, d: float) -> void: # nobody touches them
+		for c: int in g.down.keys(): g.down[c] -= d; st.room.press_part("colour_%d" % c); st.room.pressed["colour_%d" % c] = 0.5; st.room.col_lit[c] = 0.2; if g.down[c] <= 0.0: g.down.erase(c)
+		g.lit = maxf(0.0, float(g.lit) - d * 2.2); glow.light_energy = 0.9 * float(g.lit))
+	# green is the left arm and red the right one. Blue and yellow let go of them
+	var press := func(cs: Array) -> void: for c: int in cs: g.down[c] = 0.34; g.lit = 1.0; glow.light_color = Room.COLS[c]; st.snd.one("tone%d" % c, 0, 1, st.pos("colour_%d" % c)); arms[c % 2 if c < 2 else c - 2].to = 1.0 if c < 2 else 0.0
+	await st.move(C + Vector3(0.07, 0.66, 0.70), C + Vector3(0.07, 0.10, 0.02), 1.2); await st.tw(0.45, func(k: float) -> void: g.on = k, Stage.OUT); await st.wait(0.15)
+	press.call([0]); await st.wait(0.25); st.mark("reveal"); await st.wait(0.75); press.call([1]); st.sfx("note", 3); await st.wait(0.25); st.mark("key"); await st.wait(0.65)
+	for b: Array in [[[2], 0.42], [[0], 0.42], [[3], 0.36], [[1], 0.36], [[2, 3], 0.42]]: press.call(b[0]); await st.wait(b[1])
+	press.call([0, 1]); st.sfx("note", 4); st.mark("peak"); st.tw(0.5, func(k: float) -> void: g.play = k); st.move(C + Vector3(0.07, 0.70, 0.76), C + Vector3(0.07, 0.17, 0.02), 1.5); await st.wait(1.5)
 func _tip(a: Arm, f: int, p: PackedFloat32Array) -> Vector3: var g := a.finger(f, p)[2]; var q := g.origin - g.basis.z.normalized() * 0.006; return Vector3(-q.x, q.y, q.z) if a.flip else q
 func _string(o: MeshInstance3D, at: Vector3, k: float) -> void: o.global_transform = Transform3D(Basis(), at + Vector3(0, 1.5 + 0.6 * (1.0 - k), 0)); o.visible = k > 0.02
