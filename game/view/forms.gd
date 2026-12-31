@@ -227,10 +227,10 @@ func _yes(p: Paper, name: String, key: String, yes := "Yes", no := "No", at := 5
 ## The picture's own size in pixels, before it is spread over the window: what main._scale() makes of the level and of this slider.
 func drawn() -> Vector2i:
 	var win: Vector2 = Vector2(main.get_window().size) if main and main.is_inside_tree() else Vector2(1920, 1080); var cap: float = 540.0 if main.sett.get("low", false) else [720.0, 1080.0, 1440.0, 2160.0][clampi(int(main.sett.quality), 0, 3)]
-	return Vector2i((win * clampf(minf(1.0, cap / maxf(1.0, win.y)) * float(main.sett.scale), 0.3, 1.0)).round())
+	return Vector2i((win * clampf(minf(1.0, cap / maxf(1.0, win.y)) * float(main.sett.scale) * (main.pace.factor() if main.get("pace") else 1.0), 0.25, 1.0)).round())
 func _part_a(p: Paper) -> void:
 	_choose(p, "Level", "quality", LEVELS, [0, 1, 2, 3]); _choose(p, "Window", "fullscreen", ["Whole screen", "In a frame"], [true, false]); _choose(p, "Frames", "fps", ["No limit", "30", "60", "120", "144"], [0, 30, 60, 120, 144]); _yes(p, "Wait for the screen, so it does not tear", "vsync")
-	var d := drawn(); var y := y_ + 56.0; _slide(p, "Drawn at", "scale", 0.5, 1.0, "half", "full", 32.0); p.hand("h_quick", 34, Vector2(322, y + 18), "%d x %d pixels" % [d.x, d.y], Paper.BLUE)
+	var d := drawn(); var y := y_ + 56.0; _slide(p, "Drawn at", "scale", 0.5, 1.0, "half", "full", 32.0); p.hand("h_quick", 34, Vector2(322, y + 18), "%d x %d pixels" % [d.x, d.y], Paper.BLUE); _yes(p, "Draw it smaller when it gets slow", "auto")
 	_slide(p, "Brightness", "bright", 0.6, 1.8, "darker", "brighter"); _slide(p, "Width of view", "fov", 60.0, 95.0, "narrow", "wide"); _slide(p, "Grain", "grain", 0.0, 1.0, "none", "a lot"); _slide(p, "Colour edges", "fringe", 0.0, 1.0, "none", "a lot"); _slide(p, "Sharpness", "sharp", 0.0, 1.0, "soft", "hard")
 ## A table: one line for each thing, one column for each level. A pencil ring shows what the level has chosen.
 func _part_b(p: Paper) -> void:

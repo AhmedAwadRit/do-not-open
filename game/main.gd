@@ -39,6 +39,7 @@ var hint_text := ""
 var frames := 0
 var frame_sum := 0.0
 var tuning := false
+var pace = preload("res://view/pace.gd").new() ## draws smaller when the card cannot keep up
 var testing := false
 var after_card := false
 
@@ -62,7 +63,7 @@ func _ready() -> void:
 	snd = Audio.new(); add_child(snd); snd.build(); await get_tree().process_frame
 	stage = Stage.new(); add_child(stage); stage.build(room, you, ui, snd)
 	title = Title.new(); add_child(title); title.build(self); forms.main = self
-	_listen(); _dots(); tuning = int(sett.quality) < 0; apply(); go_home()
+	_listen(); _dots(); tuning = int(sett.quality) < 0; pace.watch([get_viewport().get_viewport_rid(), room.cctv.get_viewport_rid()] as Array[RID]); apply(); go_home()
 	wait_label.queue_free()
 	ui.load_icons()
 	print("The room is ready.")   # the release job waits for this line
@@ -219,6 +220,7 @@ func _card(e: Dictionary, is_new: bool) -> void:
 # ------------------------------------------------------------------ settings
 func set_opt(k: String, v) -> void:
 	if k == "quality" and int(v) != int(sett.quality): tuning = false
+	if k in ["quality", "auto", "scale", "fps", "shadows", "reflections", "fog", "light", "ao", "aa", "torch"]: pace.reset()
 	if k == "fov": v = int(v)
 	sett[k] = v; apply(k); Store.write(g.save, sett); paper.turn()
 	if k not in ["bright", "volume", "sens", "fov"]: snd.one("scrape", -14, 1.3)
@@ -249,7 +251,7 @@ func _quality(q: int) -> void:
 	Chamber.shadows = sh; room.light_monitor.shadow_enabled = sh >= 1; room.light_lift.shadow_enabled = sh >= 1; room.cctv_every = [0.10, 0.066, 0.04, 0.04][q]; room.quality(li, rf, _own("fx", q)); you.torch.set_quality(_own("torch", q)); you.torch.lit_room = room.passes_light()
 func _scale() -> void:
 	var vp := get_viewport(); var cap: float = [720.0, 1080.0, 1440.0, 2160.0][clampi(int(sett.quality), 0, 3)]; if sett.get("low", false): cap = 540.0
-	var s := clampf(minf(1.0, cap / maxf(1.0, get_window().size.y)) * float(sett.scale), 0.3, 1.0); if paper.shown: s = maxf(s, minf(1.0, (1080.0 if int(sett.quality) < 1 else 2160.0) / maxf(1.0, get_window().size.y))) # a page in your hand is read, so it is drawn whole
+	var s := clampf(minf(1.0, cap / maxf(1.0, get_window().size.y)) * float(sett.scale) * pace.factor(), 0.25, 1.0); if paper.shown: s = maxf(s, minf(1.0, maxf(1080.0, [1080.0, 1440.0, 1440.0, 2160.0][clampi(int(sett.quality), 0, 3)] * pace.factor()) / maxf(1.0, get_window().size.y))) # a page in your hand is read, so it is drawn finer than the room
 	var m := Viewport.SCALING_3D_MODE_BILINEAR if s > 0.99 or RenderingServer.get_current_rendering_method() == "gl_compatibility" else Viewport.SCALING_3D_MODE_FSR
 	if vp.scaling_3d_mode != m: vp.scaling_3d_mode = m
 	if absf(vp.scaling_3d_scale - s) > 0.001: vp.scaling_3d_scale = s; ui.set_fx("lines", float(get_window().size.y))
@@ -267,6 +269,7 @@ func _tune(dt: float) -> void:
 func _process(dt: float) -> void:
 	if mode == LOADING: return
 	dt = minf(dt, 0.1); t += dt; _mouse(); _scale(); _tune(dt)
+	if sett.auto and not testing and not tuning and mode in [MENU, PLAY, SCENE] and not paper.shown: pace.tick(dt, int(sett.quality), int(sett.fps))
 	black = move_toward(black, black_to, dt * (1.6 if black_to < black else 2.4)); cover_ui.color.a = black
 	if mode == PLAY and focused: g.tick(dt)
 	if mode == PLAY: _holding(dt)

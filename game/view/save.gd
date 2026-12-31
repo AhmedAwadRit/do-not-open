@@ -6,7 +6,7 @@ const PATH := "user://guard0417.json"
 static var ephemeral := false ## tests keep nothing
 
 static func defaults() -> Dictionary:
-	return {quality = -1, fullscreen = true, vsync = true, fps = 0, scale = 1.0, bright = 1.0, fov = 70, grain = 0.4, fringe = 0.3, sharp = 0.3,
+	return {quality = -1, fullscreen = true, vsync = true, fps = 0, scale = 1.0, auto = true, bright = 1.0, fov = 70, grain = 0.4, fringe = 0.3, sharp = 0.3,
 		shadows = -1, reflections = -1, fog = -1, textures = -1, light = -1, ao = -1, aa = -1, torch = -1, fx = -1, # -1: whatever the quality level says
 		sens = 1.0, invert = false, calm = false,
 		volume = 0.8, v_voice = 1.0, v_effects = 1.0, v_ambience = 1.0, v_music = 1.0, v_ui = 1.0, night = false,
