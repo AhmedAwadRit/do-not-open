@@ -25,7 +25,7 @@ func _ready() -> void:
 	for id in ["card", "card_signed"]: check("there is something to hold for " + id, m.room.item(id).get_child_count() > 0)
 	# paper, coat, steam
 	m.you.place(Vector3(-1.15, 0, 0.0), 1.57, -0.75); await sec(0.3); shot("f_wall_shut"); check("the wall is whole", not m.room.finds.paper.visible)
-	g.state.thermo = 36; await sec(3.0); shot("f_wall_half"); await sec(4.6); shot("f_wall_open"); check("the paper rolls back in the heat", m.room.finds.paper.visible and m.room.k.lining > 0.99); g.state.thermo = 19; await sec(7.4); check("and lies down again", not m.room.finds.paper.visible)
+	g.state.thermo = 36; await sec(3.0); shot("f_wall_half"); await till(func() -> bool: return m.room.k.get("lining", 0.0) > 0.99); shot("f_wall_open"); check("the paper rolls back in the heat", m.room.finds.paper.visible and m.room.k.lining > 0.99); g.state.thermo = 19; await till(func() -> bool: return not m.room.finds.paper.visible); check("and lies down again", not m.room.finds.paper.visible)
 	m.you.place(Vector3(-0.9, 0, -0.9), 1.57, -0.2); await sec(0.3); shot("f_coat0"); g.state.tags.coataside = true; await sec(1.6); shot("f_coat1"); check("the coat goes aside", absf(m.room.n.coat.basis.get_euler().z - m.room.home("coat").basis.get_euler().z) > 0.05 or not m.room.n.coat.basis.is_equal_approx(m.room.home("coat").basis)); g.state.tags.coataside = false
 	m.you.place(Vector3(-1.45, 0, -0.22), 1.57, -0.03); g.effect("steam", "mirror"); await sec(0.5); shot("f_steam"); check("the mirror steams up", m.room.finds.mist.visible)
 	# channel five
@@ -35,8 +35,8 @@ func _ready() -> void:
 	var fresh: int = g.save.seen.size(); m.notebook(); await sec(0.8)
 	check("the notebook opens", m.paper.shown); shot("f_notebook"); m.paper_back(); await sec(0.5); check("and shuts, and all of it has been read", not m.paper.shown and g.save.read_upto == fresh)
 	# not hidden by any cover, but nobody could reach them before: the cat sat outside the building, the pizza lay too deep in the lift
-	g.state.screen = true; g.state.cat = "room"; m.you.place(Vector3(0.1, 0, -0.6), 0.0); await sec(0.4); await look("cat"); check("the cat is in the room", hit("cat")); shot("f_cat"); g.state.cat = "away"
-	g.state.pizza_at = g.state.t; m.you.place(Vector3(-1.75, 0, 0.80), 1.57); await sec(2.0); await calm(); await look("p_pizza"); check("the pizza can be reached", hit("p_pizza")); shot("f_pizza"); g.state.pizza_at = null
+	g.state.screen = true; g.state.cat = "room"; m.you.place(Vector3(1.05, 0, -0.75), 0.0); await sec(0.8); await look("cat"); check("the cat is in the room", hit("cat")); shot("f_cat"); g.state.cat = "away"
+	g.state.pizza_at = g.state.t; m.you.place(Vector3(-1.85, 0, 0.80), 1.57); await till(func() -> bool: return m.room.k.lift > 0.95); await calm(); await look("p_pizza"); check("the pizza can be reached", hit("p_pizza")); shot("f_pizza"); g.state.pizza_at = null
 	g.give("card"); g.hold("card"); m.you.place(Vector3(0.0, 0, 0.3), PI); await sec(1.0); shot("f_card")
 	# without the covers
 	await night(false)
@@ -70,5 +70,10 @@ func reads(id: String, arg, from: Vector2, doc: String) -> void:
 func check(what: String, ok: bool) -> void:
 	print("  ok  " if ok else "  !!  ", what)
 	if not ok: bad += 1
+## A slow machine needs longer for the same second of the game.
+func till(done: Callable) -> void:
+	for i in 400:
+		if done.call(): return
+		await sec(0.1)
 func sec(s: float) -> void: await get_tree().create_timer(s).timeout
 func shot(n: String) -> void: if out: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_jpg(out + "/" + n + ".jpg", 0.9)
