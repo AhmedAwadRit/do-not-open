@@ -6,6 +6,7 @@ uniform float power = 1.0;
 uniform float snow = 0.0;
 uniform float roll = 0.0;
 uniform float gain = 1.0;
+uniform float swim = 0.0; // the picture has not been set: it leans and drifts
 uniform float lines = 312.0;
 uniform float hiss = 0.035;
 uniform vec2 grid = vec2(640.0, 408.0);
@@ -20,6 +21,7 @@ void fragment() {
 	vec2 c = UV - 0.5; float r2 = dot(c, c); vec2 uv = 0.5 + c * (1.0 + 0.09 * r2);
 	float t = TIME; float line = floor(uv.y * lines);
 	uv.y = fract(uv.y + roll);
+	uv = mix(uv, vec2(uv.x + (uv.y - 0.5) * 0.035 + 0.009 * sin(uv.y * 11.0 + t * 1.7) + 0.004 * sin(uv.y * 31.0 - t * 2.3), 0.5 + (uv.y - 0.5) * 1.05), swim);
 	uv.x += (h(vec2(line, floor(t * 25.0))) - 0.5) * (0.0008 + 0.012 * snow) + 0.0006 * sin(uv.y * 9.0 + t * 1.3);
 	float py = uv.y * lines, near = (floor(py) + 0.5) / lines; float soft = clamp(fwidth(py) * 1.4 - 0.35, 0.0, 1.0);
 	float v = signal(vec2(uv.x, mix(near, uv.y, soft)));

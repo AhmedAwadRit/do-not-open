@@ -37,6 +37,7 @@ var mon_label: Label
 var mon_label2: Label
 var mon_pic: TextureRect
 var mon_big: Label
+var tube: Tube ## the programs of the big monitor
 var screen_mat: ShaderMaterial
 var body: Person ## your own body, seen only by cameras
 var figure: Person
@@ -215,6 +216,7 @@ func _screen() -> void:
 	mon_pic = TextureRect.new(); mon_pic.texture = cctv.get_texture(); mon_pic.size = Vector2(640, 408); mon.add_child(mon_pic)
 	var f: Font = load("res://assets/fonts/vt323.ttf")
 	mon_label = _mon_text(f, 32, Vector2(26, 14)); mon_label2 = _mon_text(f, 32, Vector2(26, 356)); mon_big = _mon_text(f, 64, Vector2(0, 160)); mon_big.size = Vector2(640, 80); mon_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tube = Tube.new(); tube.pic = cctv.get_texture(); mon.add_child(tube)
 	screen_mat = ShaderMaterial.new(); screen_mat.shader = load("res://shaders/screen.gdshader"); screen_mat.set_shader_parameter("feed", mon.get_texture())
 	Mats.swap(n.screen, "screen", screen_mat)
 	body = Person.new(); add_child(body); body.build("guard"); body.layers(V_BODY)
@@ -586,6 +588,8 @@ func _cctv(dt: float, s: Dictionary, cam: Camera3D) -> void:
 		if visitor: visitor.look_at_point(cam.global_position)
 	body.visible = not s.hiding
 	if not g.monitor_on(): return
+	var covered := tube.follow(g, dt); screen_mat.set_shader_parameter("swim", 0.0 if s.mon.sharp or covered else 1.0)
+	if covered and not s.mon.last: return
 	var h := int(s.t)
 	mon_label.text = ["", "CAM 1  DOOR", "CAM 2  LIFT", "CAM 3  CORRIDOR", "CAM 4", "CAM 5"][s.ch]; mon_label2.text = "%02d:%02d:%02d  21-12-%d%s" % [floori(h / 60.0), h % 60, int(fmod(s.real, 60.0)), s.year, "  REC" if fmod(t, 1.2) < 0.7 else ""]
 	var seen: bool = s.over or cam == null or _glass_seen(cam)
