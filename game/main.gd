@@ -228,7 +228,7 @@ func _ended(id: String, is_new: bool, e: Dictionary) -> void:
 	before = {cam = you.cam.global_transform, room = room.remember()}; stage.play(e, func(): _card(e, is_new))
 	if id == "nothingleft": snd.warm = true
 func _card(e: Dictionary, is_new: bool) -> void:
-	stage.settle(); mode = CARD; aim = Vector2(0.5, 0.5); paper.open(func(p): forms.report(p, e, is_new), true); ui.lines.clear()
+	paper.more = stage.settle(); mode = CARD; aim = Vector2(0.5, 0.5); paper.open(func(p): forms.report(p, e, is_new), true); ui.lines.clear()
 	var fx: String = e.scene.get("fx", ""); var dr: String = e.scene.get("door", ""); var dark := fx in ["darkguards", "blackout", "off", "alarm", "static", "behind", "reflection", "drill"] or dr in ["dark", "hell", "mouth", "grin", "void"]; var warm := fx in ["confetti", "daylight", "plant", "fish"] or dr in ["light", "party", "cats", "bedroom", "cosy", "hallway", "nook", "outside"]
 	snd.one("end_" + ("warm" if warm else "dark" if dark else "flat" if e.scene.has("fade") else "odd"), -3); snd.one("stampdown", -2, 1.0 if is_new else 0.86, Vector3.INF, 1.08); if is_new: snd.one("newending", -8, 1, Vector3.INF, 1.3)
 

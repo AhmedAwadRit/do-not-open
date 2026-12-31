@@ -493,13 +493,18 @@ func _run(sc: Dictionary) -> void:
 func skip() -> void:
 	if active and not done: done = true; on_card.call()
 
-## The report is on its way: let go of anything that would colour or hide the paper.
-func settle() -> void:
+## The report is on its way: let go of anything that would colour or hide the paper. Gives back how much its own lamp has to make up for.
+func settle() -> float:
 	var a := washed.a; var c := washed; var was := {}
 	for k in ["off", "lids", "peep", "slats", "grille", "frost", "mono", "warp"]: was[k] = ui.get_fx(k)
 	if was.off > 0.0: room.dim = 0.0; g.state.flash = false
 	for o: Node in [D, ch]: if o: for l: Light3D in o.find_children("*", "Light3D", true, false): var on := l.visible; l.visible = false; l.light_cull_mask &= ~Paper.PAGE; l.visible = on # a report is read by its own lamp
+	var at := base * Vector3(0, 0, -0.4); var fill := 0.0
+	for l in room.light_fx: # the two lamps of the room that scenes move about: too near or too strong, they burn a hole into the page
+		var d := maxf(l.global_position.distance_to(at), 0.02); var there := l.light_energy * pow(maxf(1.0 - pow(d / l.omni_range, 4.0), 0.0), 2.0) * pow(d, -l.omni_attenuation)
+		if there > (0.5 if d < 0.7 else 2.0): var on := l.visible; l.visible = false; l.light_cull_mask &= ~Paper.PAGE; l.visible = on; fill = 0.16
 	tw(0.7, func(k): washed = Color(c, lerpf(a, minf(a, 0.22), k)); for q in was: if was[q] > 0.0 and q != "mono": fx(q, was[q] * (1.0 - k)))
+	return fill
 
 func update(dt: float, t: float) -> void:
 	if ch: ch.update(dt)
@@ -530,6 +535,6 @@ func stop() -> void:
 	if is_instance_valid(gone): gone.queue_free()
 	if D: D.queue_free(); D = null
 	room.visible = true; room.light_chamber.light_energy = 0.0; room.n.door_leaf.remove_meta("held"); you.rig.visible = true; you.free = false; you.ink.all = 0.0; snd.disco = false; snd.rain = false
-	for l in room.light_fx: l.light_energy = 0.0
+	for l in room.light_fx: l.light_energy = 0.0; l.visible = false; l.light_cull_mask |= Paper.PAGE
 	for k in ["mono", "warp", "off", "lids", "peep", "slats", "grille", "frost"]: fx(k, 0.0)
 	fx("wash", Color(0, 0, 0, 0)); fx("tint", Vector3.ONE); fx("grain", grain)

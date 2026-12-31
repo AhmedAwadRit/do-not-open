@@ -282,7 +282,8 @@ func letgo() -> void:
 		var k: float = q[0]; var me := from.lerp(to, k); var b := absf(sin(t * 5.4)) * 0.018; var fwd := (aim - me) * Vector3(1, 0, 1); fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var wide := lerpf(0.56, 0.40, smoothstep(0.35, 0.75, k)); var on := smoothstep(0.0, 1.0, clampf(t / 0.8, 0.0, 1.0))
 		for i in 2: var s := -1.0 if i == 0 else 1.0; g[i].position = Vector3(me.x, 0, me.z) + fwd * lerpf(0.20, 0.72, on) + side * s * (wide + 0.5 * (1.0 - on)); g[i].position.z = maxf(g[i].position.z, 0.50) if g[i].position.x < -1.9 else g[i].position.z
 		st.base = Stage.look(me + Vector3(0, b, 0.012 * sin(t * 5.4)), aim - Vector3(0, 0.10, 0), 0.035 * sin(t * 2.7)))
-	await st.wait(0.4); st.mark("reveal"); await st.wait(0.5); st.mark("key"); await st.tw(4.3, func(k: float) -> void: q[0] = k, Stage.LIN); st.room.lift_force = 0.0; st.sfx("ding"); await st.wait(0.35); st.mark("peak"); await st.wait(1.0); st.sfx("liftmove"); st.bob = 0.4; await st.wait(0.8)
+	await st.wait(0.4); st.mark("reveal"); await st.wait(0.5); st.mark("key"); await st.tw(4.3, func(k: float) -> void: q[0] = k, Stage.LIN); st.room.lift_force = 0.0; st.sfx("ding"); await st.wait(0.35); st.mark("peak"); for p: Person in g: p.express("sad", 0.5)
+	await st.wait(0.45); (g[1] as Person).look_at_point(st.base.origin); await st.wait(0.5); st.sfx("liftmove"); st.bob = 0.4; (g[0] as Person).look_at_point(st.base * Vector3(-0.9, -1.1, -1.2)); (g[0] as Person).express("purse", 0.35); await st.wait(1.0) # one looks at you at last, the other cannot any more
 
 ## A floor that is not on the panel. The room is on the screen now, and somebody steps out of the lift.
 func promotion() -> void:

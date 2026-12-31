@@ -24,6 +24,7 @@ var card: Node3D
 var clip: Array[Node3D] = []
 var page_mesh: Node3D
 var light: SpotLight3D
+var more := 0.0 ## more of its own light, where the lamps of a scene had to be shut out
 const PAGE := 1 << 14 ## visual layer of what you read: lamps that belong to a scene are told to leave it alone
 var mat := StandardMaterial3D.new()
 var draw_page := Callable() ## called with this paper to draw itself
@@ -79,7 +80,7 @@ func open(page: Callable, card_ := false) -> void:
 	if not shown: k = 0.0
 	shown = true; visible = true
 
-func close() -> void: shown = false; over = -1; grabbed = -1; words = []
+func close() -> void: shown = false; more = 0.0; over = -1; grabbed = -1; words = []
 
 func turn() -> void: dirty = true
 
@@ -90,7 +91,7 @@ func update(dt: float, aim: Vector2, cam: Camera3D) -> void:
 	var want := clampf(ceilf(cam.get_viewport().get_visible_rect().size.y / 930.0 * 4.0) / 4.0, 1.0, 3.0)
 	if want != q or vp.size.x != roundi(PX.x * want): q = want; vp.size = Vector2i(PX * q); pad.scale = Vector2(q, q); dirty = true
 	age += dt; tilt = tilt.lerp((aim - Vector2(0.5, 0.5)), 1.0 - exp(-dt * 6.0))
-	var size := (cam.fov / 70.0); position = Vector3(rest.x, rest.y + (0.0 if as_card else 0.012) - 0.34 * (1.0 - e), rest.z) * Vector3(1, 1, 1.0 / maxf(0.2, tan(deg_to_rad(cam.fov * 0.5)) / tan(deg_to_rad(23.5)))); rotation = Vector3(-0.5 * (1.0 - e) + tilt.y * -0.10, tilt.x * -0.14, 0.012 - 0.06 * (1.0 - e)); light.light_energy = 0.20 * e * size
+	var size := (cam.fov / 70.0); position = Vector3(rest.x, rest.y + (0.0 if as_card else 0.012) - 0.34 * (1.0 - e), rest.z) * Vector3(1, 1, 1.0 / maxf(0.2, tan(deg_to_rad(cam.fov * 0.5)) / tan(deg_to_rad(23.5)))); rotation = Vector3(-0.5 * (1.0 - e) + tilt.y * -0.10, tilt.x * -0.14, 0.012 - 0.06 * (1.0 - e)); light.light_energy = (0.30 + more) * e * size
 	var was := over; over = -1; at = _where(aim, cam)
 	if shown and k > 0.6:
 		for i in hot.size(): if (hot[i].rect as Rect2).has_point(at): over = i

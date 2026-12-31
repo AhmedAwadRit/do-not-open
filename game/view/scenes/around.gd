@@ -231,7 +231,9 @@ func underfoot() -> void:
 		var a := minf(k, 1.0); var b := clampf(k - 1.0, 0.0, 1.0); var c := clampf(k - 2.0, 0.0, 1.0); var on := Vector3(home.x + 0.158, 0.0, home.z - 0.034); var at := on.lerp(Vector3(0.085, 0.42, 0.50), smoothstep(0.15, 1.0, a)); at.y = 0.42 * smoothstep(0.0, 0.75, a); at = at.lerp(Vector3(0.078, 0.165, 0.535), b).lerp(Vector3(0.075, 0.045, 0.55), c)
 		fo.at = Transform3D(Basis(Vector3.UP, PI - 0.08 * a) * Basis(Vector3.RIGHT, 0.55 * sin(minf(a, 0.75) / 0.75 * PI * 0.5) - 0.33 * smoothstep(0.5, 1.0, a) - 0.17 * b - 0.05 * c), at); fo.w = smoothstep(0.0, 0.10, a); so.visible = true; so.transform = fo.at * Transform3D(Basis.from_scale(Vector3(1.06, 1.0, 0.98)), Vector3.ZERO); p.global_position.z = home.z + 0.15 * smoothstep(0.4, 2.0, k))
 	st.tw(1.0, func(k: float) -> void: under.light_energy = 0.30 + 0.6 * k; rake.light_energy = 0.30 + 0.2 * k); st.move(Vector3(0.07, 0.030, 0.56), Vector3(0.06, 1.0, 0.36), 1.0); await H._to(st, q, "k", 1.0, 1.3); st.mark("key"); st.later(0.5, func() -> void: st.mark("peak")); st.later(1.6, func() -> void: st.mark("resolve"))
-	await H._to(st, q, "k", 2.0, 1.9); await st.wait(0.24); await H._to(st, q, "k", 3.0, 0.16, Stage.IN); await st.wash(Color(0.01, 0.01, 0.01), 1.0, 0.04); await st.wait(0.7)
+	await H._to(st, q, "k", 2.0, 1.9); await st.wait(0.24); await H._to(st, q, "k", 3.0, 0.16, Stage.IN); await st.wash(Color(0.01, 0.01, 0.01), 1.0, 0.04)
+	# in the dark: room for the report, and the inspector on the way out, who has noticed nothing
+	q.k = 0.0; fo.w = 0.0; so.visible = false; under.light_energy = 0.0; rake.light_energy = 0.0; p.place(Vector3(-1.30, 0, 0.62), -PI / 2 + 0.35); p.look_at_point(Vector3(-1.7, 1.0, -0.2)); st.cut(Vector3(0.22, 0.42, 0.62), Vector3(-1.60, 1.10, 1.62)); await st.wait(0.7)
 ## One foot of somebody goes where the scene wants it. at: the middle of the sole in the world, +z towards the toes. w: how much of that
 class Foot extends SkeletonModifier3D:
 	var who: Person; var h := "r"; var w := 0.0; var at := Transform3D()
