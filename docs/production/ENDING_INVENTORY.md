@@ -661,7 +661,7 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 - Steps 5, time 3 s. Objects: none. Fair: none
 - Scene: `fx=trolley cam=turn`
 - Hint: HR is on extension 404. Complain about a colleague.
-- Report: Human Resources can't be found, but your complaint can be filed, and it is, and it is upheld. The door is ordered to attend mediation. It arrives by lift, on a trolley. It has brought notes.
+- Report: Personnel can't be found, but your complaint can be filed, and it is, and it is upheld. The door is ordered to attend mediation. It arrives by lift, on a trolley. It has brought notes.
 
 ### 068 Employee of the Month
 `employee`
@@ -1465,7 +1465,7 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 - Steps 1, time 0 s. Objects: none. Fair: shown
 - Scene: `cam=lift`
 - Hint: There is a word on the pause menu that means two things.
-- Report: You pressed the button that said Quit. The Company accepts. Your chair is wheeled away. This isn't the menu, it is Human Resources, and they would like the lanyard back.
+- Report: You pressed the button that said Quit. The Company accepts. Your chair is wheeled away. This isn't the menu, it is Personnel, and they would like the lanyard back.
 
 ### 153 Round the Back
 `cheater`

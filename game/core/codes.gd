@@ -28,7 +28,7 @@ const PASSWORD := "gerald"
 const OVERRIDE := "marzipan"
 
 const RADIO := [
-	{f = 89.1, id = "music", name = "Slow Radio"},
+	{f = 89.1, id = "music", name = "Slow Music"},
 	{f = 93.7, id = "weather", name = "Weather"},
 	{f = 97.3, id = "numbers", name = "—"},
 	{f = 101.9, id = "talk", name = "Night Talk"},
