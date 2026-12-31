@@ -31,8 +31,8 @@ void fragment() {
 	if (frost > 0.0) { // needles: two layers of thin ridges, turned against each other, and powder between them
 		vec2 p = uv * vec2(asp, 1.0); vec2 p1 = mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * p, p2 = mat2(vec2(0.39, -0.92), vec2(0.92, 0.39)) * p; p2 += 0.012 * n(p * 40.0);
 		float a = 1.0 - abs(2.0 * n(p1 * vec2(22.0, 70.0)) - 1.0), b = 1.0 - abs(2.0 * n(p2 * vec2(48.0, 170.0)) - 1.0); a *= a; b *= b;
-		float e = smoothstep(0.75 - frost * 0.6, 1.1, sqrt(r2) * 1.7 + a * 0.24 + b * 0.16 + n(p * 9.0) * 0.18);
-		col = mix(col, vec3(0.75, 0.86, 0.95) * (0.40 + 0.24 * a + 0.26 * b + 0.14 * n(p * 620.0)), e * frost);
+		float e = smoothstep(0.75 - frost * 0.6, 1.1, sqrt(r2) * 1.7 + a * 0.17 + b * 0.12 + n(p * 9.0) * 0.22 + n(p * 300.0) * 0.07);
+		col = mix(col, vec3(0.75, 0.86, 0.95) * (0.52 + 0.13 * a + 0.15 * b + 0.16 * n(p * 620.0)), e * frost);
 	}
 	col *= tint * bright;
 	col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.92, 0.98, 1.05), mono);
