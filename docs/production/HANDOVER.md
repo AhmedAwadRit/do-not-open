@@ -39,7 +39,7 @@ What somebody needs who takes this project over tomorrow.
 1. All tests above pass; `review.sh all` has been looked at.
 2. `python tools/textures.py fine`, then import (takes long the first time).
 3. `config/version` in `game/project.godot`, `docs/RELEASE.md`, size on `site/index.html`.
-4. Export: `timeout 580 bash tools/gd.sh --headless --export-release Windows "$PWD/build/DoNotOpen.exe"`. Start it on a real Windows PC, not only headless.
+4. Export **with** a picture, otherwise the shaders are not compiled into the build and first doors stop the game: `GD_TIME=900 bash tools/gd.sh --windowed --resolution 640x360 --export-release Windows "$PWD/build/DoNotOpen.exe"`. The editor then writes its own version of `game/project.godot`: put the old one back (`git show HEAD:game/project.godot > game/project.godot`). Start the build on a real Windows PC, not only headless.
 5. Push `main`, then a tag such as `v3.0.0`: GitHub builds it again, starts it on Windows and puts it on the Releases page. The page lives in the branch `gh-pages` (`site/` copied there).
 
 ## Where to look first
@@ -51,5 +51,8 @@ What somebody needs who takes this project over tomorrow.
 - A new file is not in the repository until it is committed: `S_leaves_col.png` was used for a day without being tracked. After adding assets, `git status` must be empty.
 - To change the layer of something lamps already shine on, use `Mats.relayer(thing, layer)`; setting `layers` directly makes the engine lose count of its lamps.
 - Never more than two games at a time on a PC with 16 GB, and measure only with `tools/alone.sh`.
+- Material recipes: see "No stop at a first door" in `GRAPHICS_PIPELINE.md`. A view with another kind of edges than the main picture brings the stops back.
+- A picture from a second camera that was never drawn is not black, it is whatever lay in the memory of the card. Draw it once before it can be seen.
+- A thing mirrored with a negative scale turns fronts into backs for shaders that draw both sides (`shaders/cloth.gdshader` shows what to do).
 - `python tools/textures.py fine` before a release, `fast` afterwards; both only change the `.import` files and what is imported from them.
 - Everything a scene changes in the room goes back through `st.undo`; `room.remember()` and `room.again()` bring back the moment before the ending for "see it again".
