@@ -206,7 +206,7 @@ func shred() -> void: g.save = {}; g.save.seen_intro = true; g.reset(); Store.wr
 func _ended(id: String, is_new: bool, e: Dictionary) -> void:
 	leave_focus(); you.enabled = false; you.want_zoom = false; ui.close_menu(); ui.label = {}; ui.tray = 0.0; ui.keys_hint = ""; hint_left = 0.0; if paper.shown: paper.close()
 	snd.stop_loops(); for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
-	for l in ui.lines: l.left = minf(l.left, 1.6)
+	ui.cut_short()
 	ui.notes.clear()
 	mode = SCENE; ending = e; ending_new = is_new; hover = {}; held_btn = {}; room.red_down = false; intro = 0.0; title.leave(); you.torch.flick = 0.0
 	stage.play(e, func(): _card(e, is_new))

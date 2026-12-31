@@ -142,7 +142,7 @@ func say(who: String, text: String, dur := 0.0) -> void:
 	if text.strip_edges() == "": return
 	var p := pages(text.strip_edges(), cap_px(), room_for_words()); var need := 0.0; for t: String in p: need += reading(t)
 	var stretch := maxf(1.0, dur / need)
-	for t: String in p: lines.append({who = who, text = t, left = reading(t) * stretch + 0.5, need = reading(t) * 0.8, age = 0.0, out = false, sound = false})
+	for t: String in p: lines.append({who = who, text = t, left = reading(t) * stretch + 0.5, need = reading(t) * 0.8, age = 0.0, out = false, sound = false, born = Engine.get_process_frames()})
 	while lines.size() > 12: lines.pop_front()
 
 ## Sounds, for those who do not hear them. How often it knocks is a number somebody may need.
@@ -157,7 +157,12 @@ func heard(what: String, arg = null) -> void:
 		var cam: Camera3D = host.you.cam; var to: Vector3 = cam.global_transform.affine_inverse() * (host.room.n[from] as Node3D).global_position; if to.z > 0.4: t += ", behind you"
 	t = "[" + t + "]"
 	for l: Dictionary in lines: if l.sound and l.text == t: l.left = 2.2; return
-	lines.append({who = "", text = t, left = 2.4, need = 1.2, age = 0.0, out = false, sound = true})
+	lines.append({who = "", text = t, left = 2.4, need = 1.2, age = 0.0, out = false, sound = true, born = Engine.get_process_frames()})
+
+## An ending begins: what was still waiting to be said is not said any more, what stands there goes. Lines that came with the ending itself stay.
+func cut_short() -> void:
+	var now := Engine.get_process_frames(); lines = lines.filter(func(l: Dictionary) -> bool: return now - int(l.born) <= 2 or l.age > 0.0)
+	for l: Dictionary in lines: if now - int(l.born) > 2: l.left = minf(l.left, 0.3)
 
 ## What is on the glass now: two voices and one sound at the most, the longest there first.
 func on_glass() -> Array:
