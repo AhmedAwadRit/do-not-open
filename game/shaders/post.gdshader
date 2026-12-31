@@ -43,7 +43,7 @@ void fragment() {
 	col *= 1.0 - vignette * smoothstep(0.12, 0.95, r2);
 	col = mix(col, wash.rgb, wash.a);
 	if (slats > 0.0) { float y = fract(SCREEN_UV.y * 7.0 + 0.2); float o = smoothstep(0.0, 0.05, y - 0.24) * smoothstep(0.0, 0.05, 0.72 - y); o *= step(abs(SCREEN_UV.x - 0.5), 0.34); col = mix(col, mix(vec3(0.004, 0.006, 0.010), col * 0.9, o), slats); }
-	if (grille > 0.0) { float x = fract(SCREEN_UV.x * 16.0), y = fract(SCREEN_UV.y * 5.0 + 0.1); float o = smoothstep(0.0, 0.06, x - 0.16) * smoothstep(0.0, 0.06, 0.84 - x) * smoothstep(0.0, 0.02, y - 0.05); col = mix(col, col * o, grille); }
+	if (grille > 0.0) { float x = fract(SCREEN_UV.x * 16.0), y = fract(SCREEN_UV.y * 5.0 + 0.1); float o = smoothstep(0.0, 0.06, x - 0.07) * smoothstep(0.0, 0.06, 0.93 - x) * smoothstep(0.0, 0.02, y - 0.05); col = mix(col, col * o, grille); }
 	if (peep > 0.0) { vec2 q = (SCREEN_UV - 0.5) * vec2(asp, 1.0) + vec2(sin(TIME * 0.7), cos(TIME * 0.9)) * 0.004; float r = length(q); float m = 1.0 - smoothstep(0.30, 0.335, r); float ring = smoothstep(0.03, 0.0, abs(r - 0.35)) * 0.05; col = mix(col, col * m + vec3(0.8, 0.6, 0.3) * ring, peep); }
 	if (lids > 0.0) { float edge = 0.52 * (1.0 - lids) * (1.0 - 1.6 * c.x * c.x); float m = smoothstep(edge + 0.03, edge - 0.03, abs(SCREEN_UV.y - 0.5)); col = mix(col, vec3(0.018, 0.005, 0.004) * m, 1.0 - m); }
 	COLOR = vec4(col, 1.0);
