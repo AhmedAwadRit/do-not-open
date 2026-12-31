@@ -21,7 +21,7 @@ func _ready() -> void:
 	m = load("res://main.tscn").instantiate(); m.testing = true; add_child(m)
 	while m.mode == m.LOADING: await get_tree().process_frame
 	m.tuning = false; m._quality(2); m.title.leave(); m.begin(); await get_tree().create_timer(0.8).timeout
-	m.stage.skip(); m.ui.pad.visible = false
+	m.stage.skip(); m.ui.visible = false # pictures of things, without captions
 	for q: Node in m.you.rig.find_children("*", "GeometryInstance3D", true, false): q.layers = 0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF # the hands go, the torch's light stays
 	var out := "user://shots"; var bolts := -1.0
 	for a in OS.get_cmdline_user_args():

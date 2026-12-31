@@ -12,6 +12,12 @@ Owner: environment artist. Code: `art/room.py` (papers, list of parts), `art/sho
 2. **Dirt had no cause.** The same noise lay on all walls. Now wear is painted once per wall, by position, and every mark has a reason.
 3. **Paper was filler.** Now 28 different documents hang once each, and eight torn corners show where others were. No sheet on a wall is empty.
 
+## Before and after
+
+![The same eight views before and after](img/room_before_after.jpg)
+
+The camera stands in the same places. Torch, exposure and hands were changed by others in the same days, so compare the things, not the brightness.
+
 ## Who made it look like this
 
 | Trace | Cause |
@@ -82,6 +88,36 @@ Before a wall is baked, faces that nobody can see are removed, so that the sheet
 - Flat rings, such as frames and flanges, are cut at their corners along edges they already have. As one piece they wrapped an empty middle and wasted the sheet.
 
 On the east wall the old test had removed 3,393 faces, 0.57 square metres, that can be seen.
+
+## Numbers
+
+<!-- numbers -->
+| Model | Triangles before | now | Limit | Sheet | Pixels per metre |
+|---|---|---|---|---|---|
+| `shell` | 5,507 | 53,155 | none of its own | 4096 | 330 |
+| `papers` | 3,552 | 7,680 | 60,000 | 512 | documents come from the print sheets |
+| `door` | 17,050 | 63,992 | 90,000 | 2048 | 290 |
+| `south` | 8,322 | 43,198 | 60,000 | 2048 | 449 |
+| `bulb` | 1,984 | 6,052 | 60,000 | 512 | 533 |
+| `north` | 13,978 | 39,818 | 60,000 with `cabinet` | 2048 | 386 |
+| `cabinet` | 6,668 | 18,934 | 60,000 with `north` | 2048 | 475 |
+| `east` | 16,462 (with the vending machine) | 39,361 | 60,000 | 2048 | 610 |
+| `west` | 13,278 | 53,835 | 60,000 | 2048 | 247 |
+| `bits` | 12,712 | 36,084 | 60,000 | 2048 | 378 |
+| together | 99,513 | 362,109 | | | |
+<!-- /numbers -->
+
+Holes were tested without the clean-up's own rule: a million random rays from eye heights all over the floor. A ray that meets the back of a face looks through a hole or at a skin with one side.
+
+## Still weak
+
+- **West wall and door are the coarsest.** They carry the most surface on one 2048 sheet, see the table. The game lays real-size detail over every sheet, so it does not look blurred at 30 cm, but stains and chips have soft edges there. Remedy: give the lift car a sheet of its own.
+- **The shell's sheet is a third empty.** Long pipes and conduits pack badly. Cutting them into lengths would give the walls about a fifth more pixels.
+- **The coat is nearly black** when only the bulb is on. Its folds need the torch.
+- **Close behind objects** the torch lights very little: it is held beside the eye and its beam passes the thing you lean over. That is the torch's design, not the room's.
+- **Pictures so far were taken with the fast texture compression** of daily work. It shows small blocks on dark, smooth metal. The release import (`tools/textures.py fine`) has not been looked at with these models.
+- **The coat's sleeve** has its own joint, but the value for a hand in its pocket is calculated, not seen.
+- References were looked at as pictures on the web. Nobody has measured a real door of this kind.
 
 ## What must stay readable
 
