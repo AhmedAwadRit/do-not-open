@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8td6j6dqvty1"
-path.bptc="res://.godot/imported/smallcan.png-fd4717023701224a7aa29f00c659f6d9.bptc.ctex"
+path.s3tc="res://.godot/imported/smallcan.png-fd4717023701224a7aa29f00c659f6d9.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/smallcan.png"
-dest_files=["res://.godot/imported/smallcan.png-fd4717023701224a7aa29f00c659f6d9.bptc.ctex"]
+dest_files=["res://.godot/imported/smallcan.png-fd4717023701224a7aa29f00c659f6d9.s3tc.ctex"]
 
 [params]
 

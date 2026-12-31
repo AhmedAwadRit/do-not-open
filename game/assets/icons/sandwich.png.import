@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://iwi8owe5nhyj"
-path.bptc="res://.godot/imported/sandwich.png-82306c15d9ad1a47b270acb390c734b3.bptc.ctex"
+path.s3tc="res://.godot/imported/sandwich.png-82306c15d9ad1a47b270acb390c734b3.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/sandwich.png"
-dest_files=["res://.godot/imported/sandwich.png-82306c15d9ad1a47b270acb390c734b3.bptc.ctex"]
+dest_files=["res://.godot/imported/sandwich.png-82306c15d9ad1a47b270acb390c734b3.s3tc.ctex"]
 
 [params]
 

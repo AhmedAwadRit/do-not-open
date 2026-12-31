@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqk304m4voikb"
-path.bptc="res://.godot/imported/chocolate.png-a0116f7c9c1365fe5534322a66d36843.bptc.ctex"
+path.s3tc="res://.godot/imported/chocolate.png-a0116f7c9c1365fe5534322a66d36843.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/chocolate.png"
-dest_files=["res://.godot/imported/chocolate.png-a0116f7c9c1365fe5534322a66d36843.bptc.ctex"]
+dest_files=["res://.godot/imported/chocolate.png-a0116f7c9c1365fe5534322a66d36843.s3tc.ctex"]
 
 [params]
 

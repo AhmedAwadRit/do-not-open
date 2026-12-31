@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccytg8o06gghe"
-path.bptc="res://.godot/imported/matkey.png-754c1399cf791bde5c227f516bdcbc57.bptc.ctex"
+path.s3tc="res://.godot/imported/matkey.png-754c1399cf791bde5c227f516bdcbc57.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/matkey.png"
-dest_files=["res://.godot/imported/matkey.png-754c1399cf791bde5c227f516bdcbc57.bptc.ctex"]
+dest_files=["res://.godot/imported/matkey.png-754c1399cf791bde5c227f516bdcbc57.s3tc.ctex"]
 
 [params]
 

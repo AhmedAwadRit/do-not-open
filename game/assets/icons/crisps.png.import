@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wfayv6vrgun6"
-path.bptc="res://.godot/imported/crisps.png-7acd8d387078001d2adc241e538af943.bptc.ctex"
+path.s3tc="res://.godot/imported/crisps.png-7acd8d387078001d2adc241e538af943.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/crisps.png"
-dest_files=["res://.godot/imported/crisps.png-7acd8d387078001d2adc241e538af943.bptc.ctex"]
+dest_files=["res://.godot/imported/crisps.png-7acd8d387078001d2adc241e538af943.s3tc.ctex"]
 
 [params]
 

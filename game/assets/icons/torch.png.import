@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8txgw1iwlynf"
-path.bptc="res://.godot/imported/torch.png-d9ac62cdf2dbb2260e79b7fdda5badde.bptc.ctex"
+path.s3tc="res://.godot/imported/torch.png-d9ac62cdf2dbb2260e79b7fdda5badde.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/torch.png"
-dest_files=["res://.godot/imported/torch.png-d9ac62cdf2dbb2260e79b7fdda5badde.bptc.ctex"]
+dest_files=["res://.godot/imported/torch.png-d9ac62cdf2dbb2260e79b7fdda5badde.s3tc.ctex"]
 
 [params]
 

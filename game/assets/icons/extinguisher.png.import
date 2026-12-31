@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wsmc0j43ycci"
-path.bptc="res://.godot/imported/extinguisher.png-259934c01a66bf747b0c451d518181de.bptc.ctex"
+path.s3tc="res://.godot/imported/extinguisher.png-259934c01a66bf747b0c451d518181de.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/extinguisher.png"
-dest_files=["res://.godot/imported/extinguisher.png-259934c01a66bf747b0c451d518181de.bptc.ctex"]
+dest_files=["res://.godot/imported/extinguisher.png-259934c01a66bf747b0c451d518181de.s3tc.ctex"]
 
 [params]
 

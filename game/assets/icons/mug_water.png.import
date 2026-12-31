@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwhxvs46rc3g7"
-path.bptc="res://.godot/imported/mug_water.png-3ff062b0a06883f0995ebe036e5ffd1e.bptc.ctex"
+path.s3tc="res://.godot/imported/mug_water.png-3ff062b0a06883f0995ebe036e5ffd1e.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/mug_water.png"
-dest_files=["res://.godot/imported/mug_water.png-3ff062b0a06883f0995ebe036e5ffd1e.bptc.ctex"]
+dest_files=["res://.godot/imported/mug_water.png-3ff062b0a06883f0995ebe036e5ffd1e.s3tc.ctex"]
 
 [params]
 

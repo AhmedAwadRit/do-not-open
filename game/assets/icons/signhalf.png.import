@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuan3fhvq70n8"
-path.bptc="res://.godot/imported/signhalf.png-2bba807d2f42605f26e07a0c100fc751.bptc.ctex"
+path.s3tc="res://.godot/imported/signhalf.png-2bba807d2f42605f26e07a0c100fc751.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/icons/signhalf.png"
-dest_files=["res://.godot/imported/signhalf.png-2bba807d2f42605f26e07a0c100fc751.bptc.ctex"]
+dest_files=["res://.godot/imported/signhalf.png-2bba807d2f42605f26e07a0c100fc751.s3tc.ctex"]
 
 [params]
 
