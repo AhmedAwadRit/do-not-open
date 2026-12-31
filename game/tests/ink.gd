@@ -53,7 +53,8 @@ func one(id: String) -> void:
 	check("%s is read from where a player stands (%s)" % [id, ", ".join(all.slice(0, 2).map(func(e): return "%.2f m" % m.you.cam.global_position.distance_to(e.node.global_position)))], hit)
 	s.held = null; await sec(0.5); check("%s goes out with the lamp" % id, m.you.ink.strength < 0.02 and all.all(func(e): return e.held == 0.0))
 	if id not in ["from_chair", "mirror"]: # light that comes back off a blue wall is blue too: the common torch must not bring it out
-		s.flash = true; look_at(all[0].node.global_position); await sec(0.7); var c := await contrast(all[0]); check("%s stays hidden from the torch (%.3f)" % [id, c], c < 0.02); s.flash = false
+		s.flash = true; look_at(all[0].node.global_position); await sec(0.7); await sec(0.6); var still := await contrast(all[0], false); var c := await contrast(all[0]); check("%s stays hidden from the torch (%.3f, the room by itself %.3f)" % [id, c, still], c < still * 1.5 + 0.02); s.flash = false
+		if out: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png(out + "/torch_" + id + ".png")
 	if not does.is_empty() and "corners" != id:
 		var hides := true; s.held = "torch"
 		for what: String in does:
@@ -68,8 +69,9 @@ func one(id: String) -> void:
 		check("%s is hidden before that" % id, hides)
 
 ## The same view with the ink and without it: how much brighter the strokes are, 0 to 1. A place where everything burns out gives 0.
-func contrast(e: Dictionary) -> float:
-	var a := await picture(); var had = e.mat.get_shader_parameter("strength"); e.mat.set_shader_parameter("strength", 0.0); await sec(0.25); var b := await picture(); e.mat.set_shader_parameter("strength", had if had != null else 1.0)
+func contrast(e: Dictionary, really := true) -> float: # really = false: how much the picture changes by itself in that time
+	var a := await picture(); var had = e.mat.get_shader_parameter("strength"); if really: e.mat.set_shader_parameter("strength", 0.0)
+	await sec(0.25); var b := await picture(); e.mat.set_shader_parameter("strength", had if had != null else 1.0)
 	var bb: AABB = e.node.mesh.get_aabb(); var k: Vector2 = Vector2(a.get_size()) / m.you.cam.get_viewport().get_visible_rect().size; var r: Rect2 = Rect2(m.you.cam.unproject_position(e.node.global_transform * bb.get_center()) * k, Vector2.ZERO)
 	for i in 8: r = r.expand(m.you.cam.unproject_position(e.node.global_transform * bb.get_endpoint(i)) * k)
 	r = r.intersection(Rect2(Vector2.ZERO, a.get_size())); var by := []
