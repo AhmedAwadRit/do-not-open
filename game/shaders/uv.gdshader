@@ -41,6 +41,7 @@ void fragment() {
 }
 void light() {
 	float violet = max(0.0, LIGHT_COLOR.b - 2.5 * max(LIGHT_COLOR.r, LIGHT_COLOR.g)); // white, amber and green light leave it alone
+	violet *= smoothstep(12.0, 25.0, LIGHT_COLOR.b / max(LIGHT_COLOR.g, 0.00001)); // and so does ordinary blue: torchlight off a blue wall, a police car. The lamp has next to no green in it.
 	float facing = clamp(dot(NORMAL, LIGHT) * 1.35, 0.0, 1.0);
 	float k = violet * ATTENUATION * facing; // more light than it can answer to does nothing
 	SPECULAR_LIGHT += ink * (1.0 - exp(-k * 1.6)) * 2.3;
