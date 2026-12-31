@@ -131,7 +131,7 @@ const LIST := {
 		shut = "A round plate that says LINE. It has the number of the desk on it and nothing to hold.",
 		opened = "A switch with three positions. OUT. WORKS. THRU.",
 		why = "The exchange may connect this desk to the one opposite. The guard may not.",
-		way = "Type 8162 on the keypad.", clue = "A label under the monitor's shelf, where only the eye in the desk can see it: channel five, once the knob's stop is unscrewed.",
+		way = "Type 8162 on the keypad.", clue = "A label under the monitor, where only the eye in the desk can see it: channel five, once the knob's stop is unscrewed.",
 		other = "The exchange tests the line at five in the morning and the plate lets go. Or Works, extension 118.",
 		shows = "A telephone line to the other side of the door.",
 		well = [-.305, -.325, -.185, -.205],

@@ -153,7 +153,7 @@ static func channel_five(g) -> void:
 		g.say("you", "Channel five. Black, and very close. Something is shut in front of it.")
 		return
 	g.learn("code_8162")
-	g.say("you", "Channel five. The underside of the monitor's shelf, from below. There's a label stuck there: LINE 8162. So that's what it looks at all night.")
+	g.say("you", "Channel five. The monitor, from below. There's a label stuck there: LINE 8162. So that's what it looks at all night.")
 
 
 # ---------------------------------------------------------------- the telephone

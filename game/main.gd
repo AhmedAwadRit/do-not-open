@@ -377,9 +377,7 @@ func _low() -> void:
 	if not you.has_method("crouch"): return
 	if sett.get("crouch_hold", false): low = Keys.held("crouch") and you.enabled if not testing else low
 	if g.state.sitting or g.state.hiding or g.state.small: low = false
-	if bool(you.get("crouched")) == low: return
-	if low or not you.has_method("can_stand") or you.can_stand(): you.crouch(low)
-	elif not sett.get("crouch_hold", false): low = true # no room up there: press again somewhere else
+	you.crouch(low) # under the desk they stay down by themselves and come up outside
 
 func leave_focus() -> void:
 	if you.focus_id == "": return

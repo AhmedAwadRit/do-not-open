@@ -154,7 +154,7 @@ static func _send(g, _a) -> void:
 		return
 	if m.prog == "":
 		if _once(g, "send"):
-			g.say("you", "SEND. Send what? There's nothing in the slot above it.")
+			g.say("you", "SEND. Send what? There's nothing in the slot beside it.")
 		return
 	m.view = "prog"
 	m.sent += 1
