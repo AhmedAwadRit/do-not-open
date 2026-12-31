@@ -359,7 +359,7 @@ func _spots() -> void:
 	for f in ["lights", "maglock", "lift", "vent", "console", "mystery"]: spot("fusebox", "fuse_" + f, f, 0.014)
 	spot("thermostat", "thermostat", null, 0, Vector3(0.18, 0.10, 0.04)); spot("thermostat", "therm_dial", "dial", 0.01)
 	for i in ["slot", "a", "b", "c", "send"]: spot("mu_" + i, "mu_" + i, null, 0.004)
-	for p in ["p_pc_cal", "p_pc_power", "p_pc_archive", "p_pc_net"]: spot(p, p + "@", null, 0.010)
+	for p in ["p_pc_cal", "p_pc_power", "p_pc_archive", "p_pc_net"]: spot(p, p + "@", null, 0.070 if p == "p_pc_archive" else 0.010) # the one in the safe stands at the very back
 	for a: Area3D in spot_areas.p_pc_cal: a.set_meta("under", true)
 	n.chair.set_meta("whole", true); spot("chair", "chair", null, -0.02); spot("cat", "cat")
 
@@ -524,11 +524,11 @@ func sync(dt: float, cam: Camera3D) -> void:
 	for i in range(1, 4): _shift("drawer%d" % i, Vector3(0, 0, glide("dr%d" % i, (0.30 if s.drawer[i] else 0.0) if i < 3 else [0.0, 0.004, 0.010, 0.02, 0.30][mini(4, int(s.drawer[3]))], 9, dt)))
 	# ---- walls
 	_turn("painting", Vector3.UP, -glide("painting", 1.85 if s.painting else 0.0, 5, dt)); _turn("safe_door", Vector3.UP, -glide("safe", 1.9 if s.safe.open else 0.0, 4, dt)); _turn("memo", Vector3.RIGHT, -glide("memo", 1.9 if s.memo_up else 0.0, 7, dt))
-	_turn("locker_door", Vector3.UP, -glide("locker", 0.10 if s.hiding else (1.74 if s.locker.open else 0.0), 6, dt)); _turn("fuse_door", Vector3.UP, -glide("fusedoor", 2.3 if s.fuse_open else 0.0, 7, dt))
+	_turn("locker_door", Vector3.UP, -glide("locker", 0.10 if s.hiding else (1.22 if s.locker.open else 0.0), 6, dt)); _turn("fuse_door", Vector3.UP, -glide("fusedoor", 2.3 if s.fuse_open else 0.0, 7, dt))
 	for i in 3: labels["lk%d" % i].text = str(int(s.locker.dial[i])); n["lk_%d" % i].transform = home("lk_%d" % i) * Transform3D(Basis(Vector3.RIGHT, glide("lk%d" % i, s.locker.dial[i] * TAU / 10.0, 16, dt)), Vector3.ZERO)
 	for f in s.power: _turn("fuse_" + f, Vector3.RIGHT, glide("f_" + f, 0.0 if s.power[f] else 0.7, 20, dt))
 	var off := smoothstep(0.0, 1.0, glide("vent", 1.0 if s.vent else 0.0, 4, dt)) # unscrewed: it stands on the floor beside the hole, against the wall
-	n.vent.transform = home("vent").interpolate_with(Transform3D(Basis(Vector3.BACK, 0.09) * Basis(Vector3.RIGHT, PI / 2) * home("vent").basis, Vector3(-2.2 + 0.050, 0.212, -0.135)), off); n.vent.position.x += 0.16 * sin(off * PI); n.therm_dial.rotation = home("therm_dial").basis.get_euler() + Vector3(0, 0, 0); n.therm_dial.transform = home("therm_dial") * Transform3D(Basis(Vector3.BACK, -(s.thermo - 19) * 0.09), Vector3.ZERO)
+	n.vent.transform = home("vent").interpolate_with(Transform3D(Basis(Vector3.BACK, 0.09) * Basis(Vector3.RIGHT, PI / 2) * home("vent").basis, Vector3(-2.2 + 0.050, 0.212, -0.135)), off); n.vent.position += Vector3(0.16, 0.44, 0) * sin(off * PI); n.therm_dial.rotation = home("therm_dial").basis.get_euler() + Vector3(0, 0, 0); n.therm_dial.transform = home("therm_dial") * Transform3D(Basis(Vector3.BACK, -(s.thermo - 19) * 0.09), Vector3.ZERO)
 	n.coat.position = home("coat").origin + Vector3(0, 0, 0); n.coat.visible = not k.get("coat_off", false)
 	vending.update(dt)
 	n.receiver.transform = home("receiver").translated_local(Vector3(0, 0.03, 0.05) * (1.0 if s.phone.line != null else 0.0)) * Transform3D(Basis(Vector3.BACK, 0.02 * sin(t * 60.0) if s.ring and fmod(t, 3.0) < 1.2 else 0.0), Vector3.ZERO)

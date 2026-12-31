@@ -31,6 +31,7 @@ func _ready() -> void:
 			"effect": m.g.effect(v.get_slice(":", 0), v.get_slice(":", 1).to_int())
 			"once": m.g.state.once[v.get_slice(":", 0)] = v.get_slice(":", 1).to_int()
 			"tag": m.g.state.tags[v] = true
+			"lockeropen": m.g.state.locker.open = v == "1"
 			"open": m.g.state.safe.open = true; m.g.state.painting = true
 			"crouch": m.low = v == "1"; m.you.crouch(m.low); await get_tree().create_timer(0.6).timeout
 			"bright": m.room.env.ambient_light_energy = v.to_float(); m.room.env.ambient_light_color = Color.WHITE # to look at shapes, not at the mood
