@@ -143,9 +143,6 @@ func person(kind: Variant, at: Vector3, yaw := 0.0, how := "", sc := 1.0, near :
 	return o
 func thing(at: Vector3, yaw := 0.0, lean := false, sc := 1.0) -> Node3D:
 	var o := person("figure", at, yaw, "", sc, 2); o.stoop(1.0 if lean else 0.0); return o
-## Another layer for something that lamps already shine on. Godot 4.7 lets go of its lamps by the layer it has now, not the one it had: changed in full view, the two never part
-## ("softshadow_count == 0 - BUG!", hundreds of times, and half a minute to print them). Hidden first, it lets go properly.
-static func relayer(v: VisualInstance3D, to: int) -> void: var was := v.visible; v.visible = false; v.layers = to; v.visible = was
 func _all_seen(o: Node) -> void: for mi in ([o] if o is MeshInstance3D else []) + o.find_children("*", "MeshInstance3D", true, false): mi.layers = 1
 ## A copy of the whole door in its frame. It faces you when yaw is 0.
 func door(at: Vector3, sc := 1.0, yaw := 0.0, sign_text := "") -> Node3D:

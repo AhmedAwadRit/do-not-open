@@ -14,7 +14,7 @@ func finish() -> void:
 	for p: ReflectionProbe in c.find_children("*", "ReflectionProbe", true, false): p.visible = true
 	for v: GeometryInstance3D in c.find_children("*", "GeometryInstance3D", true, false):
 		var want: int = v.get_meta("only") if v.has_meta("only") else v.layers | Chamber.OWN
-		if want != v.layers: Chamber.relayer(v, want)
+		if want != v.layers: Mats.relayer(v, want)
 		if Chamber.quality == 0 and v.lod_bias == 1.0: v.lod_bias = 0.4
 	harden()
 	for k: Node3D in c.find_children("knurl*", "MeshInstance3D", true, false): k.visible = false # made for the hand in front of your eyes
@@ -38,7 +38,7 @@ func harden() -> void:
 		_hard(b, Transform3D(x.basis.orthonormalized(), x * bb.get_center()), size.maxf(0.01))
 static func _hard(b: StaticBody3D, x: Transform3D, size: Vector3) -> void: var o := b.create_shape_owner(b); b.shape_owner_set_transform(o, x); var q := BoxShape3D.new(); q.size = size; b.shape_owner_add_shape(o, q)
 static func weight(l: Light3D) -> float: return 1000.0 if l is DirectionalLight3D else l.light_energy * (l.omni_range if l is OmniLight3D else l.spot_range * 0.5 if l is SpotLight3D else l.area_range * 0.5)
-func stays(l: Light3D) -> void: var was := l.visible; l.visible = false; l.light_cull_mask = Chamber.OWN; l.visible = was; seen_only.append(l) # hidden meanwhile: see Chamber.relayer
+func stays(l: Light3D) -> void: var was := l.visible; l.visible = false; l.light_cull_mask = Chamber.OWN; l.visible = was; seen_only.append(l) # hidden meanwhile: see Mats.relayer
 
 # ------------------------------------------------------------------ short names
 static func surf(n: String, col := Color.WHITE, o := {}) -> ShaderMaterial: return Chamber.surf(n, col, o)
