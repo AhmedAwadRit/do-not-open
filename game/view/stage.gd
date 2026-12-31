@@ -110,10 +110,16 @@ func note(text: String, w: float, h: float, at: Vector3, yaw: float, size := 0.0
 	var o := D.node(at, yaw); o.rotation.x = pitch; D.box(Mats.flat(bg, 0.9), Vector3(w, h, 0.004), Vector3.ZERO, Vector3.ZERO, o); D.write(text, Vector3(0, 0, 0.004), size, fg, 0, 1.0, o, font); return o
 
 # ------------------------------------------------------------------ behind the door
-func load_set(kind: String) -> Chamber:
-	if ch: ch.queue_free()
-	ch = Chamber.new(); add_child(ch); ch.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 2.10)); ch.build(kind, room)
-	return ch
+func load_set(kind: String, slowly := false) -> Chamber:
+	if is_instance_valid(gone): gone.queue_free()
+	gone = ch; var c := Chamber.new(); ch = c; add_child(c); c.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, 2.10))
+	if slowly: c.build_slowly(kind, room)
+	else: c.build(kind, room)
+	if gone and c.made: gone.queue_free()
+	elif gone: c.visible = false; c.built.connect(func(): c.visible = true; if is_instance_valid(gone): gone.queue_free())
+	return c
+var gone: Chamber ## the last place, shown until the next one is ready
+func settled() -> void: if ch and not ch.made: await ch.built ## a place is built a little in every picture while its door is shut
 func swing(to: float, dur: float, e := IO) -> Signal:
 	var a := room.door_angle; var s0 := spot_k; var lead := 0.0 # first the bolts, then the leaf
 	if to > a + 0.01 and room.bolts < 0.99 and dur > 0.6: lead = minf(0.3, 0.7 / dur); room.unbolt(dur * lead); sfx("bolt")
@@ -123,12 +129,12 @@ func open_door(sc: Dictionary) -> void:
 	var kind: String = sc.door
 	if kind == "inside":
 		await move(Vector3(0, 1.6, 1.2), DOOR, 1.1); await wash(Color.BLACK, 1.0, 0.25)
-		load_set("inside"); room.n.door_leaf.visible = false; spot_k = 0.0; cut(Vector3(0.1, 1.55, 4.9), Vector3(0, 1.6, 2)); await wash(Color.BLACK, 0.0, 0.9); await move(Vector3(0, 1.6, 3.9), Vector3(0, 1.62, 2.1), 4.0, OUT); return
+		load_set("inside", true); await settled(); room.n.door_leaf.visible = false; spot_k = 0.0; cut(Vector3(0.1, 1.55, 4.9), Vector3(0, 1.6, 2)); await wash(Color.BLACK, 0.0, 0.9); await move(Vector3(0, 1.6, 3.9), Vector3(0, 1.62, 2.1), 4.0, OUT); return
 	if kind == "slam":
-		load_set("slam"); await move(Vector3(0, 1.6, 0.9), DOOR, 1.0); sfx("creak"); await swing(0.10, 1.3); await wait(0.9); await swing(0.0, 0.09, IN); sfx("slam"); shake = 1.0; room.door_shake = 1.6; await move(Vector3(0, 0.75, 0.1), Vector3(0, 1.2, 2), 0.5, OUT); return
-	load_set("stars" if kind == "flicker" else kind)
+		load_set("slam", true); await move(Vector3(0, 1.6, 0.9), DOOR, 1.0); await settled(); sfx("creak"); await swing(0.10, 1.3); await wait(0.9); await swing(0.0, 0.09, IN); sfx("slam"); shake = 1.0; room.door_shake = 1.6; await move(Vector3(0, 0.75, 0.1), Vector3(0, 1.2, 2), 0.5, OUT); return
+	load_set("stars" if kind == "flicker" else kind, true)
 	var falling: bool = sc.get("fx", "") == "doorfall"
-	await move(Vector3(0, 1.6, -0.45) if falling else Vector3(-0.22, 1.58, 0.28), DOOR + Vector3(0, -0.02, 0), 1.15)
+	await move(Vector3(0, 1.6, -0.45) if falling else Vector3(-0.22, 1.58, 0.28), DOOR + Vector3(0, -0.02, 0), 1.15); await settled()
 	if falling:
 		var leaf: Node3D = room.n.door_leaf; var h := room.home("door_leaf"); var fall := func(a: float): leaf.set_meta("held", true); leaf.global_transform = Transform3D(Basis(Vector3.RIGHT, -a), Vector3(0, 0, h.origin.z)) * Transform3D(h.basis, Vector3(h.origin.x, 0, 0))
 		sfx("groan"); await tw(1.5, func(k): fall.call(k * 0.16)); spot_k = 1.0; await tw(0.55, func(k): fall.call(0.16 + (PI / 2 - 0.2) * k), IN); sfx("smash"); shake = 1.4; await wait(0.4); await move(Vector3(0, 1.62, 0.2), Vector3(0, 1.3, 5), 3.5, OUT); return
@@ -141,7 +147,7 @@ func open_door(sc: Dictionary) -> void:
 	await wait(1.0 if slow else 1.2)
 	var go := move(Vector3(0, 1.55, 1.12 if enter else 1.02), Vector3(0, 1.9 if kind == "stars" else 1.32, 5.4), 2.0 if enter else 2.6, OUT)
 	if kind == "flicker":
-		for k in ["water", "hell", "party", "cats", "bedroom", "mouth", "stars", "light"]: await wait(0.36); load_set(k); sfx("channel")
+		for k in ["water", "hell", "party", "cats", "bedroom", "mouth", "stars", "light"]: await wait(0.30); load_set(k, true); await settled(); sfx("channel")
 	if kind != "flicker": await go
 	if enter:
 		if ch.bright: wash(Color(1.0, 0.96, 0.89), 0.94, 2.4)
@@ -478,8 +484,8 @@ func _run(sc: Dictionary) -> void:
 	if f == "off": await wait(1.3)
 	if sc.has("door"):
 		if c == "flap":
-			await cam_flap(); await wash(Color.BLACK, 1.0, 0.2); load_set(sc.door); room.n.door_leaf.visible = false; spot_k = 0.0; hide_hands = true; cut(Vector3(0.6, 1.0, 5.2), Vector3(-1.4, 5.8, 40)); base = look(Vector3(0.4, 0.8, 3.4), Vector3(-0.5, 5.2, 11.0)); await wash(Color.BLACK, 0.0, 0.6); await wait(3.4)
-		elif id == "dingdong": load_set("hallwayman"); sfx("creak"); await swing(1.7, 2.2); await wait(3.2); await swing(0.0, 1.4); sfx("clunk"); await wait(0.5)
+			await cam_flap(); await wash(Color.BLACK, 1.0, 0.2); load_set(sc.door, true); await settled(); room.n.door_leaf.visible = false; spot_k = 0.0; hide_hands = true; cut(Vector3(0.6, 1.0, 5.2), Vector3(-1.4, 5.8, 40)); base = look(Vector3(0.4, 0.8, 3.4), Vector3(-0.5, 5.2, 11.0)); await wash(Color.BLACK, 0.0, 0.6); await wait(3.4)
+		elif id == "dingdong": load_set("hallwayman", true); await settled(); sfx("creak"); await swing(1.7, 2.2); await wait(3.2); await swing(0.0, 1.4); sfx("clunk"); await wait(0.5)
 		else: await open_door(sc)
 	if c == "" and not sc.has("door"): await wait(4.4 if f == "locker" else 2.6)
 	if sc.has("fade"): await wash(Color(String(sc.fade)), 0.82, 1.1)
@@ -520,6 +526,7 @@ func stop() -> void:
 	token += 1; for u in undo: u.call()
 	undo = []; jobs = []; ticks = []; active = false; spot_k = 0.0; shake = 0.0; bob = 0.0; fov = 0.0; washed = Color(0, 0, 0, 0)
 	if ch: ch.queue_free(); ch = null
+	if is_instance_valid(gone): gone.queue_free()
 	if D: D.queue_free(); D = null
 	room.visible = true; room.light_chamber.light_energy = 0.0; room.n.door_leaf.remove_meta("held"); you.rig.visible = true; you.free = false; you.ink.all = 0.0; snd.disco = false; snd.rain = false
 	for l in room.light_fx: l.light_energy = 0.0
