@@ -127,37 +127,24 @@ func employee() -> void:
 
 ## Another coat. A badge that is not yours. You know the tune.
 func pauline() -> void:
-	K._drop(st); K._no_torch(st); K._lift(st); st.hide_hands = true; var me := Vector3(-2.92, 1.56, 0.80); var mauve := Color(0.60, 0.36, 0.50); var cloth := Chamber.tile("cloth", mauve, 0.95, 5.0)
-	# the breast of the coat, lifted towards you by its edge
-	var F := st.D.node(); var hem := Chamber.tile("cloth", mauve.darkened(0.30), 0.95, 5.0); var skin := func(u: float, v: float) -> Vector3: # it hangs from the corner that you hold
-		var a := atan2(u + 0.46, v + 0.16); var r := Vector2(u + 0.46, v + 0.16).length(); var w := u + 0.45
-		return Vector3(u * (0.34 + 0.14 * v), -0.46 * v - 0.075 * w * w - 0.012 * sin(u * 9.0) * (1.0 - v), 0.20 * v * v - 0.11 * u * u + 0.011 * sin(a * 15.0) * minf(1.0, r * 1.6) + 0.02 * exp(-w * w * 40.0))
-	F.add_child(_cloth(skin, Vector4(-0.5, 0.5, 0.0, 0.0), 1.0, cloth, 0.0)); F.add_child(_cloth(skin, Vector4(-0.5, -0.10, -0.46, 0.16), 0.62, hem, 0.006))
-	st.D.box(hem, Vector3(0.120, 0.016, 0.004), Vector3(0.045, -0.185, 0.034), Vector3(-0.15, 0, 0.03), F); st.D.cyl(Mats.flat(Color(0.12, 0.06, 0.09), 0.25), 0.0125, 0.006, Vector3(-0.125, -0.165, 0.040), Vector3(PI / 2 - 0.2, 0, 0), -1.0, F)
-	var B := st.D.node(); st.D.box(Mats.flat(Color(0.95, 0.94, 0.88), 0.35), Vector3(0.112, 0.042, 0.004), Vector3.ZERO, Vector3.ZERO, B); st.D.box(Mats.flat(Color(0.70, 0.16, 0.30), 0.4), Vector3(0.112, 0.009, 0.0045), Vector3(0, 0.0165, 0.0002), Vector3.ZERO, B); st.D.write("PAULINE", Vector3(0, -0.006, 0.0026), 0.0245, Color(0.10, 0.08, 0.12), 0, 1.0, B, "archivo")
-	var rod := st.D.node(); var q := {"up": 0.0, "k": 0.0, "go": 0.0}
-	st.every(func(tt: float, _d: float) -> void:
-		F.global_transform = st.base * Transform3D(Basis(Vector3.RIGHT, -0.10) * Basis(Vector3.UP, 0.10), Vector3(0.015, -0.055 - 0.40 * (1.0 - q.up) + 0.0015 * sin(tt * 1.4), -0.40))
-		var on := F.global_transform * Transform3D(Basis(Vector3.RIGHT, -0.12) * Basis(Vector3.BACK, 0.035), Vector3(0.040, -0.112, 0.034)); var off := st.base * Transform3D(Basis(Vector3.RIGHT, -0.35) * Basis(Vector3.BACK, -0.10), Vector3(0.085, -0.115, -0.30)); off.origin += st.base.basis * Vector3(0.10, -0.34, 0.02) * (1.0 - q.up); B.global_transform = off.interpolate_with(on, q.k)
-		rod.global_transform = B.global_transform.translated_local(Vector3(0.075 + 0.02 * q.go, -0.012, 0.0)).translated(st.base.basis * Vector3(0.16, -0.32, 0.10) * q.go))
-	var L: Dictionary = K._fist(st, F, Vector3(-0.135, -0.010, 0.006), Vector3(0.9, 0.2, 0), Vector3(-0.2, 0.6, 1.0), 0.008, true, 0.86); var H: Dictionary = K._fist(st, rod, Vector3.ZERO, Vector3(0.15, 1.0, 0.1), Vector3(0.75, 0.15, 0.7), 0.010, false, 0.80); for h: Dictionary in [L, H]: h.on = 0.0; h.arm.cloth.set_shader_parameter("tint", Color(1.15, 0.62, 0.80))
-	await st.move(Vector3(-1.95, 1.56, 0.70), Vector3(-3.2, 1.35, 0.80), 1.2); await st.move(me, Vector3(-3.6, 1.10, 0.80), 1.3); st.room.lift_force = 0.0; st.sfx("liftmove"); st.bob = 0.4; st.sfx("cloth"); var l := st.D.lamp(Color(1.0, 0.86, 0.66), 0.7, me + Vector3(0.10, 0.45, 0.25), 1.6, true); l.light_specular = 0.1; st.every(func(tt: float, _d: float) -> void: l.light_energy = 0.75 + 0.30 * sin(tt * 2.6))
-	st.tw(1.1, func(k: float) -> void: q.up = k; L.on = k; H.on = k); await st.wait(1.2); st.mark("reveal"); await st.wait(0.9); await st.tw(1.1, func(k: float) -> void: q.k = k); st.snd.one("clink", -6, 1.6); await st.wait(0.35); st.mark("key")
-	st.tw(0.9, func(k: float) -> void: q.go = k); st.move(me + Vector3(-0.03, -0.01, 0.0), Vector3(-3.6, 1.05, 0.80), 2.0)
-	await st.wait(1.9); st.mark("peak"); await st.wait(1.7)
-
-## A piece of cloth over skin(u, v), between two edges: u from lerp(e.x, e.z, v) to lerp(e.y, e.w, v), and v down to `deep`. For the whole cloth e.z and e.w are 0
-func _cloth(skin: Callable, e: Vector4, deep: float, m: Material, up: float) -> MeshInstance3D:
-	var t := SurfaceTool.new(); t.begin(Mesh.PRIMITIVE_TRIANGLES); const N := 32
-	for y in N + 1:
-		for x in N + 1:
-			var v := deep * y / N; var k := x / float(N); var q := y / float(N); var u := lerpf(lerpf(e.x, e.z, q), lerpf(e.y, e.w, q), k) if up > 0.0 else lerpf(e.x, e.y, k)
-			t.set_uv(Vector2(u, v)); t.set_smooth_group(0); t.add_vertex(skin.call(u, v) + Vector3(0, 0, up))
-	for y in N:
-		for x in N:
-			var a := y * (N + 1) + x
-			for q: int in [a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1]: t.add_index(q)
-	t.generate_normals(); var o := MeshInstance3D.new(); o.mesh = t.commit(); o.material_override = m; return o
+	K._drop(st); K._no_torch(st); K._lift(st); st.hide_hands = true; var me := Vector3(-2.95, 1.60, 0.80); st.undo.append(func() -> void: st.room.lift_text = "")
+	# you, in her coat
+	var p := K._who(st, {"head": "a", "wear": "lab", "suit": "#8f4f74", "legs": "#1d222d"}, Vector3(me.x - 0.16, 0, me.z), PI / 2); var face := p.meshes.filter(func(m: MeshInstance3D) -> bool: return ["Head", "Hair", "Eye", "Lash", "Cornea", "Teeth", "Mouth", "Tongue"].any(func(n: String) -> bool: return m.name.begins_with(n))); for m: MeshInstance3D in face: m.visible = false
+	p.visible = false; var B := st.D.node(); st.D.box(Mats.flat(Color(0.95, 0.94, 0.88), 0.35), Vector3(0.100, 0.038, 0.004), Vector3.ZERO, Vector3.ZERO, B); st.D.box(Mats.flat(Color(0.70, 0.16, 0.30), 0.4), Vector3(0.100, 0.008, 0.0045), Vector3(0, 0.0150, 0.0002), Vector3.ZERO, B); st.D.write("PAULINE", Vector3(0, -0.005, 0.0026), 0.0220, Color(0.10, 0.08, 0.12), 0, 1.0, B, "archivo")
+	var clip := st.D.box(Mats.flat(Color(0.62, 0.61, 0.58), 0.3, 0.9), Vector3(0.034, 0.012, 0.0025), Vector3(0.064, 0, -0.0010), Vector3.ZERO, B)
+	# where the breast of the coat is, on the left, when they stand straight
+	var on := Vector3(0.088, 1.27, 0.10); for m in p.meshes: if m.name.begins_with("Wear"): var vs: PackedVector3Array = m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; for v in vs: if absf(v.x - on.x) < 0.03 and absf(v.y - on.y) < 0.03: on.z = maxf(on.z, v.z)
+	var q := {pin = false, k = 0.0}; st.every(func(_t: float, _d: float) -> void:
+		if q.pin: return
+		var at := p.bone_at("grip_r") + Vector3(0.020, 0.036, -0.030); var b := Basis.looking_at((at - st.base.origin).normalized()); B.global_transform = Transform3D(b, at - b.x * 0.066); B.visible = p.visible)
+	await st.move(Vector3(-1.95, 1.56, 0.70), Vector3(-3.2, 1.35, 0.80), 1.2); st.sfx("cloth"); await st.move(me, me + Vector3(0.50, -0.42, 0.04), 1.3); p.visible = true; st.bob = 0.4; var l := st.D.lamp(Color(1.0, 0.88, 0.70), 0.7, me + Vector3(0.55, 0.35, 0.20), 1.8, true); l.light_specular = 0.1
+	# the badge in your hand, and then on her coat
+	p.pose("inspect"); p.hand_to("r", me + Vector3(0.36, -0.30, 0.06)); await st.wait(0.9); st.mark("reveal"); await st.wait(1.1)
+	for m: MeshInstance3D in face: m.visible = true
+	q.pin = true; clip.visible = false; B.reparent(p, false); B.position = on + Vector3(0, 0, 0.004); B.rotation = Vector3(-0.16, 0.12, 0.03); p.pin_to(B, "spine_03"); st.fov = -16.0; p.hand_to("r", Vector3(me.x + 0.05, 1.235, 0.735)); st.cut(Vector3(me.x + 0.44, 1.31, 0.66), Vector3(me.x - 0.05, 1.275, 0.745)); st.move(Vector3(me.x + 0.41, 1.30, 0.66), Vector3(me.x - 0.05, 1.27, 0.742), 2.4); st.snd.one("clink", -6, 1.6); await st.wait(0.5); p.hand_to("r", Vector3(me.x + 0.10, 1.14, 0.80)); await st.wait(0.45); st.mark("key"); await st.wait(1.0); p.hand_to("r", Vector3.INF); p.pose("")
+	# what they see, whoever they are
+	for m: MeshInstance3D in face: m.visible = true
+	st.fov = -20.0; st.cut(Vector3(-0.72, 1.46, 0.74), Vector3(-2.9, 1.28, 0.80)); p.look_at_point(st.base.origin); p.express("smile", 0.7); st.move(Vector3(-0.98, 1.46, 0.76), Vector3(-2.9, 1.28, 0.80), 3.6); await st.wait(1.0); st.sfx("liftmove"); st.room.lift_force = 0.46; await st.wait(1.0); st.mark("peak"); await st.wait(0.9); st.room.lift_force = 0.0; await st.wait(1.3); st.room.lift_text = "-10"; await st.wait(1.2)
 
 ## A man in a rubber suit writes down what you say. In his visor the door is shut.
 func confession() -> void:
