@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 const EYE := 1.60
 const REACH := 1.75
+const LOW := 0.61 ## how high your eyes are when you are down on your heels
 
 var room: Room
 var g: GameRules
@@ -28,6 +29,7 @@ var invert := false
 var bob := 0.0
 var step_at := 0.0
 var eye := EYE
+var eye_v := 0.0
 var zoom := 0.0
 var want_zoom := false
 var base_fov := 70.0
@@ -44,12 +46,15 @@ var glow: OmniLight3D
 var free := false ## something else is moving the camera
 var kick := Vector3.ZERO
 var stepped := func(): pass
+var crouched := false ## down on your heels, or still under something
+var want_low := false
+var legs: CollisionShape3D
 var calm := false ## no shaking, for people it makes ill
 
 func build(room_: Room, rules: GameRules) -> void:
 	room = room_; g = rules
 	collision_layer = 0; collision_mask = Room.L_WORLD; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
-	var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.19; cy.height = 1.2; cs.shape = cy; cs.position.y = 0.75; add_child(cs)
+	var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.19; cy.height = 1.2; cs.shape = cy; cs.position.y = 0.75; add_child(cs); legs = cs
 	cam = Camera3D.new(); cam.fov = base_fov; cam.near = 0.02; cam.far = 40.0; cam.cull_mask = Room.V_NORMAL | Paper.PAGE; cam.top_level = true; add_child(cam)
 	glow = OmniLight3D.new(); glow.light_color = Color(1.0, 0.93, 0.82); glow.omni_range = 1.4; glow.light_cull_mask = IN_HAND; glow.light_specular = 0.3; glow.light_volumetric_fog_energy = 0.0; glow.position = Vector3(0.05, 0.12, -0.05); cam.add_child(glow)
 	rig = Node3D.new(); cam.add_child(rig)
@@ -58,12 +63,18 @@ func build(room_: Room, rules: GameRules) -> void:
 	ink.build(room, cam)
 
 func place(at: Vector3, yaw_: float, pitch_ := 0.0) -> void:
-	position = at; yaw = yaw_; pitch = pitch_; focus_id = ""; focus_t = 0.0; free = false; shut_in = false
+	position = at; yaw = yaw_; pitch = pitch_; focus_id = ""; focus_t = 0.0; free = false; shut_in = false; crouched = false; want_low = false
 
 func look(rel: Vector2) -> void:
 	if focus_id != "" or free: return
 	var k := 0.0021 * sens * lerpf(1.0, 0.42, zoom)
 	yaw -= rel.x * k; pitch = clampf(pitch - rel.y * k * (-1.0 if invert else 1.0), -1.45, 1.45); turn += rel * 0.00022
+
+## Down on your heels, or up again. Where there is something over your head you stay down, and come up as soon as you are out from under it.
+func crouch(on: bool) -> void: want_low = on
+func can_stand() -> bool:
+	var q := PhysicsShapeQueryParameters3D.new(); var c := CylinderShape3D.new(); c.radius = 0.17; c.height = 0.95; q.shape = c; q.transform = Transform3D(Basis(), position + Vector3(0, 1.19, 0)); q.collision_mask = Room.L_WORLD
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 func forward() -> Vector3: return -cam.global_basis.z
 
@@ -74,13 +85,15 @@ func aim_dir() -> Vector3:
 
 # ------------------------------------------------------------------ leaning in
 ## Where to put your eyes to use something: straight in front of it, close.
-const VIEWS := {terminal = [0.46, Vector3(0, 0.10, 1), Vector3(0, 0, 0)], radio = [0.44, Vector3(0, 0.02, 1), Vector3(0, -0.02, 0)], safe = [0.42, Vector3(0, 0, 1), Vector3(0, 0, 0)], locker = [0.46, Vector3(0, 0.1, 1), Vector3(0, 0, 0)], phone = [0.42, Vector3(0, 0, 1), Vector3(0, 0, 0)], vending = [0.62, Vector3(0, 0, 1), Vector3(0, 0, 0)], fusebox = [0.48, Vector3(0, 0, 1), Vector3.ZERO], noticeboard = [0.62, Vector3(0, 0, 1), Vector3.ZERO], thermostat = [0.34, Vector3(0, 0, 1), Vector3.ZERO]}
+const VIEWS := {terminal = [0.46, Vector3(0, 0.10, 1), Vector3(0, 0, 0)], radio = [0.44, Vector3(0, 0.02, 1), Vector3(0, -0.02, 0)], safe = [0.42, Vector3(0, 0, 1), Vector3(0, 0, 0)], locker = [0.46, Vector3(0, 0.1, 1), Vector3(0, 0, 0)], phone = [0.42, Vector3(0, 0, 1), Vector3(0, 0, 0)], vending = [0.62, Vector3(0, 0, 1), Vector3(0, 0, 0)], fusebox = [0.48, Vector3(0, 0, 1), Vector3.ZERO], mu_slot = [0.93, Vector3(0, 0, 1), Vector3.ZERO], mu_a = [0.93, Vector3(0, 0, 1), Vector3.ZERO], mu_b = [0.93, Vector3(0, 0, 1), Vector3.ZERO], mu_c = [0.93, Vector3(0, 0, 1), Vector3.ZERO], mu_send = [0.93, Vector3(0, 0, 1), Vector3.ZERO], noticeboard = [0.62, Vector3(0, 0, 1), Vector3.ZERO], thermostat = [0.34, Vector3(0, 0, 1), Vector3.ZERO]}
+const UNIT := ["mu_slot", "mu_a", "mu_b", "mu_c", "mu_send"] ## one view for all of them: the whole tube, and the unit under it
 const DESK := {keypad = "key_5", pattern = "dot_5", matrix = "mx_24", colour = "colour_0", roman = "roman_2", year = "disp_year"}
 
 func focus(id: String) -> bool:
 	var at: Vector3; var out: Vector3; var up := Vector3.UP; var d := 0.4
 	if DESK.has(id):
 		var c := Vector3.ZERO; var b := Room.desk_at(0, 0, 0).basis; at = room.n[DESK[id]].global_position + c; out = (b.y * 0.85 + b.z * 0.5).normalized(); up = -b.z; d = 0.36 if id != "matrix" else 0.42
+	elif id in UNIT: at = Vector3(-0.05, 1.445, -1.73); out = Vector3(0, -0.029, 1).normalized(); d = 0.87
 	elif VIEWS.has(id):
 		var o: Node3D = {locker = room.n.lk_1, vending = room.n.vk_C, phone = room.n.phone, fusebox = room.n.fusebox}.get(id, room.n.get(id))
 		if id == "locker" and g.state.locker.open: return false
@@ -98,11 +111,16 @@ func leave() -> void:
 func update(dt: float, t: float) -> void:
 	var s := g.state
 	var small: bool = s.small
-	eye += ((0.075 if small else (1.12 if s.sitting else (1.36 if s.hiding else EYE))) - eye) * (1.0 - exp(-dt * 4.0))
+	if s.sitting or s.hiding or small or s.over or free: want_low = false; crouched = false
+	else: crouched = want_low or crouched and eye < EYE - 0.1 and not can_stand()
+	if s.sitting or s.hiding or small or eye < LOW - 0.1: eye += ((0.075 if small else (1.12 if s.sitting else (1.36 if s.hiding else EYE))) - eye) * (1.0 - exp(-dt * 4.0)); eye_v = 0.0
+	else: # knees, not a lift: slow at both ends
+		var to := LOW if crouched else EYE; var far := eye - to; var q := (eye_v + 11.0 * far) * dt; var e := exp(-11.0 * dt); eye_v = (eye_v - 11.0 * q) * e; eye = to + (far + q) * e
+	var top := remap(clampf(eye, LOW, EYE), LOW, EYE, 0.67, 1.35); (legs.shape as CylinderShape3D).height = top - 0.15; legs.position.y = 0.075 + top * 0.5
 	var v := Vector3.ZERO
 	if enabled and focus_id == "" and not s.sitting and not s.hiding and not locked:
 		var i := Input.get_vector("left", "right", "forward", "back")
-		v = (Basis(Vector3.UP, yaw) * Vector3(i.x, 0, i.y)) * (0.35 if small else (2.5 if Input.is_action_pressed("run") else 1.55))
+		v = (Basis(Vector3.UP, yaw) * Vector3(i.x, 0, i.y)) * (0.35 if small else 0.78 if crouched else (2.5 if Input.is_action_pressed("run") else 1.55))
 	velocity = velocity.lerp(v, 1.0 - exp(-dt * (11.0 if v != Vector3.ZERO else 15.0)))
 	if s.sitting:
 		var c: Vector2 = room.k.chair; position = position.lerp(Vector3(c.x, 0, c.y - 0.02), 1.0 - exp(-dt * 7.0)); velocity = Vector3.ZERO
@@ -112,6 +130,7 @@ func update(dt: float, t: float) -> void:
 	elif shut_in: shut_in = false; position = Vector3(-1.62, 0, 1.45); velocity = Vector3.ZERO
 	elif not free:
 		move_and_slide(); position.y = 0.0; position.x = clampf(position.x, -1.95, 1.95); position.z = clampf(position.z, -1.9, 1.86); _push_chair()
+	room.light_bulb.light_specular = room.glide("tube_glare", 0.04 if focus_id in UNIT else 0.5, 7, dt) # the bulb hangs right where the glass throws it back at you
 	var speed := Vector2(velocity.x, velocity.z).length()
 	bob += speed * dt * (6.4 if not small else 30.0)
 	if bob - step_at > PI: step_at = bob; if speed > 0.2: stepped.call()
@@ -130,7 +149,9 @@ func shake(a: float) -> void:
 	kick.x = maxf(kick.x, a); if a >= 0.6 and not calm: both.use("flinch", Vector3.ZERO)
 
 ## The left hand goes to what you just used: h is what pick() found.
-func touch(h: Dictionary) -> void: if not h.is_empty() and not free: both.touch(h); swing = 0.0
+func touch(h: Dictionary) -> void:
+	if h and h.id == "mu_send": room.press_part("mu_send")
+	if not h.is_empty() and not free: both.touch(h); swing = 0.0
 
 func hands(dt: float, t: float, speed: float) -> void:
 	turn = turn.lerp(Vector2.ZERO, 1.0 - exp(-dt * 9.0)); sway = sway.lerp(turn * 6.0, 1.0 - exp(-dt * 12.0))
@@ -140,8 +161,9 @@ func hands(dt: float, t: float, speed: float) -> void:
 	torch.position = torch.position.lerp(Vector3(0.30, 0.20, 0.10), smoothstep(0.0, 1.0, focus_t)).lerp(Vector3(-0.42, 0.10, -0.16), left_hold) # up beside your ear when you lean in
 	# point the torch at the very thing you are pointing at, however near it is
 	var ad := aim_dir(); var from := cam.global_position; var rh := cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + ad * 6.0, Room.L_WORLD)); var far: float = clampf(from.distance_to(rh.position), 0.45, 3.2) if rh else 2.4; if focus_id != "": far = minf(far, focus_d)
+	if focus_id in UNIT: ad = Vector3(from.x + ad.x / maxf(0.2, -ad.z) * 0.86 - from.x, 1.05 - from.y, -0.86).normalized() # the tube has light enough of its own, and a glare on it hides what it says
 	cross += (far - cross) * (1.0 - exp(-dt * 10.0))
-	var dir := cam.global_basis.inverse() * aim_dir(); var target := dir * cross + Vector3(sin(t * 0.83) * 0.012, cos(t * 1.07) * 0.010, 0) + Vector3(-sway.x, sway.y, 0) * 2.6
+	var dir := cam.global_basis.inverse() * ad; var target := dir * cross + Vector3(sin(t * 0.83) * 0.012, cos(t * 1.07) * 0.010, 0) + Vector3(-sway.x, sway.y, 0) * 2.6
 	torch.basis = torch.basis.orthonormalized().slerp(Basis.looking_at(target - torch.position, Vector3.UP), 1.0 - exp(-dt * 16.0))
 	torch.on = s.flash and not s.hiding; torch.lean = smoothstep(0.0, 1.0, focus_t); torch.hush = move_toward(torch.hush, 1.0 if left_id == "torch" and enabled and not s.hiding else 0.0, dt * 3.0); torch.update(dt, t)
 	glow.light_energy = lerpf(glow.light_energy, 0.05 + 0.30 * torch.heat, 1.0 - exp(-dt * 6.0))
@@ -179,10 +201,14 @@ func pick() -> Dictionary:
 		var d: float = from.distance_to(h.position)
 		if d > wall or (first >= 0.0 and d > first + 0.30): break
 		var a: Area3D = h.collider; skip.append(a.get_rid())
+		if a.has_meta("under") and from.y > a.global_position.y: continue # stuck to the under side of something
 		var bx: Vector3 = a.get_child(0).shape.size; var vol := bx.x * bx.y * bx.z
 		if first < 0.0: first = d
 		if vol < size: size = vol; best = {id = a.get_meta("spot"), arg = a.get_meta("arg") if a.has_meta("arg") else null, node = a.get_meta("node"), point = h.position, normal = h.normal, dist = d}
 	seen = best
 	if best.is_empty(): return best
+	if focus_id in UNIT and best.id in UNIT: # the view belongs to all of them; the left half of a knob turns it back
+		focus_id = best.id
+		if best.id in ["mu_a", "mu_b", "mu_c"]: best.arg = 1 if best.point.x > room.n[best.id].global_position.x - 0.002 else -1
 	best.near = best.dist < reach or focus_id != ""
 	return best

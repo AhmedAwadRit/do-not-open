@@ -22,6 +22,14 @@ func _ready() -> void:
 			"wait": await get_tree().create_timer(v.to_float()).timeout
 			"place": var f := v.split_floats(","); m.you.place(Vector3(f[0], 0, f[1]), f[2], f[3])
 			"aim": var f := v.split_floats(","); m.aim = Vector2(f[0], f[1])
+			"eye": var f := v.split_floats(","); m.stage.active = false; m.you.free = true; m.you.cam.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(f[3])) * Basis(Vector3.RIGHT, deg_to_rad(f[4])), Vector3(f[0], f[1], f[2])); m.you.cam.fov = f[5] if f.size() > 5 else 70.0 # an eye anywhere: x,y,z, degrees round (0 north, 90 west), degrees up
+			"walk": m.you.free = false
+			"lift": m.room.lift_force = v.to_float(); m.room.k.lift = v.to_float()
+			"mon": var p := v.split(","); var mo: Dictionary = m.g.state.mon; mo.card = p[0]; mo.prog = p[1]; mo.view = "prog" if p[1] else "cam"; mo.k = [int(p[2]), int(p[3]), int(p[4])]
+			"subs": m.ui.pad.visible = v == "1"; m.ui.cap.visible = v == "1"
+			"crouch": m.low = v == "1"; m.you.crouch(m.low); await get_tree().create_timer(0.6).timeout
+			"bright": m.room.env.ambient_light_energy = v.to_float(); m.room.env.ambient_light_color = Color.WHITE # to look at shapes, not at the mood
+			"look": print("@LOOK ", v, " ", m.you.pick().get("id", "-"), " eye %.2f" % m.you.cam.global_position.y)
 			"act": var p := v.split(":"); m.g.act(p[0], null if p.size() < 2 else (p[1].to_float() if p[1].is_valid_float() else p[1])) 
 			"walk": # steps in the language of core/walkthroughs.gd: "walk=do p_pc_cal; knobs 2,7,4"; "@CAL" stands for its snippets
 				var w := load("res://core/walkthroughs.gd"); var c: Dictionary = w.get_script_constant_map()

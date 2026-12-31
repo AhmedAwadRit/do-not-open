@@ -24,11 +24,12 @@ const USE := {
 
 ## How each thing sits in the left hand, in the rig's space from `left`: where it is, how it is turned, how big it looks
 const MUG := [Vector3(0, -0.03, -0.02), Vector3(0.35, 0.5, 0), 1.25]
+const CARD := [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3]
 const PAPER := [Vector3(0, -0.02, -0.02), Vector3(1.1, 0.15, 0), 1.0]
 ## [where, how it is turned (angles, or two of its own directions and where they go), how big, and - if given - the point of it that lies at "where"]
 const LAMP := [Vector3(0.015, -0.015, -0.02), [Vector3.BACK, Vector3.UP, Vector3(0.20, 0.05, -1), Vector3(0.12, 1, 0)], 1.05]
 const GRIP := {mug = MUG, mug_tea = MUG, mug_water = MUG, mug_fish = MUG, cola = MUG, smallcan = MUG, duck = [Vector3(0, -0.03, -0.02), Vector3(0.30, 1.0, 0), 1.15], resign = PAPER, resign_signed = PAPER, torch = LAMP, torch_dead = LAMP,
-	coin = [Vector3(0.03, 0.01, 0.0), Vector3(1.05, 0.25, -0.2), 1.5], tape = [Vector3(0.03, 0.0, -0.01), Vector3(1.05, 0.20, 0.08), 1.2], keycard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], redcard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], handbookc = [Vector3(0, -0.04, -0.03), Vector3(1.0, 0.15, 0), 0.9],
+	coin = [Vector3(0.03, 0.01, 0.0), Vector3(1.05, 0.25, -0.2), 1.5], tape = [Vector3(0.03, 0.0, -0.01), Vector3(1.05, 0.20, 0.08), 1.2], keycard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], redcard = [Vector3.ZERO, Vector3(1.1, 0.2, 0), 1.3], pc_cal = CARD, pc_power = CARD, pc_signal = CARD, pc_archive = CARD, pc_net = CARD, pc_over = CARD, handbookc = [Vector3(0, -0.04, -0.03), Vector3(1.0, 0.15, 0), 0.9],
 	brasskey = [Vector3(0.02, 0.0, 0.0), [Vector3.FORWARD, Vector3.UP, Vector3(0.35, 0.80, -0.45), Vector3(0.15, 0.4, 0.9)], 1.45, Vector3(0, 0, 0.010)], ironkey = [Vector3(0.02, -0.01, 0.0), [Vector3.FORWARD, Vector3.UP, Vector3(0.35, 0.80, -0.45), Vector3(0.15, 0.4, 0.9)], 1.1, Vector3(0, 0.007, 0.036)], matkey = [Vector3(0.02, -0.01, 0.0), [Vector3.FORWARD, Vector3.UP, Vector3(0.35, 0.80, -0.45), Vector3(0.15, 0.4, 0.9)], 1.25, Vector3(0, 0.003, 0.014)],
 	battery = [Vector3(0.03, 0.0, 0.0), [Vector3.UP, Vector3.BACK, Vector3(0.25, 0.93, -0.25), Vector3(0.1, 0.25, 0.95)], 1.5, Vector3(0, 0.014, 0)], pen = [Vector3(0.03, 0.0, 0.0), [Vector3.UP, Vector3.BACK, Vector3(-0.10, 0.86, 0.45), Vector3(0.2, 0, 1)], 1.3, Vector3(0, 0.018, 0)],
 	screwdriver = [Vector3(0.01, -0.03, 0.01), [Vector3.UP, Vector3.BACK, Vector3(0.26, 0.42, -0.86), Vector3(0, 1, 0.4)], 1.2, Vector3(0, 0.046, 0)], axe = [Vector3(-0.02, -0.05, 0.03), [Vector3.UP, Vector3.BACK, Vector3(0.12, 0.50, -0.86), Vector3(0.55, -0.80, -0.3)], 1.0, Vector3(0, 0.03, 0)],

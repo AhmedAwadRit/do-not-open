@@ -71,6 +71,8 @@ var letter_open := 0.0
 var water_node: MeshInstance3D
 var foam_bits: Array[Node3D] = []
 var led_done := -1
+var broken: Array[Node] = [] ## what is left of the boards on the window
+var boards_hit := 0
 var mir_vp: SubViewport
 var mir_cam: Camera3D
 var mir_mid := Vector3.ZERO
@@ -87,7 +89,7 @@ var pressed := {} ## node name -> how far a button is still down
 
 func build(rules: GameRules) -> void:
 	g = rules
-	Vending.paint(); Fur.paint() # their surfaces must be there before the models are dressed
+	Mats.cache.merge({m_liftglow = Mats.flat(Color(0.93, 0.89, 0.78), 0.6, 0.0, 1.0, Color(1.0, 0.86, 0.62))}, true); Vending.paint(); Fur.paint() # their surfaces must be there before the models are dressed
 	for p: String in PARTS:
 		if not ResourceLoader.exists("res://assets/models/%s.glb" % p): continue
 		var s: Node3D = load("res://assets/models/%s.glb" % p).instantiate()
@@ -95,7 +97,7 @@ func build(rules: GameRules) -> void:
 		add_child(s)
 		_index(s)
 		Mats.dress(s)
-	for asset in ["items", "tools"]:
+	for asset in ["items", "tools", "cards"]:
 		var s: Node3D = load("res://assets/models/%s.glb" % asset).instantiate(); shelf.append(s)
 		Mats.dress(s)
 		for c in s.get_children():
@@ -109,7 +111,7 @@ func build(rules: GameRules) -> void:
 	_spots()
 	desk.build(self)
 	_mirror()
-	finds.build(self); quiet.build(self)
+	finds.build(self); quiet.build(self); g.fx.connect(_effect)
 	vending.build(self); Fur.grow(n.cat); n.cat.transform = Transform3D(Basis(Vector3.UP, 0.35), Vector3(0.80, 0, 0.30)) # she sits down beside the rug and watches the door
 	k.chair = Vector2(0.12, -0.55)
 	n.fish.position = n.tank.position + Vector3(0, 0.15, 0)
@@ -129,9 +131,11 @@ func _solid() -> void:
 		[Vector3(0, 1.3, -2.05), Vector3(4.6, 2.6, 0.1), Color(0.72, 0.78, 0.95)], [Vector3(2.25, 1.3, 0), Vector3(0.1, 2.6, 4.2), Color(0.72, 0.78, 0.95)],
 		[Vector3(-1.4, 1.3, 2.05), Vector3(1.6, 2.6, 0.1), Color(0.72, 0.78, 0.95)], [Vector3(1.4, 1.3, 2.05), Vector3(1.6, 2.6, 0.1), Color(0.72, 0.78, 0.95)], [Vector3(0, 2.35, 2.05), Vector3(1.2, 0.5, 0.1), Color(0.4, 0.6, 0.6)],
 		[Vector3(-2.25, 1.3, -0.86), Vector3(0.1, 2.6, 2.28), Color(0.72, 0.78, 0.95)], [Vector3(-2.25, 1.3, 1.66), Vector3(0.1, 2.6, 0.68), Color(0.72, 0.78, 0.95)],
-		[Vector3(-0.05, 0.40, -1.52), Vector3(2.2, 0.80, 0.90), Color(0.55, 0.65, 0.95)], [Vector3(-0.05, 1.45, -1.91), Vector3(1.36, 1.0, 0.18), Color(0.4, 0.8, 0.55)],
+		[Vector3(-0.05, 0.75, -1.52), Vector3(2.2, 0.10, 0.90), Color(0.55, 0.65, 0.95)], [Vector3(-0.05, 1.45, -1.91), Vector3(1.36, 1.0, 0.18), Color(0.4, 0.8, 0.55)],
 		[Vector3(1.68, 0.39, -1.71), Vector3(0.98, 0.78, 0.55), Color(0.75, 0.68, 0.58)], [Vector3(-1.69, 0.98, -1.80), Vector3(0.94, 1.96, 0.36), Color(0.6, 0.6, 0.65)],
-		[Vector3(1.90, 0.93, 0.60), Vector3(0.6, 1.86, 0.86), Color(0.45, 0.52, 0.80)], [Vector3(-1.95, 0.93, 1.72), Vector3(0.42, 1.86, 0.42), Color(0.55, 0.65, 0.95)]]
+		[Vector3(1.90, 0.93, 0.60), Vector3(0.6, 1.86, 0.86), Color(0.45, 0.52, 0.80)], [Vector3(-1.95, 0.93, 1.72), Vector3(0.42, 1.86, 0.42), Color(0.55, 0.65, 0.95)],
+		# under the desk: two pedestals, and between them room for your knees as far as the cables
+		[Vector3(-0.825, 0.35, -1.52), Vector3(0.65, 0.70, 0.90), Color(0.55, 0.65, 0.95)], [Vector3(0.705, 0.35, -1.52), Vector3(0.69, 0.70, 0.90), Color(0.55, 0.65, 0.95)], [Vector3(-0.07, 0.35, -1.67), Vector3(0.86, 0.70, 0.60), Color(0.55, 0.65, 0.95)]]
 	for w in W:
 		_box(self, w[0], w[1], L_WORLD).set_meta("tint", w[2])
 	var b := StaticBody3D.new(); b.collision_layer = L_WORLD; b.collision_mask = 0; b.set_meta("tint", Color(0.40, 0.62, 0.62)); n.door_leaf.add_child(b)
@@ -244,6 +248,7 @@ func _labels() -> void:
 	labels.count = _text3d(n.disp_count, Vector3(0, 0.002, 0), up, 0.062, Color(1.0, 0.16, 0.08), 2.0)
 	labels.year = _text3d(n.disp_year, Vector3(0, 0.002, 0), up, 0.105, Color(0.35, 1.0, 0.5))
 	labels.lift = _text3d(n.disp_lift, Vector3(0, 0, 0.002), Basis(), 0.085, Color(1.0, 0.45, 0.12))
+	labels.lift_in = _text3d(n.disp_lift_in, Vector3(0, 0, 0.002), Basis(), 0.062, Color(1.0, 0.45, 0.12)) # the same number for whoever stands in the car
 	labels.term = _text3d(n.terminal, Vector3(-0.105, 0.072, 0.012), Basis(), 0.0165, Color(1.0, 0.66, 0.22))
 	labels.term.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; labels.term.vertical_alignment = VERTICAL_ALIGNMENT_TOP; labels.term.width = 0.21 / labels.term.pixel_size; labels.term.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; labels.term.line_spacing = -6
 	for i in 3:
@@ -280,8 +285,10 @@ func _place() -> void:
 	var lie := func(yaw: float, up := 0.0) -> Transform3D: return Transform3D(Basis(Vector3.UP, yaw), Vector3(0, up, 0))
 	_put("p_mug", "mug", "at_p_mug", lie.call(0.6)); _put("p_pen", "pen", "at_p_pen"); _put("p_resign", "resign", "at_p_resign", lie.call(0.1)); _put("p_fishfood", "fishfood", "at_p_fishfood", Transform3D(Basis(Vector3.BACK, PI / 2) * Basis(Vector3.RIGHT, 0.2), Vector3(0.03, 0.03, 0)))
 	_put("kpmanual", "kpmanual", "at_kpmanual", lie.call(-0.25)); _put("p_tape", "tape", "at_p_tape", lie.call(0.2)); _put("doodle", "doodle", "at_doodle", lie.call(-0.12)); _put("p_duck", "duck", "at_p_duck", lie.call(0.3)); _put("p_matkey", "matkey", "at_p_matkey", lie.call(2.4))
-	_put("p_torch", "torch", "at_p_torch", lie.call(-2.2, 0.03)); _put("fireaxe", "axe", "at_fireaxe", Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0.05, -0.02, 0.02))); _put("p_ext", "p_ext", "at_p_ext", Transform3D(Basis(), Vector3(0, -0.04, 0.0)))
+	_put("p_torch", "torch", "at_p_torch", lie.call(-2.2, 0.03)); _put("fireaxe", "axe", "at_fireaxe", Transform3D(Basis(Vector3.UP, PI / 2), Vector3.ZERO)); _put("p_ext", "p_ext", "at_p_ext", Transform3D(Basis(), Vector3(0, -0.04, 0.0)))
 	_put("p_redcard", "redcard", "at_p_redcard", Transform3D(Basis(Vector3.UP, 0.3), Vector3(0, 0, 0))); _put("p_signhalf", "signhalf", "at_p_signhalf", Transform3D(Basis(Vector3.BACK, 0.1) * Basis(Vector3.RIGHT, -0.15), Vector3(0, 0.005, -0.02)).scaled_local(Vector3.ONE * 0.72)); _put("p_pizza", "pizza", "at_lift", Transform3D(Basis(), Vector3(0, 0, 0.42)) * lie.call(0.4))
+	_put("p_pc_cal", "pc_cal", "", Transform3D(Basis(Vector3.UP, 0.05) * Basis(Vector3.BACK, PI), Vector3(0.15, 0.7050, -1.145))); _put("p_pc_power", "pc_power", "", Transform3D(Basis(Vector3.BACK, 0.04) * Basis(Vector3.UP, PI / 2) * Basis(Vector3.RIGHT, PI / 2), Vector3(-2.155, 1.735, -0.70))); _put("p_pc_archive", "pc_archive", "at_p_redcard", Transform3D(Basis(Vector3.UP, -0.35), Vector3(0.112, 0.0016, 0.055))); _put("p_pc_net", "pc_net", "", Transform3D(Basis(Vector3.UP, 0.9), Vector3(-2.2 - 0.165, 0.1500, -0.43)))
+	var strips: Node3D = items.pc_tape.duplicate(); strips.transform = Transform3D(); placed.p_pc_cal.add_child(strips) # across both ends
 	# the handbook lives in the paper rest at the right end of the desk
 	var hb := item("handbookc"); add_child(hb); hb.transform = desk_at(0.925, -0.185, -0.014); placed.handbook = hb; n["handbook@"] = hb
 	var gb := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.030; cy.bottom_radius = 0.033; cy.height = 0.026; gb.mesh = cy; gb.material_override = Mats.flat(Color(1.0, 0.70, 0.22), 0.16, 1.0, 0.25, Color(1.0, 0.65, 0.15)); add_child(gb); gb.transform = desk_at(-0.010, -0.300, -0.036); placed.gold = gb; n["gold@"] = gb
@@ -348,6 +355,9 @@ func _spots() -> void:
 	spot("lift", "lift_l", null, 0.0); spot("lift", "lift_r", null, 0.0); spot("lift", "lift_call", null, 0.02); spot("lift", "at_lift", null, 0, Vector3(1.0, 2.1, 0.1), Vector3(0, 1.05, -0.3)); spot("punch", "punch", null, 0.0); spot("mirror", "mirror", null, 0.0); spot("coat", "coat", null, -0.02); spot("vent", "vent", null, 0.0); spot("fusebox", "fuse_door", null, 0.0)
 	for f in ["lights", "maglock", "lift", "vent", "console", "mystery"]: spot("fusebox", "fuse_" + f, f, 0.014)
 	spot("thermostat", "thermostat", null, 0, Vector3(0.18, 0.10, 0.04)); spot("thermostat", "therm_dial", "dial", 0.01)
+	for i in ["slot", "a", "b", "c", "send"]: spot("mu_" + i, "mu_" + i, null, 0.004)
+	for p in ["p_pc_cal", "p_pc_power", "p_pc_archive", "p_pc_net"]: spot(p, p + "@", null, 0.010)
+	for a: Area3D in spot_areas.p_pc_cal: a.set_meta("under", true)
 	n.chair.set_meta("whole", true); spot("chair", "chair", null, -0.02); spot("cat", "cat")
 
 ## Hide what the rules say is not there, so that the crosshair passes through it.
@@ -421,6 +431,7 @@ func sync(dt: float, cam: Camera3D) -> void:
 	for p: String in pressed.keys():
 		pressed[p] = maxf(0.0, pressed[p] - dt * 6.0)
 		if p == "reset": _turn("reset", Vector3.RIGHT, sin(minf(1.0, pressed[p]) * PI) * 0.7)
+		elif p == "mu_send": _shift(p, Vector3(0, -0.005 * sin(pressed[p] * PI), 0))
 		elif p.begins_with("vk_") or p in ["lift_call", "bell", "intercom", "alarm"]: _shift(p, Vector3(0, 0, -0.006 * sin(pressed[p] * PI)))
 		else: _shift(p, Vector3(0, -0.011 * sin(pressed[p] * PI), 0))
 		if pressed[p] <= 0.0: pressed.erase(p)
@@ -451,6 +462,15 @@ func sync(dt: float, cam: Camera3D) -> void:
 	var eye: ShaderMaterial = Mats.get_mat("m_eye"); var to: Vector3 = (n.desk_eye.global_transform.affine_inverse() * cam.global_position).normalized() if cam else Vector3.UP
 	k.eye = (k.get("eye", Vector3.UP) as Vector3).slerp((to + Vector3(sin(floorf(t * 1.7) * 7.1), 0, cos(floorf(t * 2.3) * 3.3)) * 0.03).normalized(), 1.0 - exp(-dt * 12.0)); eye.set_shader_parameter("look", k.eye); eye.set_shader_parameter("pupil", 0.30 + 0.12 * sin(t * 0.6) + (0.12 if g.dark() else 0.0))
 	placed.handbook.visible = g.visible("handbook")
+	# ---- the unit under the monitor: what is in the slot, where the knobs point, whether something runs
+	var mu: Dictionary = s.get("mon", {}); var card: String = mu.get("card", "")
+	if k.get("mu_card", "") != card:
+		k.mu_card = card; k.mu_in = 0.028
+		for c in n.mu_card.get_children(): c.queue_free()
+		if card: n.mu_card.add_child(item(card))
+	_shift("mu_card", Vector3(0, 0, glide("mu_in", 0.0, 11, dt))); _paint("mu_lamp", Mats.get_mat("m_lamp") if not power else (Mats.get_mat("m_lamp_on") if mu.get("prog", "") else Mats.get_mat("g_amber")))
+	for i in 3: _turn("mu_" + "abc"[i], Vector3.UP, glide("mu_%d" % i, deg_to_rad(150.0 - int(mu.get("k", [0, 0, 0])[i]) * 300.0 / 9.0), 20, dt))
+	for p in ["p_pc_cal", "p_pc_power", "p_pc_archive", "p_pc_net"]: placed[p].visible = g.visible(p) or not s.got.has(p.trim_prefix("p_"))
 	# ---- light
 	flicker = maxf(0.0, flicker - dt)
 	var fl := 1.0 if flicker <= 0.0 else (0.05 if fmod(sin(floorf(t * 22.0) * 12.9) * 43758.5, 1.0) > 0.1 else 0.8)
@@ -472,12 +492,16 @@ func sync(dt: float, cam: Camera3D) -> void:
 	var day := 1.0 if lit else 0.0; k.glow = glide("glow", 0.0 if lit else 1.0, 0.5, dt); var st: StandardMaterial3D = Mats.get_mat("m_star"); st.emission_enabled = true; st.emission = Color(0.55, 1.0, 0.45); st.emission_energy_multiplier = 0.55 * k.glow * (1.0 if g.dark() else 0.35) + 0.0 * day
 	# ---- lift
 	var want := lift_force if lift_force >= 0.0 else (1.0 if (s.shift_over or (s.pizza_at != null and s.t >= s.pizza_at and not s.got.has("pizza")) or g.visible("p_parcel")) and s.power.lift else 0.0)
-	var li := glide("lift", want, 2.6, dt); _shift("lift_l", Vector3(-0.50 * li, 0, 0)); _shift("lift_r", Vector3(0.50 * li, 0, 0)); light_lift.light_energy = 1.5 * li * dim; light_lift.visible = li > 0.02; labels.lift.text = (lift_text if lift_text else "-11") if s.power.lift else ""; _paint("lift_call", Mats.get_mat("m_liftcall"))
+	var li := glide("lift", want, 2.6, dt); _shift("lift_l", Vector3(-0.50 * li, 0, 0)); _shift("lift_r", Vector3(0.50 * li, 0, 0)); var lamp := maxf(li, 1.0 if cam and cam.global_position.x < -2.16 else 0.0); light_lift.light_energy = 1.5 * lamp * dim; light_lift.visible = lamp > 0.02; (Mats.get_mat("m_liftglow") as StandardMaterial3D).emission_energy_multiplier = 1.9 * lamp * dim; labels.lift.text = (lift_text if lift_text else "-11") if s.power.lift else ""; labels.lift_in.text = labels.lift.text; _paint("lift_call", Mats.get_mat("m_liftcall"))
 	# ---- south and floor
 	var rg := glide("rug", 1.0 if s.rug else 0.0, 5, dt); n.rug.scale.x = 1.0 - 0.72 * rg; n.rug.scale.y = 1.0 + 3.0 * sin(rg * PI); n.hatch.visible = rg > 0.05
 	_turn("mat", Vector3.RIGHT, -glide("mat", 0.0 if not s.mat_up else -1.15, 7, dt)); placed.p_matkey.visible = g.visible("p_matkey")
 	var gr := glide("plant", 0.55 + 0.45 * s.plant.drinks.size() + (0.6 if s.plant.drinks.size() >= 3 else 0.0), 1.2, dt); n.plantleaf.scale = Vector3.ONE * gr; n.plantleaf.rotation.y = 0.03 * sin(t * 0.7)
-	n.axe_glass.visible = s.axe_glass; placed.fireaxe.visible = g.visible("fireaxe"); placed.p_ext.visible = g.visible("p_ext"); n.smoke.visible = not s.smoke_taken
+	var hits: int = s.once.get("boards", 0)
+	if boards_hit != hits: boards_hit = hits; _boards(mini(hits, 2))
+	if k.get("days0", false) != s.tags.has("days0"): k.days0 = s.tags.has("days0"); for o in quiet.board: o.visible = k.days0
+	_door_flash(dt)
+	n.axe_glass.visible = s.axe_glass; n.axe_shards.visible = not s.axe_glass; placed.fireaxe.visible = g.visible("fireaxe"); placed.p_ext.visible = g.visible("p_ext"); n.smoke.visible = not s.smoke_taken
 	_turn("camera", Vector3.UP, 0.0 if s.camera_blind else 0.10 * sin(t * 0.31))
 	# ---- shelves
 	fish_t += dt * (2.4 if s.fish.fed.size() and s.real - s.fish.fed_real < 4.0 else 1.0); var fa := fish_t * 0.5
@@ -497,7 +521,8 @@ func sync(dt: float, cam: Camera3D) -> void:
 	_turn("locker_door", Vector3.UP, -glide("locker", 0.10 if s.hiding else (1.85 if s.locker.open else 0.0), 6, dt)); _turn("fuse_door", Vector3.UP, -glide("fusedoor", 2.3 if s.fuse_open else 0.0, 7, dt))
 	for i in 3: labels["lk%d" % i].text = str(int(s.locker.dial[i])); n["lk_%d" % i].transform = home("lk_%d" % i) * Transform3D(Basis(Vector3.RIGHT, glide("lk%d" % i, s.locker.dial[i] * TAU / 10.0, 16, dt)), Vector3.ZERO)
 	for f in s.power: _turn("fuse_" + f, Vector3.RIGHT, glide("f_" + f, 0.0 if s.power[f] else 0.7, 20, dt))
-	_turn("vent", Vector3.RIGHT, glide("vent", 0.0 if not s.vent else 1.45, 5, dt)); n.therm_dial.rotation = home("therm_dial").basis.get_euler() + Vector3(0, 0, 0); n.therm_dial.transform = home("therm_dial") * Transform3D(Basis(Vector3.BACK, -(s.thermo - 19) * 0.09), Vector3.ZERO)
+	var off := smoothstep(0.0, 1.0, glide("vent", 1.0 if s.vent else 0.0, 4, dt)) # unscrewed: it stands on the floor beside the hole, against the wall
+	n.vent.transform = home("vent").interpolate_with(Transform3D(Basis(Vector3.BACK, 0.09) * Basis(Vector3.RIGHT, PI / 2) * home("vent").basis, Vector3(-2.2 + 0.050, 0.212, -0.135)), off); n.vent.position.x += 0.16 * sin(off * PI); n.therm_dial.rotation = home("therm_dial").basis.get_euler() + Vector3(0, 0, 0); n.therm_dial.transform = home("therm_dial") * Transform3D(Basis(Vector3.BACK, -(s.thermo - 19) * 0.09), Vector3.ZERO)
 	n.coat.position = home("coat").origin + Vector3(0, 0, 0); n.coat.visible = not k.get("coat_off", false)
 	vending.update(dt)
 	n.receiver.transform = home("receiver").translated_local(Vector3(0, 0.03, 0.05) * (1.0 if s.phone.line != null else 0.0)) * Transform3D(Basis(Vector3.BACK, 0.02 * sin(t * 60.0) if s.ring and fmod(t, 3.0) < 1.2 else 0.0), Vector3.ZERO)
@@ -530,6 +555,56 @@ func _reflect(cam: Camera3D) -> void:
 	if not near and not once: return
 	mir_new = false; mir_at = now; mir_from = e
 	var d := e.x - mir_mid.x; mir_cam.global_transform = Transform3D(Basis.looking_at(Vector3.RIGHT), Vector3(mir_mid.x - d, e.y, e.z)); mir_cam.set_frustum(mir_size.y, Vector2(mir_mid.z - e.z, mir_mid.y - e.y), d, 12.0)
+
+# ------------------------------------------------------------------ what the rules let happen here
+func _effect(what: String, arg = null) -> void:
+	match what:
+		"doorflash": k.flash_n = int(arg); k.flash_t = 0.0
+
+## The boards on the window give way one after the other: a board breaks across, its ends hang from their nails, and there is daylight behind it that has no business down here.
+const HIT := [3, 2]
+func _boards(hits: int) -> void:
+	for o in broken: o.queue_free()
+	broken.clear()
+	for i in 2:
+		var w: MeshInstance3D = n["board_%d" % HIT[i]]
+		if not w.has_meta("whole"):
+			var own := {}; for q in w.get_surface_override_material_count(): own[q] = w.get_surface_override_material(q)
+			w.set_meta("whole", w.mesh); w.set_meta("dressed", own)
+		w.mesh = w.get_meta("whole") if hits <= i else null # the halves hang on it, so whatever moves the board later moves them
+		if w.mesh: for q: int in w.get_meta("dressed"): w.set_surface_override_material(q, w.get_meta("dressed")[q])
+	if hits <= 0: return
+	for i in mini(hits, 2):
+		var b: MeshInstance3D = n["board_%d" % HIT[i]]; var dressed: Dictionary = b.get_meta("dressed", {})
+		for side: float in [-1.0, 1.0]:
+			var half := MeshInstance3D.new(); half.mesh = _half(b.get_meta("whole"), side); half.layers = b.layers; b.add_child(half); broken.append(half)
+			for q in half.mesh.get_surface_count(): if dressed.has(q): half.set_surface_override_material(q, dressed[q])
+			var nail := Vector3(0.43 * side, 0, 0); half.transform = Transform3D(Basis(Vector3.BACK, side * (0.22 + 0.10 * i + (0.09 if side > 0 else 0.0))) * Basis(Vector3.UP, side * 0.10), nail) * Transform3D(Basis(), -nail)
+	var gap := MeshInstance3D.new(); var quad := QuadMesh.new(); quad.size = Vector2(0.80, 0.070 if hits == 1 else 0.215); gap.mesh = quad; gap.material_override = Mats.flat(Color(1.0, 0.93, 0.74), 1.0, 0.0, 2.2, Color(1.0, 0.90, 0.66)); gap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.window.add_child(gap); gap.position = Vector3(0, 0.085 if hits == 1 else 0.018, -0.069); broken.append(gap)
+	var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.90, 0.68); l.light_energy = 0.10 * hits; l.omni_range = 1.5; n.window.add_child(l); l.position = Vector3(0, 0.02, 0.16); broken.append(l)
+
+## One half of a board. Its long splinters end where its triangles end.
+func _half(mesh: Mesh, side: float) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for q in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(q); var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var keep := PackedInt32Array()
+		for i in range(0, ix.size(), 3):
+			if (v[ix[i]].x + v[ix[i + 1]].x + v[ix[i + 2]].x) * side > 0.0: keep.append_array([ix[i], ix[i + 1], ix[i + 2]])
+		if keep.is_empty(): keep = PackedInt32Array([0, 0, 0])
+		a[Mesh.ARRAY_INDEX] = keep; out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); out.surface_set_material(q, mesh.surface_get_material(q))
+	return out
+
+## Somebody on the other side with a torch: n times on and off, 0.8 s apart.
+func _door_flash(dt: float) -> void:
+	if not n.has("flash_strip"):
+		var o := MeshInstance3D.new(); var quad := QuadMesh.new(); quad.size = Vector2(1.04, 0.012); o.mesh = quad; o.material_override = Mats.flat(Color(1.0, 0.95, 0.82), 1.0, 0.0, 5.0, Color(1.0, 0.94, 0.80)); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o); o.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.012, 1.905)); n.flash_strip = o
+		var l := OmniLight3D.new(); l.light_color = Color(1.0, 0.94, 0.80); l.omni_range = 1.7; l.omni_attenuation = 1.4; add_child(l); l.position = Vector3(0, 0.035, 1.80); n.flash_light = l
+	var on := false
+	if k.get("flash_n", 0) > 0:
+		k.flash_t += dt; on = fmod(k.flash_t, 0.8) < 0.36
+		if k.flash_t >= k.flash_n * 0.8: k.flash_n = 0; on = false
+	n.flash_strip.visible = on; n.flash_light.visible = on; n.flash_light.light_energy = 0.9 if on else 0.0
 
 # ------------------------------------------------------------------ foam, and people who come down in the lift
 func foam(at: Vector3, dir: Vector3, stay := false) -> void:

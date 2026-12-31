@@ -20,7 +20,7 @@ const PANE := Rect2(-0.4205, 0.592, 0.551, 1.006)
 const TURN := 0.86 ## seconds for one turn of a spiral
 const TIP := 0.40 ## when half a turn has pushed it over the edge
 const DOWN := 0.90 ## it is in the tray. The sound was recorded to this
-const WEIGHT := {cola = 0.9, smallcan = 0.6, screwdriver = 0.8, sandwich = 0.5, chocolate = 0.35, crisps = 0.15, card = 0.08}
+const WEIGHT := {cola = 0.9, smallcan = 0.6, screwdriver = 0.8, sandwich = 0.5, chocolate = 0.35, crisps = 0.15, card = 0.08, pc_signal = 0.05}
 const FALLS := ["screwdriver", "cola", "smallcan", "crisps"] ## these come to lie on their side
 const SEG := {"A": 0x00f7, "B": 0x128f, "C": 0x0039, "D": 0x120f, "E": 0x00f9, "F": 0x00f1, "G": 0x00bd, "H": 0x00f6, "I": 0x1209, "J": 0x001e, "K": 0x0c70, "L": 0x0038, "M": 0x0536, "N": 0x0936, "O": 0x003f, "P": 0x00f3, "Q": 0x083f, "R": 0x08f3, "S": 0x00ed, "T": 0x1201, "U": 0x003e, "V": 0x2430, "W": 0x2836, "X": 0x2d00, "Y": 0x1500, "Z": 0x2409, "0": 0x003f, "1": 0x0006, "2": 0x00db, "3": 0x00cf, "4": 0x00e6, "5": 0x00ed, "6": 0x00fd, "7": 0x0007, "8": 0x00ff, "9": 0x00ef, "-": 0x00c0, " ": 0}
 
@@ -133,6 +133,7 @@ func _catch_up(v: Dictionary) -> void:
 
 func _list() -> Dictionary: return Codes.VEND.merged(Codes.VEND_LATER)
 func _code(v: Dictionary) -> String:
+	if v.slot == "pc_signal": return "C4" # what hung behind the empty spiral
 	if _list().has(v.sel) and _list()[v.sel].item == v.slot: return v.sel
 	for c: String in _list(): if _list()[c].item == v.slot: return c
 	return ""
@@ -144,6 +145,8 @@ func vend(code: String, id: String) -> void:
 	var it: Node3D = null
 	if rows.has(code) and rows[code].size() and rows[code][0]: it = rows[code][0]
 	if code == "C3" and it: it = it.get_node("goods")
+	if id == "pc_signal":
+		it = room.item(id); body.add_child(it); it.set_meta("own", true); it.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2 - 0.12), room.home("coil_C4").origin + Vector3(0, 0.030, 0.0))
 	job = {code = code, id = id, t = 0.0, it = it, stage = 0, from = body.global_transform.affine_inverse() * it.global_transform if it else Transform3D(), spin = rnd.randf_range(-0.5, 0.5)}
 	say("WAIT", 0.9)
 
@@ -183,7 +186,7 @@ func _finish(quiet := false) -> void:
 	if job.is_empty(): return
 	var it: Node3D = job.it; var code: String = job.code
 	if job.t < TURN and not quiet: motor.emit(false, _behind(code)); turned[code] = turned.get(code, 0) + 1; _coil(code, turned[code]); _advance(code, 1.0)
-	if it: it.visible = false
+	if it: it.visible = false; if it.has_meta("own"): it.queue_free()
 	for p: Node3D in rows.get(code, []): if p: p.set_meta("rest", p.transform)
 	var id: String = job.id; job = {}
 	if not quiet and room.g.state.vend.slot == id: _tray(id)
