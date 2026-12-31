@@ -49,7 +49,9 @@ func _cats() -> void: ## forty-one, all of them called Miso
 	await c.rest(); for q: Array in [[1.05, 0.50, -2.62], [1.38, 0.50, -2.70], [1.22, 0.97, -3.08], [0.93, 0.62, -3.02], [1.62, 0.62, -2.50], [-1.10, 0.10, -2.25], [0.45, 0.10, -3.35], [0.30, 0.0, -2.0], [-0.30, 0.0, -2.35], [-0.62, 0.0, -1.85], [0.05, 0.0, -2.85], [-0.55, 0.0, -3.0], [0.62, 0.0, -2.55], [-1.45, 0.0, -2.75], [-0.95, 0.0, -3.55], [0.0, 0.0, -3.65], [0.85, 0.0, -1.95], [-0.1, 0.0, -1.62], [0.95, 0.0, -3.72], [-1.3, 0.0, -1.7]]: spots.append(Vector3(q[0], q[1], q[2]))
 	await c.rest(); for i in 6: var x := -0.95 + i * 0.34; var o := prop("dish", Vector3(x, 0.0, -1.98 + 0.05 * sin(i * 2.0)), 0, [Color("#6f8fa8"), Color("#b85a44"), Color("#7a9a62")][i % 3], 0.9); write("MISO", Vector3(0, 0.020, 0.0835), 0.026, Color(0.95, 0.93, 0.85), 0, 1.0, o)
 	await c.rest(); var heads := []; var n := mini(41, spots.size())
-	await c.rest(); for i in n: var a: Vector3 = spots[i]; var o := c.part("cat", a, atan2(-a.x, 1.08 - a.z) + rnd(-0.7, 0.7) * float(i % 4 == 0), rnd(0.86, 1.05)); o.visible = true; thin(o, i); heads.append([o.find_child("cat_head", true, false), rnd(0, 6), o])
+	for i in n:
+		await c.rest()
+		var a: Vector3 = spots[i]; var o := c.part("cat", a, atan2(-a.x, 1.08 - a.z) + rnd(-0.7, 0.7) * float(i % 4 == 0), rnd(0.86, 1.05)); o.visible = true; thin(o, i); heads.append([o.find_child("cat_head", true, false), rnd(0, 6), o])
 	await c.rest(); picture(4, Vector3(-0.6, 2.02, -4.385), 0, 0.72); picture(4, Vector3(0.7, 2.02, -4.385), 0, 0.72); prop("tin", Vector3(1.62, 1.535, -4.18), 0, Color("#b85a44"))
 	await c.rest(); key(WARM, 2.1, Vector3(-1.5, 1.42, -3.15), 5.5, 0.09); fill(Color(1.0, 0.78, 0.48), 0.75, Vector3(0.4, 2.1, -1.9), 4.5); air(Color(1.0, 0.76, 0.50), 0.24); dust(46, Color(1, 0.88, 0.66), 0.4); haze(-0.5); out(Color(1.0, 0.75, 0.42), 7)
 	await c.rest(); tick(func(t: float, _d: float) -> void: for q in heads: if q[0]: q[0].rotation.y = 0.30 * sin(t * 0.7 + q[1]) * smoothstep(1.2, 2.2, t))
