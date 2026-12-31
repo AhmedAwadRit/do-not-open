@@ -14,20 +14,29 @@ func instincts() -> void:
 func statue() -> void:
 	K._drop(st); K._no_torch(st); K._lift(st); st.hide_hands = true; var at := Vector3(0.05, 0, 0.42); var yaw := -PI / 2 - 0.12; var eye := Vector3(0.05, 1.62, 0.42); var lids := [0.0]
 	await st.move(eye, Vector3(-2.2, 1.42, 0.78), 1.1); st.mark("reveal"); st.tw(1.6, func(k: float) -> void: st.fx("lids", 0.16 * sin(k * PI))); await st.wait(1.2)
-	var p := K._who(st, "guard", at, yaw); p.pose("offer_l"); p.tick(0.6); p.tick(0.6); var dust := [0.95]; K._dusty(p, dust, st, Color(0.62, 0.60, 0.55)); p.visible = false; var co := st.D.node(); var cl := st.D.part("coat", Vector3.ZERO); cl.reparent(co, false); cl.transform = Transform3D(); co.visible = false; var hat := st.D.prop("hat", Vector3.ZERO, 0.0, 1.0, null, Color("#5a4632")); hat.visible = false
+	var p := K._who(st, "guard", at, yaw); p.pose("offer_l"); p.tick(0.6); p.tick(0.6); p.hand_to("l", at + Vector3(-0.17, 1.22, 0.60)); var dust := [0.46]; K._dusty(p, dust, st, Color(0.40, 0.38, 0.34)); p.visible = false; var co := st.D.node(); var cl := st.D.part("coat", Vector3.ZERO); cl.reparent(co, false); cl.transform = Transform3D(); co.visible = false;
 	# spring comes through the boards
 	var sun := SpotLight3D.new(); sun.light_color = Color(1.0, 0.93, 0.70); sun.spot_range = 7.0; sun.spot_angle = 24.0; sun.light_energy = 0.0; sun.shadow_enabled = true; sun.light_volumetric_fog_energy = 2.5; st.D.add_child(sun); sun.position = Vector3(1.25, 2.45, 1.70); sun.look_at(Vector3(-0.15, 0.95, 0.38)); var fill := st.D.lamp(Color(0.86, 0.95, 0.80), 0.0, Vector3(-1.2, 1.9, -0.4), 4.5)
 	st.move(Vector3(-1.62, 1.56, 0.70), Vector3(-3.2, 1.45, 0.80), 1.9); await st.wait(1.2); p.visible = true; p.freeze(); st.room.dim = 0.5; st.tw(0.7, func(k: float) -> void: sun.light_energy = 13.0 * k; fill.light_energy = 1.0 * k);
-	var arm := p.bone_at("hand_l"); co.visible = true; co.position = arm + Vector3(0, 0.0, 0); co.rotation.y = -PI / 2; hat.visible = true; hat.transform = Transform3D(Basis.from_euler(Vector3(0.05, 0, 0.10)), Vector3.ZERO); p.put_on(hat, 0.075); await st.wait(0.7)
+	var arm := p.bone_at("hand_l"); co.visible = true; co.position = arm + Vector3(0, 0.0, 0); co.rotation.y = -PI / 2; await st.wait(0.7)
 	var brass := Mats.flat(Color(0.74, 0.55, 0.22), 0.45, 0.8); var S := st.D.node(Vector3(-0.80, 0.42, 0.66), yaw - 0.15); S.rotation.x = -0.5; st.D.box(brass, Vector3(0.40, 0.155, 0.008), Vector3.ZERO, Vector3.ZERO, S); st.D.write("GUARD, 1987", Vector3(0, 0.028, 0.0055), 0.042, Color(0.10, 0.07, 0.02), 0, 1.0, S, "archivo"); st.D.write("MIXED MEDIA", Vector3(0, -0.030, 0.0055), 0.026, Color(0.10, 0.07, 0.02), 0, 1.0, S, "archivo"); var post := Mats.flat(Color(0.05, 0.045, 0.04), 0.7); st.D.cyl(post, 0.010, 0.40, Vector3(-0.79, 0.20, 0.66)); st.D.cyl(post, 0.10, 0.014, Vector3(-0.79, 0.007, 0.66))
 	await st.move(Vector3(-1.72, 1.52, 0.30), Vector3(0.0, 1.18, 0.42), 2.2); st.mark("key"); await st.wait(1.5); await st.move(Vector3(-1.36, 0.86, 0.50), Vector3(-0.72, 0.46, 0.63), 2.4); st.mark("peak"); await st.wait(1.5)
 
+## The mirror picture of a place (its ReflectionProbe) is drawn once, a piece in every frame, and takes about twenty of them. Until then it is whatever lay in the memory of the card:
+## white-hot, with coloured noise. A place that is in view from the first frame on must not show it before it is finished.
+func _blind(c: Node) -> void:
+	var ps := c.find_children("*", "ReflectionProbe", true, false); var n0 := Engine.get_frames_drawn(); var on := {}
+	for p: ReflectionProbe in ps: on[p] = p.reflection_mask; p.reflection_mask = 0
+	st.every(func(_t: float, _d: float) -> void:
+		if on.is_empty() or Engine.get_frames_drawn() - n0 < 27: return
+		for p: ReflectionProbe in on: p.reflection_mask = on[p]
+		on.clear())
 ## It has gone past your chair. It has reached the glass.
 func lookedaway() -> void:
-	K._drop(st); K._no_torch(st); st.hide_hands = true; var c := st.load_set("dark"); st.room.dim = 0.0; st.room.door_angle = 1.5; st.room.bolts = 1.0; st.spot_k = 1.0; st.cut(Vector3(-0.10, 1.34, -1.12), Vector3(0.02, 0.70, 1.6)); var L := SpotLight3D.new(); L.light_color = Color(0.55, 0.78, 0.95); L.light_energy = 14.0; L.spot_range = 9.0; L.spot_angle = 26.0; L.shadow_enabled = true; st.D.add_child(L); L.position = Vector3(0.15, 2.0, 4.6); L.look_at(Vector3(0.0, 0.0, 0.2)); st.light(1, Color(0.40, 0.55, 0.70), 0.25, Vector3(0.0, 2.2, -0.6))
+	K._drop(st); K._no_torch(st); st.hide_hands = true; var c := st.load_set("dark"); _blind(c); st.washed = Color.BLACK; st.room.dim = 0.0; st.room.door_angle = 1.5; st.room.bolts = 1.0; st.spot_k = 1.0; st.cut(Vector3(-0.10, 1.34, -1.12), Vector3(0.02, 0.70, 1.6)); var L := SpotLight3D.new(); L.light_color = Color(0.55, 0.78, 0.95); L.light_energy = 14.0; L.spot_range = 9.0; L.spot_angle = 26.0; L.shadow_enabled = true; st.D.add_child(L); L.position = Vector3(0.15, 2.0, 4.6); L.look_at(Vector3(0.0, 0.0, 0.2)); st.light(1, Color(0.40, 0.55, 0.70), 0.25, Vector3(0.0, 2.2, -0.6))
 	var wet := Mats.flat(Color(0.16, 0.22, 0.26, 0.80), 0.03); wet.emission_enabled = true; wet.emission = Color(0.20, 0.36, 0.46); wet.emission_energy_multiplier = 0.55; wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; wet.metallic_specular = 1.0; var steps := []
 	for i in 9: var z := 1.40 - i * 0.24; steps.append(_foot(wet, Vector3((0.11 if i % 2 else -0.11) - 0.05 - 0.40 * smoothstep(1.3, 0.1, z), 0.026 if z > 0.0 and z < 1.12 else 0.014, z), i % 2 == 1)); steps[i].visible = i < 2
-	st.mark("reveal"); await st.wait(1.0)
+	st.wash(Color.BLACK, 0.0, 0.8); await st.wait(0.7); st.mark("reveal"); await st.wait(1.0) # you look round again
 	for i in range(2, 9): steps[i].visible = true; st.snd.one("step_wet", -2, 0.85 + 0.03 * (i % 3), steps[i].position); st.move(Vector3(-0.10, 1.34, -1.12), steps[i].position + Vector3(0, 0.25, 0.25), 0.55, Stage.OUT); await st.wait(0.62 if i < 7 else 0.8)
 	var glass := [_print("foot"), _print("hand")]; var on := []; st.mark("key"); await st.move(Vector3(-0.10, 1.30, -1.14), Vector3(-0.04, 0.95, 0.4), 0.9)
 	for i in 3:
@@ -80,12 +89,14 @@ func cheater() -> void:
 	await st.wait(0.9); var note := st.note("TODO:\nbehind this", 0.21, 0.21, Vector3(0.06, 1.36, 1.846), PI, 0.056, Color(0.62, 0.54, 0.17), Color(0.03, 0.09, 0.25), "reenie-beanie"); note.rotation.z = 0.06; await st.move(Vector3(-0.06, 1.44, 1.02), Vector3(0.05, 1.36, 1.85), 2.6); st.mark("peak"); await st.wait(1.5)
 
 ## The chair behind the door still turns. The time you needed hangs on it.
+const LABEL := Transform3D(Vector3(0.999, -0.040, 0), Vector3(0.040, 0.999, 0), Vector3(0, 0, 1), Vector3(0.031, 0.866, 0.3245)) ## where the maker's label is on the back of the chair
 func coat() -> void:
 	K._drop(st); K._no_torch(st); var c := st.load_set("record"); var ch: Node3D = null; for o in c.get_children(): if o is Node3D and o.position.distance_to(Vector3(0.55, 0, -3.35)) < 0.02 and o.get_child_count() > 0: ch = o; break
 	for o in c.get_children(): if o is Node3D and o != ch and Vector2(o.position.x - 0.55, o.position.z + 3.35).length() < 0.05: o.visible = false
 	var at := Vector3(-0.55, 0, 5.45); var spin := [9.0]; var steel := Mats.flat(Color(0.80, 0.80, 0.78), 0.18, 1.0); var W := st.D.node(); st.D.cyl(steel, 0.058, 0.018, Vector3.ZERO, Vector3(PI / 2, 0, 0), -1.0, W); st.D.cyl(Mats.flat(Color(0.95, 0.94, 0.90), 0.3), 0.050, 0.0195, Vector3(0, 0, 0.0004), Vector3(PI / 2, 0, 0), -1.0, W); st.D.cyl(steel, 0.008, 0.022, Vector3(0, 0.068, 0), Vector3.ZERO, -1.0, W); var ring := TorusMesh.new(); ring.inner_radius = 0.012; ring.outer_radius = 0.016; st.D._mesh(ring, steel, Vector3(0, 0.090, 0), Vector3(PI / 2, 0, 0), W)
 	st.D.cyl(Mats.flat(Color(0.65, 0.05, 0.05), 0.8), 0.0035, 0.20, Vector3(0, 0.200, -0.004), Vector3.ZERO, -1.0, W); for i in 12: var a := i * TAU / 12.0; st.D.box(Mats.flat(Color(0.05, 0.05, 0.05), 0.6), Vector3(0.0022, 0.008, 0.0004), Vector3(sin(a) * 0.043, cos(a) * 0.043, 0.0104), Vector3(0, 0, -a), W)
 	var sec := clampi(int(st.g.state.real), 1, 59); st.D.write("0:%02d" % sec, Vector3(0, -0.016, 0.0106), 0.024, Color(0.70, 0.05, 0.05), 0, 1.0, W, "archivo"); var hd := st.D.box(Mats.flat(Color(0.06, 0.06, 0.06), 0.5), Vector3(0.0025, 0.036, 0.0006), Vector3(0, 0.016, 0.0110), Vector3.ZERO, W); hd.rotation.z = -TAU * sec / 60.0; hd.position = Vector3(sin(TAU * sec / 60.0) * 0.016, cos(TAU * sec / 60.0) * 0.016, 0.0112)
+	if ch: var lb := st.D.node(); lb.reparent(ch, false); lb.transform = LABEL; st.D.box(Mats.flat(Color(0.74, 0.68, 0.52), 0.8), Vector3(0.132, 0.056, 0.0012), Vector3.ZERO, Vector3.ZERO, lb); st.D.write("PROPERTY OF THE COMPANY", Vector3(0, 0.0145, 0.0009), 0.0088, Color(0.08, 0.07, 0.06), 0, 1.0, lb, "gothicb"); st.D.write("CHAIR, GUARD'S, ONE.\nDO NOT SPIN.", Vector3(0, -0.0075, 0.0009), 0.0105, Color(0.08, 0.07, 0.06), 0, 1.0, lb, "typed")
 	st.every(func(_t: float, d: float) -> void:
 		spin[0] = maxf(0.0, spin[0] - d * 1.25); if ch: ch.rotation.y += spin[0] * d; var b := Basis(Vector3.UP, (ch.rotation.y if ch else 0.0) + PI); W.global_transform = Transform3D(b * Basis(Vector3.RIGHT, 0.10 * spin[0] / 9.0), at + b * Vector3(0.0, 0.70, 0.335)))
 	st.move(Vector3(-0.15, 1.58, 0.30), st.DOOR, 1.0); st.sfx("creak"); st.swing(1.95, 1.9); await st.wait(1.5); st.mark("reveal"); await st.wait(0.6); st.mark("key"); await st.move(Vector3(0.05, 1.50, 2.7), at + Vector3(0, 0.75, 0), 2.1); await st.move(Vector3(-0.22, 1.32, 4.15), at + Vector3(0, 0.72, 0), 1.5)
@@ -107,26 +118,46 @@ func nothingleft() -> void:
 	var brush := st.D.prop("brush", Vector3.ZERO, 0.0, 1.0, null, Color("#c4181c")); var lie := Transform3D(Basis(Vector3.UP, 0.9 + PI), w.call(Vector3(-0.42, 0.250, -2.15))); brush.global_transform = lie; for o in c.get_children(): if o is Node3D and (o.position as Vector3).distance_to(Vector3(-0.42, 0.250, -2.15)) < 0.01: o.visible = false
 	await st.move(Vector3(-0.05, 1.60, 0.35), Vector3(0.0, 1.30, 2.0), 1.2); st.sfx("creak"); st.swing(1.95, 2.4); await st.wait(1.0); st.mark("reveal"); await st.move(Vector3(0.0, 1.60, 2.10), Vector3(0.10, 1.25, 5.2), 2.0); for i in 3: st.snd.one("step_wood", -6, 1.0, Vector3(0, 0, 3), i * 0.6)
 	await st.move(Vector3(-0.05, 1.60, 3.85), Vector3(0.35, 1.15, 5.4), 1.9); await st.move(Vector3(-0.08, 1.20, 4.36), Vector3(-1.9, 1.15, 0.9), 2.2); st.sfx("chair"); st.snd.one("creak", -12, 1.2); await st.wait(1.6) # there is the lift, and nobody in it yet
-	var eye: Vector3 = S * Vector3(0.05, 0.02, 0.62); var P := _letters("DO NOT OPEN", 0.0545, 0.110); var pts: PackedVector3Array = P[0]; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; var dot := SphereMesh.new(); dot.radius = 1.0; dot.height = 2.0; dot.radial_segments = 10; dot.rings = 5; mm.mesh = dot; mm.instance_count = pts.size(); mm.visible_instance_count = 0
-	for i in pts.size(): var r := 0.0086 + 0.0012 * sin(i * 0.7) + 0.0008 * sin(i * 2.9); mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(r, r, 0.0016)), pts[i] + Vector3(0, 0, 0.0068)))
-	var o := MultiMeshInstance3D.new(); o.multimesh = mm; var red := Mats.flat(Color(0.62, 0.025, 0.03), 0.10); red.metallic_specular = 0.8; o.material_override = red; st.D.add_child(o); o.global_transform = S
+	var eye: Vector3 = S * Vector3(0.05, 0.02, 0.62); var P := _letters("DO NOT OPEN", 0.0545, 0.110); var pts: PackedVector3Array = P[0]
+	var wet := ShaderMaterial.new(); wet.shader = load("res://shaders/scene_nothingleft.gdshader"); var o := MeshInstance3D.new(); o.mesh = _strokes(P); o.material_override = wet; o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; st.D.add_child(o); o.global_transform = S * Transform3D(Basis(), Vector3(0, 0, 0.0066))
 	var hand: Dictionary = K._fist(st, brush, Vector3(0, 0.006, -0.085), Vector3(0, 0, 1), Vector3(0.5, 0.8, -0.2), 0.011); hand.on = 0.0; st.move(Vector3(0.02, 1.22, 4.22), w.call(Vector3(-0.42, 0.30, -2.15)), 1.2); st.tw(0.8, func(k: float) -> void: hand.on = k); await st.wait(1.1); st.snd.one("cloth", -10)
 	var pose := func(p: Vector3, lift: float) -> Transform3D: var n := S.basis.z; var d := (-n * 0.80 + S.basis.x * -0.30 + Vector3(0, 0.45, 0)).normalized(); var b := Basis.looking_at(-d, Vector3.UP); return Transform3D(b, S * p + n * (0.012 + 0.035 * lift) - b * Vector3(0, 0, 0.078)) # the hairs are at +z of the brush
 	var to: Transform3D = pose.call(pts[0], 1.0); st.move(eye, S * Vector3(0.0, -0.01, 0), 1.5); await st.tw(1.4, func(k: float) -> void: brush.global_transform = lie.interpolate_with(to, k)); st.mark("key")
 	var n := pts.size(); var ups: Array = P[1]
 	var paint := func(k: float) -> void:
-		var i := mini(int(k * n), n - 1); mm.visible_instance_count = i + 1; var near := 99
+		var i := mini(int(k * n), n - 1); wet.set_shader_parameter("k", float(i) / n); var near := 99
 		for u: int in ups: near = mini(near, absi(u - i))
 		var t: Transform3D = pose.call(pts[i], clampf(1.0 - near / 5.0, 0.0, 1.0)); brush.global_transform = brush.global_transform.interpolate_with(t, 0.45)
 	await st.tw(8.0, paint, Stage.LIN)
-	mm.visible_instance_count = n; var from := brush.global_transform; st.tw(1.0, func(k: float) -> void: brush.global_transform = from.interpolate_with(Transform3D(from.basis, from.origin + S.basis.z * 0.15 + Vector3(0, -0.35, 0)), k); hand.on = 1.0 - smoothstep(0.6, 1.0, k)); await st.move(S * Vector3(0.0, 0.01, 0.50), S * Vector3(0, 0, 0), 1.3); st.mark("peak"); await st.wait(1.6)
+	wet.set_shader_parameter("k", 1.0); st.tw(3.4, func(k: float) -> void: wet.set_shader_parameter("run", k), Stage.OUT); var from := brush.global_transform; st.tw(1.0, func(k: float) -> void: brush.global_transform = from.interpolate_with(Transform3D(from.basis, from.origin + S.basis.z * 0.15 + Vector3(0, -0.35, 0)), k); hand.on = 1.0 - smoothstep(0.6, 1.0, k)); await st.move(S * Vector3(0.0, 0.01, 0.50), S * Vector3(0, 0, 0), 1.3); st.mark("peak"); await st.wait(1.6)
 ## The strokes of a line of capitals, as points for a brush. Returns [points, where a stroke begins]
 func _letters(text: String, step: float, h: float) -> Array:
 	const A := {"D": [[0, 0, 0, 1], [0, 1, 0.36, 0.96, 0.60, 0.72, 0.60, 0.28, 0.36, 0.04, 0, 0]], "O": [[0.31, 1, 0.07, 0.82, 0, 0.5, 0.07, 0.18, 0.31, 0, 0.55, 0.18, 0.62, 0.5, 0.55, 0.82, 0.31, 1]], "N": [[0, 0, 0, 1], [0, 1, 0.58, 0], [0.58, 0, 0.58, 1]], "T": [[0, 1, 0.64, 1], [0.32, 1, 0.32, 0]], "P": [[0, 0, 0, 1], [0, 1, 0.44, 0.98, 0.58, 0.76, 0.44, 0.52, 0, 0.50]], "E": [[0.54, 1, 0, 1], [0, 1, 0, 0], [0, 0, 0.56, 0], [0, 0.52, 0.44, 0.52]]}
 	var out := PackedVector3Array(); var ups := []; var x := -text.length() * step * 0.5 + step * 0.12
 	for ch in text:
 		if A.has(ch): for s: Array in A[ch]:
-			ups.append(out.size()); for i in range(0, s.size() - 2, 2):
-				var a := Vector3(x + s[i] * step * 1.22, (s[i + 1] - 0.5) * h, 0); var b := Vector3(x + s[i + 2] * step * 1.22, (s[i + 3] - 0.5) * h, 0); var n := maxi(1, int(a.distance_to(b) / 0.0035)); for j in n + 1: out.append(a.lerp(b, j / float(n)) + Vector3(0.0006 * sin(out.size() * 0.31), 0.0006 * cos(out.size() * 0.23), 0))
+			ups.append(out.size()); var q: Array[Vector3] = []; for i in range(0, s.size(), 2): q.append(Vector3(x + s[i] * step * 1.22, (s[i + 1] - 0.5) * h, 0) + Vector3(sin(ups.size() * 2.3), sin(ups.size() * 3.7), 0) * 0.0012)
+			for i in q.size() - 1: # corners become curves where a stroke has more than two points
+				var a := q[i]; var b := q[i + 1]; var shut := q[0].is_equal_approx(q[-1]); var a0 := q[i - 1] if i > 0 else (q[-2] if shut else a - (b - a)); var b0 := q[i + 2] if i + 2 < q.size() else (q[1] if shut else b + (b - a)); var n := maxi(1, int(a.distance_to(b) / 0.0035))
+				for j in n + (1 if i == q.size() - 2 else 0): var v := a.cubic_interpolate(b, a0, b0, j / float(n)) if q.size() > 2 else a.lerp(b, j / float(n)); out.append(v + Vector3(0.0006 * sin(out.size() * 0.31), 0.0006 * cos(out.size() * 0.23), 0))
 		x += step * (1.0 if ch != " " else 0.75)
 	return [out, ups]
+## The same strokes as flat ribbons for the paint, broad where the brush goes down and narrower where it goes across; and two places where there was too much on it
+func _strokes(P: Array) -> ArrayMesh:
+	var pts: PackedVector3Array = P[0]; var ups: Array = P[1]; var t := SurfaceTool.new(); t.begin(Mesh.PRIMITIVE_TRIANGLES); var at := [0]
+	var ribbon := func(line: PackedVector3Array, when: PackedFloat32Array, wide: Callable, own: float, runs: bool) -> void:
+		var L := 0.0; for i in line.size() - 1: L += line[i].distance_to(line[i + 1])
+		var y := 0.0; var a := line[0]; var n := line.size(); var first: int = at[0]
+		for i in n:
+			var d := (line[mini(i + 1, n - 1)] - line[maxi(i - 1, 0)]).normalized(); var side := Vector3(-d.y, d.x, 0); var w: float = wide.call(d); y += line[i].distance_to(a); a = line[i]
+			var over := 0.006 if not runs else 0.004; var p := line[i] + d * (-over if i == 0 else over if i == n - 1 else 0.0); var v := y + (-over if i == 0 else over if i == n - 1 else 0.0)
+			for s: float in [-1.0, 1.0]: t.set_normal(Vector3.BACK); t.set_tangent(Plane(side, 1.0)); t.set_uv(Vector2(s, v)); t.set_uv2(Vector2(when[i], 0)); t.set_color(Color(L * 3.0, own, 1.0 if runs else 0.0)); t.add_vertex(p + side * w * s)
+		for i in n - 1: var q := first + i * 2; for e: int in [q, q + 1, q + 2, q + 1, q + 3, q + 2]: t.add_index(e)
+		at[0] += n * 2
+	for k in ups.size():
+		var a: int = ups[k]; var b: int = ups[k + 1] if k + 1 < ups.size() else pts.size(); var when := PackedFloat32Array(); for i in range(a, b): when.append(float(i) / pts.size())
+		ribbon.call(pts.slice(a, b), when, func(d: Vector3) -> float: return lerpf(0.0078, 0.0098, absf(d.y)), fposmod(k * 0.377, 1.0), false)
+	for r: Array in [[6, 0.031], [10, 0.018]]: # the O of NOT, the leg of the P
+		var a: int = ups[r[0]]; var low := pts[a]; for i in range(a, int(ups[r[0] + 1])): if pts[i].y < low.y: low = pts[i]
+		low += Vector3(0.002, 0.002, 0.0002); ribbon.call(PackedVector3Array([low, low + Vector3(0, -0.5 * r[1], 0), low + Vector3(0, -r[1], 0)]), PackedFloat32Array([0, 0, 0]), func(_d: Vector3) -> float: return 0.0030, 0.5, true)
+	return t.commit()
