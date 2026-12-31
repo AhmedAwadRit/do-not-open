@@ -11,50 +11,56 @@ var seen_only: Array[Light3D] = [] ## lights that stay in here
 func _init(ch: Chamber) -> void: c = ch; s = Shell.new(ch)
 func finish() -> void:
 	if not s.bufs.is_empty(): s.commit()
+	for p: ReflectionProbe in c.find_children("*", "ReflectionProbe", true, false): p.visible = true
 	for v: GeometryInstance3D in c.find_children("*", "GeometryInstance3D", true, false):
 		if v.has_meta("only"): v.layers = v.get_meta("only")
 		else: v.layers |= Chamber.OWN
-	for l in seen_only: l.light_cull_mask = Chamber.OWN
+		if Chamber.quality == 0 and v.lod_bias == 1.0: v.lod_bias = 0.4
+	# Low: one lamp with shadows, Medium: two. A lamp that has lost its shadow no longer reaches the guard room
+	var most: int = [1, 2, 8, 8][Chamber.shadows]; var sh := c.find_children("*", "Light3D", true, false).filter(func(l: Light3D) -> bool: return l.shadow_enabled)
+	if sh.size() > most: sh.sort_custom(func(a: Light3D, b: Light3D) -> bool: return weight(a) > weight(b)); for l: Light3D in sh.slice(most): l.shadow_enabled = false; stays(l)
+static func weight(l: Light3D) -> float: return 1000.0 if l is DirectionalLight3D else l.light_energy * (l.omni_range if l is OmniLight3D else l.spot_range * 0.5 if l is SpotLight3D else l.area_range * 0.5)
+func stays(l: Light3D) -> void: l.light_cull_mask = Chamber.OWN; seen_only.append(l)
 
 # ------------------------------------------------------------------ short names
 static func surf(n: String, col := Color.WHITE, o := {}) -> ShaderMaterial: return Chamber.surf(n, col, o)
 static func hexc(h: String) -> Color: return Color(h)
 func prop(n: String, at: Vector3, yaw := 0.0, dye := Color.WHITE, sc := 1.0, into: Node3D = null, dye2 := Color.WHITE) -> Node3D: return c.prop(n, at, yaw, sc, into, dye, dye2)
 func write(t: String, at: Vector3, h: float, col: Color, yaw := 0.0, e := 1.0, into: Node3D = null, face := "archivo") -> Label3D: return c.write(t, at, h, col, yaw, e, into, face)
-func rnd(a: float, b: float) -> float: return randf_range(a, b)
+func rnd(a: float, b: float) -> float: return c.rng.randf_range(a, b)
 func tick(f: Callable) -> void: c.ticks.append(f)
-func out(col: Color, e: float, at := Vector3(0, 1.7, -1.7)) -> void: c.out(col, e, at)
+func out(col: Color, e: float, at := Vector3(0, 1.75, -2.6)) -> void: c.out(col, e, at)
 func room(o: Dictionary) -> void: s.room(o)
 
 # ------------------------------------------------------------------ light
 ## The main light. It throws shadows.
 func key(col: Color, e: float, at: Vector3, r := 6.0, size := 0.05) -> OmniLight3D: var l := c.lamp(col, e, at, r, true); l.light_size = size; l.shadow_bias = 0.03; l.omni_attenuation = 1.2; return l
 ## Light that comes back from walls. No shadow, no highlight, stays in here.
-func fill(col: Color, e: float, at: Vector3, r := 5.0) -> OmniLight3D: var l := c.lamp(col, e, at, r); l.light_specular = 0.15; seen_only.append(l); return l
+func fill(col: Color, e: float, at: Vector3, r := 5.0) -> OmniLight3D: var l := c.lamp(col, e, at, r); l.light_specular = 0.15; stays(l); return l
 func beam(col: Color, e: float, at: Vector3, to: Vector3, angle := 35.0, r := 8.0, soft := 0.05, shadow := true) -> SpotLight3D:
-	var l := SpotLight3D.new(); l.light_color = col; l.light_energy = e; l.spot_range = r; l.spot_angle = angle; l.shadow_enabled = shadow; l.light_size = soft; l.shadow_bias = 0.03; l.spot_attenuation = 0.9; c.add_child(l); l.position = at; l.basis = Basis.looking_at(to - at, Vector3.UP if absf((to - at).normalized().y) < 0.99 else Vector3.RIGHT); if not shadow: seen_only.append(l)
+	var l := SpotLight3D.new(); l.light_color = col; l.light_energy = e; l.spot_range = r; l.spot_angle = angle; l.shadow_enabled = shadow; l.light_size = soft; l.shadow_bias = 0.03; l.spot_attenuation = 0.9; c.add_child(l); l.position = at; l.basis = Basis.looking_at(to - at, Vector3.UP if absf((to - at).normalized().y) < 0.99 else Vector3.RIGHT); if not shadow: stays(l)
 	return l
 ## Light from a surface: a window, a tube, a screen. It shines along dir.
 func panel(col: Color, e: float, size: Vector2, at: Vector3, dir: Vector3, r := 6.0, shadow := true) -> AreaLight3D:
-	var l := AreaLight3D.new(); l.area_size = size; l.area_range = r; l.light_color = col; l.light_energy = e; l.shadow_enabled = shadow; c.add_child(l); l.position = at; l.basis = Basis.looking_at(dir, Vector3.UP if absf(dir.normalized().y) < 0.99 else Vector3.BACK); if not shadow: seen_only.append(l)
+	var l := AreaLight3D.new(); l.area_size = size; l.area_range = r; l.light_color = col; l.light_energy = e; l.shadow_enabled = shadow; c.add_child(l); l.position = at; l.basis = Basis.looking_at(dir, Vector3.UP if absf(dir.normalized().y) < 0.99 else Vector3.BACK); if not shadow: stays(l)
 	return l
 ## What shines back in corners and in gloss: one probe for the whole place.
 func air(col: Color, e: float, size := Vector3.ZERO, at := Vector3.ZERO, strength := 0.7) -> ReflectionProbe:
-	var p := ReflectionProbe.new(); var z := size if size != Vector3.ZERO else Vector3(s.w, s.h, s.d - 0.05); p.size = z + Vector3(0.3, 0.3, 0.1); p.interior = true; p.box_projection = true; p.ambient_mode = ReflectionProbe.AMBIENT_COLOR; p.ambient_color = col; p.ambient_color_energy = e; p.intensity = strength; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.blend_distance = 0.12; p.max_distance = 14.0
+	var p := ReflectionProbe.new(); var z := size if size != Vector3.ZERO else Vector3(s.w, s.h, s.d - 0.05); p.size = z + Vector3(0.3, 0.3, 0.1); p.interior = true; p.box_projection = true; p.ambient_mode = ReflectionProbe.AMBIENT_COLOR; p.ambient_color = col; p.ambient_color_energy = e; p.intensity = strength; p.update_mode = ReflectionProbe.UPDATE_ONCE; p.blend_distance = 0.12; p.max_distance = 14.0; p.visible = false # finish() lets it look once, when everything stands
 	c.add_child(p); p.position = at if at != Vector3.ZERO else Vector3(0, z.y / 2, -z.z / 2 - 0.08); return p
 ## Less or more haze than in the guard room: -1 none, 0 the same, 1 thick
 func haze(k: float, col := Color(0.8, 0.85, 0.9), glow := Color.BLACK) -> void:
 	var f := FogVolume.new(); f.size = Vector3(s.w + 0.2, s.h + 0.4, s.d); f.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX; var m := FogMaterial.new(); m.density = 0.016 * k if k < 0.0 else 0.10 * k; m.albedo = col; m.emission = glow; m.edge_fade = 0.02; f.material = m; c.add_child(f); f.position = Vector3(0, s.h / 2, -s.d / 2)
 ## Dust in the light.
 func dust(n := 50, col := Color(1.0, 0.9, 0.75), a := 0.5, size := 0.007, at := Vector3.ZERO, ext := Vector3.ZERO, drift := Vector3(0.01, -0.008, 0.004)) -> GPUParticles3D:
-	var p := GPUParticles3D.new(); p.amount = n; p.lifetime = 9.0; p.preprocess = 9.0; p.local_coords = true; var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; var e := ext if ext != Vector3.ZERO else Vector3(s.w * 0.45, s.h * 0.45, s.d * 0.42); m.emission_box_extents = e
-	m.gravity = Vector3.ZERO; m.direction = drift.normalized(); m.spread = 70.0; m.initial_velocity_min = drift.length() * 0.4; m.initial_velocity_max = drift.length() * 2.0; m.scale_min = 0.4; m.scale_max = 1.2; m.color = Color(col.r, col.g, col.b, a); var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 0)); g.add_point(0.25, Color.WHITE); g.add_point(0.75, Color.WHITE); g.set_color(1, Color(1, 1, 1, 0)); var gt := GradientTexture1D.new(); gt.gradient = g; m.color_ramp = gt
+	var p := GPUParticles3D.new(); p.amount = maxi(6, n / 3) if Chamber.quality == 0 else n; p.lifetime = 9.0; p.preprocess = 9.0; p.local_coords = true; var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; var e := ext if ext != Vector3.ZERO else Vector3(s.w * 0.45, s.h * 0.45, s.d * 0.42); m.emission_box_extents = e
+	m.gravity = Vector3.ZERO; m.direction = drift.normalized(); m.spread = 70.0; m.initial_velocity_min = drift.length() * 0.4; m.initial_velocity_max = drift.length() * 2.0; m.scale_min = 0.4; m.scale_max = 1.2; m.color = Color(col.r, col.g, col.b, a); var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 0)); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.25, Color.WHITE); g.add_point(0.75, Color.WHITE); var gt := GradientTexture1D.new(); gt.gradient = g; m.color_ramp = gt
 	var q := QuadMesh.new(); q.size = Vector2.ONE * size; if not Chamber.mats.has("dust"): var k := Chamber.star_mat(1.0).duplicate(); k.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; Chamber.mats.dust = k
 	q.material = Chamber.mats.dust; p.draw_pass_1 = q; p.process_material = m; p.visibility_aabb = AABB(-e * 1.3, e * 2.6); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.add_child(p); p.position = at if at != Vector3.ZERO else Vector3(0, s.h * 0.5, -s.d * 0.5); return p
 ## Steam from a cup.
 func steam(at: Vector3, k := 1.0) -> void:
 	var p := GPUParticles3D.new(); p.amount = 10; p.lifetime = 2.6; p.preprocess = 2.6; var m := ParticleProcessMaterial.new(); m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; m.emission_sphere_radius = 0.012 * k; m.gravity = Vector3(0.004, 0.02, 0); m.direction = Vector3.UP; m.spread = 9.0; m.initial_velocity_min = 0.03 * k; m.initial_velocity_max = 0.06 * k; m.scale_min = 0.6; m.scale_max = 1.6; m.angle_min = 0; m.angle_max = 360
-	var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 0)); g.add_point(0.25, Color(1, 1, 1, 0.16)); g.set_color(1, Color(1, 1, 1, 0)); var gt := GradientTexture1D.new(); gt.gradient = g; m.color_ramp = gt; var q := QuadMesh.new(); q.size = Vector2.ONE * 0.07 * k
+	var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 0)); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.25, Color(1, 1, 1, 0.16)); var gt := GradientTexture1D.new(); gt.gradient = g; m.color_ramp = gt; var q := QuadMesh.new(); q.size = Vector2.ONE * 0.07 * k
 	if not Chamber.mats.has("steam"):
 		var r := Gradient.new(); r.set_color(0, Color(1, 1, 1, 1)); r.set_color(1, Color(1, 1, 1, 0)); var rt := GradientTexture2D.new(); rt.gradient = r; rt.fill = GradientTexture2D.FILL_RADIAL; rt.fill_from = Vector2(0.5, 0.5); rt.fill_to = Vector2(1, 0.5); var k2 := StandardMaterial3D.new(); k2.albedo_texture = rt; k2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; k2.vertex_color_use_as_albedo = true; k2.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; k2.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX; k2.albedo_color = Color(0.9, 0.9, 0.9); Chamber.mats.steam = k2
 	q.material = Chamber.mats.steam; p.draw_pass_1 = q; p.process_material = m; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.add_child(p); p.position = at
@@ -64,6 +70,11 @@ func flicker(l: Light3D, k := 0.10, speed := 1.0) -> void: var e := l.light_ener
 func sway(o: Node3D, a := 0.05, speed := 1.0, ph := 0.0) -> void: var r := o.rotation; tick(func(t: float, _d: float) -> void: o.rotation = r + Vector3(sin(t * 0.83 * speed + ph) * a * 0.6, 0, sin(t * speed + ph) * a))
 func turning(o: Node3D, speed: float, ax := Vector3.BACK) -> void: tick(func(_t: float, d: float) -> void: o.rotate_object_local(ax, speed * d))
 ## A lamp hanging on its flex with the light in it. Returns [thing, light].
+## A small fire: upright cards of flame, one behind the other. at = middle of the grate.
+func flames(at: Vector3, w := 0.34, h := 0.34, bright := 1.6) -> void:
+	for i in 4:
+		var m := ShaderMaterial.new(); m.shader = load("res://shaders/place_fire.gdshader"); m.set_shader_parameter("cloud", load(Mats.TEX + "w_noise.webp")); m.set_shader_parameter("seed", i * 0.37 + 0.11); m.set_shader_parameter("bright", bright * [1.0, 0.8, 0.7, 0.7][i]); var q := QuadMesh.new(); q.size = Vector2(w * [1.0, 0.62, 0.55, 0.7][i], h * [1.0, 0.72, 0.62, 0.5][i])
+		var o := c._mesh(q, m, at + Vector3([0.0, -0.24, 0.26, 0.02][i] * w, q.size.y / 2.0, [0.0, 0.035, 0.05, 0.07][i]), Vector3(0, [0.0, 0.5, -0.45, 0.15][i], 0), null); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 func hanging(n: String, at: Vector3, col: Color, e: float, drop: float, r := 6.0, a := 0.02) -> Array:
 	var o := prop(n, at); var l := key(col, e, Vector3.ZERO, r, 0.04); l.reparent(o, false); l.position = Vector3(0, -drop, 0); if a > 0.0: sway(o, a, 1.1)
 	return [o, l]
@@ -77,12 +88,25 @@ static func puppets() -> bool: return ResourceLoader.exists(PEOPLE + "head_a.glb
 func who(kind: String, at: Vector3, yaw := 0.0, how := "", sc := 1.0, far := false) -> Node3D:
 	if puppets():
 		var p: Node3D = load("res://view/person.gd").new(); c.add_child(p); p.position = at; p.rotation.y = yaw; p.scale = Vector3.ONE * sc
-		p.build({"lab": {"head": ["a", "b", "c", "d", "e", "f", "g"][randi() % 7], "wear": "coat", "shirt": "#e9ebe6", "legs": "#3a3d42"}, "robe": {"head": ["a", "b", "c", "d", "e", "f", "g"][randi() % 7], "wear": "coat", "shirt": "#5a1520", "legs": "#1a1012"}}.get(kind, kind), 0 if far else 1)
+		var h: String = "abcdefg"[c.rng.randi() % 7]; var coat := "lab" if ResourceLoader.exists(PEOPLE + "wear_lab.glb") else "suit" # until the white coats are there
+		p.build({"lab": {"head": h, "wear": coat, "suit": "#e9ebe6", "legs": "#3a3d42"}, "robe": {"head": h, "wear": coat, "suit": "#5a1520", "legs": "#1a1012"}}.get(kind, kind), 0 if far or Chamber.quality == 0 else 1)
+		if far: cheap(p, 0.09)
 		if how == "sit": p.sit(true, true)
 		elif how == "crouch": p.crouch(true)
 		elif how: p.pose(how)
 		p.tick(0.0); return p
 	return c.guard(at - (Vector3(0, 0.42 * sc, 0) if how == "sit" else Vector3(0, 0.55 * sc, 0) if how == "crouch" else Vector3.ZERO), yaw, TINTS.get(kind, Color.WHITE), sc)
+## Something far away: fewer triangles sooner. 1 as it is, 0.25 as if it stood four times as far.
+func cheap(o: Node, k: float) -> void: for v: MeshInstance3D in ([o] if o is MeshInstance3D else []) + o.find_children("*", "MeshInstance3D", true, false): v.lod_bias = k
+## Somebody on their back with closed eyes: at is where the back lies, the head towards -z when yaw is 0. They are set standing and laid down once their bones have settled; the door is still shut then.
+func lying(kind: String, at: Vector3, yaw: float) -> Node3D:
+	var o := c.node(at, yaw); var down := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0, 0.9))
+	if not puppets(): var g := c.guard(Vector3.ZERO, 0, TINTS.get(kind, Color.WHITE)); g.reparent(o, false); g.transform = down; return o
+	var p := who(kind, at, yaw, "", 1.0, true); p.express("blink", 1.0); p.tick(0.1); p.freeze(); var n := [0]; var to := o.transform * down
+	tick(func(_t: float, _d: float) -> void:
+		if n[0] < 5: n[0] += 1
+		if n[0] == 4: p.transform = to)
+	return o
 ## Something only the new people can do: look (point), hand (which, point), express (name, amount), act (name), hold (thing, which)
 func do(o: Node3D, what: String, a = null, b = null) -> void:
 	if not o.has_method("drive"): return
@@ -122,22 +146,34 @@ func tube(at: Vector3, col := COLD, e := 1.6, r := 6.0, yaw := 0.0, shadow := tr
 ## A suspended ceiling: white tiles in a grid of rails, with some lit panels. cell = side of a tile
 func grid_ceiling(y: float, w: float, d: float, col := Color(0.80, 0.80, 0.77), cell := 0.6) -> void:
 	var m := surf("plaster", col, {ink = "ceiling", ink_m = cell * 2.0, a = Color(0.93, 0.93, 0.92), b = Color(0.42, 0.42, 0.40), on = 0.9, damp = 0.5}); s.sheet(m, Vector3(-w / 2, y, -d), Vector3.RIGHT, Vector3.BACK, Vector2(w, d - 0.14), Vector4.ZERO, 2.0, Vector2(-w / 2, 0))
+## The guard room once more, one wall in every picture.
+func twin() -> Node3D:
+	var o := c.node(Vector3(0, 0, -2.0))
+	for n: String in Chamber.ROOM: await c.rest(); var w := c.copy_of(n); o.add_child(w); plain(w, n)
+	await c.rest(); var ch: Node3D = c.room.n.chair.duplicate(0); o.add_child(ch); ch.name = "chair2"; ch.position = Vector3(0.0, 0, -0.62); return o
+## A wall so close that the torch has to know about it: it dims for near things, but only for solid ones. at = the middle.
+func solid(at: Vector3, size: Vector3, tint := Color(0.72, 0.62, 0.6)) -> void: var b := StaticBody3D.new(); b.set_meta("tint", tint); b.collision_layer = Room.L_WORLD; b.collision_mask = 0; var h := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = size; h.shape = x; b.add_child(h); c.add_child(b); b.position = at
+## A wall of the room as a copy some metres away: simpler sooner, and on Low without its knobs, hooks and screws.
+func plain(w: Node3D, n: String) -> void:
+	cheap(w, 0.16 if Chamber.quality == 0 else 0.3 if n == "shell" else 0.45); if Chamber.quality: return
+	for v: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false): if v.get_child_count() == 0 and v.get_aabb().size[v.get_aabb().size.max_axis_index()] < 0.07: v.visible = false
+	var u: Node3D = w.find_child("desk_under", true, false); if u: u.visible = false
 ## Meadow, path, gate, trees, hills and sky. Used by the way out and by the stage.
 func meadow(sun: bool) -> void:
 	s.w = 40.0; s.d = 40.0; s.h = 12.0; var hill := func(x: float, y: float) -> float: var q := Vector2(x - 24.0, y); var far := smoothstep(9.0, 30.0, y); return (sin(q.x * 0.22 + 1.0) * 0.5 + sin(q.x * 0.11 + y * 0.09) * 1.1 + 0.9) * far * 1.7 + (sin(q.x * 1.1) * sin(y * 0.9)) * 0.05 * smoothstep(1.0, 4.0, absf(q.x) + y * 0.3) + 0.45 * smoothstep(3.0, 9.0, absf(q.x + 2.0)) * smoothstep(2.0, 12.0, y)
-	var g := surf("grass", Color(0.33, 0.43, 0.13), {m = 1.4, grime = 0.0, path = 0.0}); s.field(g, Vector3(-24, -0.03, 0.4), Vector3.RIGHT, Vector3.FORWARD, Vector2(48, 38), 64, 56, hill)
-	var pa := surf("earth", Color(0.44, 0.35, 0.24), {m = 1.2, grime = 0.2}); var prev := []
-	for i in 26: var z := -i * 0.62; var x := sin(i * 0.26) * 0.7 * smoothstep(0, 9, i) + sin(i * 0.11) * 1.4 * smoothstep(4, 22, i); var w := 0.50 + 0.07 * sin(i * 2.1); var h: float = hill.call(x + 24.0, -z + 0.4) - 0.03 + 0.018; prev.append([Vector3(x - w, h - 0.012, z), Vector3(x - w * 0.4, h, z), Vector3(x + w * 0.4, h, z), Vector3(x + w, h - 0.012, z)])
-	s.loft(pa, prev, false, false, 1.0); s.commit(false)
-	var sky := SphereMesh.new(); sky.radius = 36; sky.height = 72; sky.radial_segments = 48; sky.rings = 24; var o := c._mesh(sky, sky_mat(), Vector3(0, -1.0, -20), Vector3.ZERO, null); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for i in 190:
-		var z := -0.5 - pow(randf(), 1.6) * 15.0; var x := rnd(-1.0, 1.0) * (1.6 - z * 0.55); if absf(x - sin(-z / 0.62 * 0.26) * 0.7 * smoothstep(0, 9, -z / 0.62)) < 0.55: continue
-		prop("meadow" if i % 3 else "grass", Vector3(x, hill.call(x + 24.0, -z + 0.4) - 0.04, z), rnd(0, 6), Color.WHITE, rnd(0.8, 1.5))
-	for q: Array in [[-3.6, -8.5, 1.15], [3.9, -11.0, 1.35], [-6.5, -15.0, 1.6], [1.6, -19.0, 1.5], [7.5, -17.0, 1.7], [-1.9, -24.0, 1.8]]: prop("trunk", Vector3(q[0], hill.call(q[0] + 24.0, -q[1] + 0.4) - 0.05, q[1]), rnd(0, 6), Color.WHITE, q[2])
-	for i in 4: prop("fence", Vector3(-1.66 - i * 2.06, hill.call(22.3 - i * 2.06, 6.6) - 0.05, -6.2)); prop("fence", Vector3(1.72 + i * 2.06, hill.call(25.7 + i * 2.06, 6.6) - 0.05, -6.2))
-	var gate := prop("gate", Vector3(0.03, hill.call(24.0, 6.6) - 0.06, -6.2)); gate.name = "gate"; for i in 5: prop("rock2" if i % 2 else "rock1", Vector3([-1.5, 2.1, -2.7, 1.3, 3.4][i], -0.05, [-2.6, -4.2, -5.0, -7.7, -9.0][i]), i * 1.7, Color.WHITE, [0.5, 0.7, 0.8, 0.6, 1.1][i])
-	if sun:
-		var d := DirectionalLight3D.new(); d.light_color = Color(1.0, 0.90, 0.72); d.light_energy = 1.9; d.shadow_enabled = true; d.rotation = Vector3(-0.62, 0.75, 0); d.directional_shadow_max_distance = 22; d.light_angular_distance = 0.6; seen_only.append(d); c.add_child(d)
+	await c.rest(); var g := surf("grass", Color(0.33, 0.43, 0.13), {m = 1.4, grime = 0.0, path = 0.0}); s.field(g, Vector3(-24, -0.03, 0.4), Vector3.RIGHT, Vector3.FORWARD, Vector2(48, 38), 64, 56, hill)
+	await c.rest(); var pa := surf("earth", Color(0.44, 0.35, 0.24), {m = 1.2, grime = 0.2}); var prev := []
+	await c.rest(); for i in 26: var z := -i * 0.62; var x := sin(i * 0.26) * 0.7 * smoothstep(0, 9, i) + sin(i * 0.11) * 1.4 * smoothstep(4, 22, i); var w := 0.50 + 0.07 * sin(i * 2.1); var h: float = hill.call(x + 24.0, -z + 0.4) - 0.03 + 0.018; prev.append([Vector3(x - w, h - 0.012, z), Vector3(x - w * 0.4, h, z), Vector3(x + w * 0.4, h, z), Vector3(x + w, h - 0.012, z)])
+	await c.rest(); s.loft(pa, prev, false, false, 1.0); s.commit(false)
+	await c.rest(); var sky := SphereMesh.new(); sky.radius = 36; sky.height = 72; sky.radial_segments = 48; sky.rings = 24; var o := c._mesh(sky, sky_mat(), Vector3(0, -1.0, -20), Vector3.ZERO, null); o.set_instance_shader_parameter("dome", 1.0); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	await c.rest(); for i in (70 if Chamber.quality == 0 else 150):
+		var z := -0.5 - pow(c.rng.randf(), 1.6) * 15.0; var x := rnd(-1.0, 1.0) * (1.6 - z * 0.55); if absf(x - sin(-z / 0.62 * 0.26) * 0.7 * smoothstep(0, 9, -z / 0.62)) < 0.55: continue
+		var tuft := prop("meadow" if i % 3 else "grass", Vector3(x, hill.call(x + 24.0, -z + 0.4) - 0.04, z), rnd(0, 6), Color.WHITE, rnd(0.8, 1.5) * (1.25 if Chamber.quality == 0 else 1.08)); cheap(tuft, 0.6 if z > -2.2 else 0.18)
+	await c.rest(); for q: Array in [[-3.6, -8.5, 1.15], [3.9, -11.0, 1.35], [-6.5, -15.0, 1.6], [1.6, -19.0, 1.5], [7.5, -17.0, 1.7], [-1.9, -24.0, 1.8]]: cheap(prop("trunk", Vector3(q[0], hill.call(q[0] + 24.0, -q[1] + 0.4) - 0.05, q[1]), rnd(0, 6), Color.WHITE, q[2]), 0.4)
+	await c.rest(); for i in 4: prop("fence", Vector3(-1.66 - i * 2.06, hill.call(22.3 - i * 2.06, 6.6) - 0.05, -6.2)); prop("fence", Vector3(1.72 + i * 2.06, hill.call(25.7 + i * 2.06, 6.6) - 0.05, -6.2))
+	await c.rest(); var gate := prop("gate", Vector3(0.03, hill.call(24.0, 6.6) - 0.06, -6.2)); gate.name = "gate"; for i in 5: prop("rock2" if i % 2 else "rock1", Vector3([-1.5, 2.1, -2.7, 1.3, 3.4][i], -0.05, [-2.6, -4.2, -5.0, -7.7, -9.0][i]), i * 1.7, Color.WHITE, [0.5, 0.7, 0.8, 0.6, 1.1][i])
+	await c.rest(); if sun:
+		var d := DirectionalLight3D.new(); d.light_color = Color(1.0, 0.90, 0.72); d.light_energy = 1.9; d.shadow_enabled = true; d.rotation = Vector3(-0.62, 0.75, 0); d.directional_shadow_max_distance = 22; d.light_angular_distance = 0.6; stays(d); c.add_child(d)
 		air(Color(0.62, 0.76, 0.95), 0.55, Vector3(36, 14, 36), Vector3(0, 5, -18), 0.6)
 static func sky_mat(night := 0.0) -> ShaderMaterial:
 	var k := "sky%.2f" % night
@@ -157,9 +193,9 @@ func window_(at: Vector3, yaw: float, night: float, curtain := Color.WHITE, sc :
 	if curtain != Color.WHITE: for k in [-1, 1]: var d := prop("curtain", Vector3(k * 0.62 * sc, -0.50 * sc, 0.09), 0, curtain, 0.94 * sc, o); sway(d, 0.006, 0.8, k)
 	return o
 ## The door's leaf alone, standing on its lower edge at `at`; the side with the sign looks to +z.
-func leaf(at: Vector3, yaw := 0.0, sc := 1.0) -> Node3D:
+func leaf(at: Vector3, yaw := 0.0, sc := 1.0, near := 1.0) -> Node3D:
 	var o := c.node(at, yaw); o.scale = Vector3.ONE * sc; var d: Node3D = c.room.n.door_leaf.duplicate(); o.add_child(d); c._all_seen(d); for a in d.find_children("*", "Area3D", true, false) + d.find_children("*", "StaticBody3D", true, false): a.queue_free()
-	d.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * Transform3D(Basis(), Vector3(0, 0, -2.0)) * c.room.home("door_leaf"); return o
+	d.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * Transform3D(Basis(), Vector3(0, 0, -2.0)) * c.room.home("door_leaf"); cheap(o, near * (0.5 if Chamber.quality == 0 else 1.0)); return o
 ## Many signs at once. which: 0 new, 1 worn, 2 faded, 3 the polite one. xs: Transform3D, the front looks to +z.
 func plates(xs: Array, which := 0, size := Vector2(0.62, 0.232)) -> void:
 	var key := "plate%d%s" % [which, size]

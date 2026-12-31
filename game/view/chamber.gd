@@ -11,11 +11,20 @@ var room: Room
 var ticks: Array[Callable] = []
 var glow := Color(1, 0.9, 0.75) ## what comes out past the door
 var glow_e := 8.0
-var glow_at := Vector3(0, 1.7, -1.7)
+var glow_at := Vector3(0, 1.75, -2.6)
 var bright := false
 var crack := false
 var t := 0.0
 var place: Place
+var rng := RandomNumberGenerator.new() ## its own dice: a place looks the same every time, however slowly it is built
+signal built
+var made := true ## false while it is still being built
+var budget := 0 ## millionths of a second that building may take from one picture; 0: all at once
+var since := 0
+var longest := 0 ## the longest piece of work so far, for view/sets/check.gd
+var steps := [] ## and all of them, for view/sets/slow.gd
+static var shadows := 2 ## the same for shadows alone
+static var quality := 2 ## 0 Low, 1 Medium, 2 High, 3 Ultra. main.gd sets it
 static var props: Node3D
 static var mats := {}
 
@@ -49,12 +58,15 @@ static func tile(n: String, tint := Color.WHITE, rough := 0.9, scale := 0.78) ->
 static func glows(c: Color, e := 3.0) -> StandardMaterial3D: return Mats.flat(Color(c.r * 0.4, c.g * 0.4, c.b * 0.4), 0.6, 0, e, c)
 
 # ------------------------------------------------------------------ simple shapes and things that stand about
+## How many sides a round thing needs: small ones few, and fewer on Low.
+static func fine(r: float, most: int) -> int: return clampi(int((8.0 + sqrt(r) * 40.0) * (0.7 if quality == 0 else 1.0)), 6, most)
 func box(m: Material, size: Vector3, at: Vector3, rot := Vector3.ZERO, into: Node3D = null) -> MeshInstance3D: var b := BoxMesh.new(); b.size = size; return _mesh(b, m, at, rot, into)
-func ball(m: Material, r: float, at: Vector3, sc := Vector3.ONE, into: Node3D = null) -> MeshInstance3D: var b := SphereMesh.new(); b.radius = r; b.height = r * 2; b.radial_segments = 24; b.rings = 12; var o := _mesh(b, m, at, Vector3.ZERO, into); o.scale = sc; return o
-func cyl(m: Material, r: float, h: float, at: Vector3, rot := Vector3.ZERO, r2 := -1.0, into: Node3D = null) -> MeshInstance3D: var b := CylinderMesh.new(); b.bottom_radius = r; b.top_radius = r if r2 < 0 else r2; b.height = h; b.radial_segments = 20; return _mesh(b, m, at, rot, into)
+func ball(m: Material, r: float, at: Vector3, sc := Vector3.ONE, into: Node3D = null) -> MeshInstance3D: var b := SphereMesh.new(); b.radius = r; b.height = r * 2; var n := fine(r * maxf(sc.x, maxf(sc.y, sc.z)), 24); b.radial_segments = n; b.rings = maxi(3, n / 2); var o := _mesh(b, m, at, Vector3.ZERO, into); o.scale = sc; return o
+func cyl(m: Material, r: float, h: float, at: Vector3, rot := Vector3.ZERO, r2 := -1.0, into: Node3D = null) -> MeshInstance3D: var b := CylinderMesh.new(); b.bottom_radius = r; b.top_radius = r if r2 < 0 else r2; b.height = h; b.radial_segments = fine(maxf(b.bottom_radius, b.top_radius), 20); b.rings = 0; return _mesh(b, m, at, rot, into)
 func _mesh(b: Mesh, m: Material, at: Vector3, rot: Vector3, into: Node3D) -> MeshInstance3D: var o := MeshInstance3D.new(); o.mesh = b; o.material_override = m; (into if into else self).add_child(o); o.position = at; o.rotation = rot; return o
 func lamp(c: Color, e: float, at: Vector3, r := 6.0, shadow := false) -> OmniLight3D: var l := OmniLight3D.new(); l.light_color = c; l.light_energy = e; l.omni_range = r; l.position = at; l.shadow_enabled = shadow; l.light_size = 0.06; l.shadow_normal_bias = 1.0; add_child(l); return l
-func out(c: Color, e: float, at := Vector3(0, 1.7, -1.7)) -> void: glow = c; glow_e = e; glow_at = at
+## The light that falls through the door into the guard room. It stands well back and has no highlight: close by it burns on the door frame.
+func out(c: Color, e: float, at := Vector3(0, 1.75, -2.6)) -> void: glow = c; glow_e = e; glow_at = at; if room and room.light_chamber: room.light_chamber.light_specular = 0.03
 func node(at := Vector3.ZERO, yaw := 0.0) -> Node3D: var o := Node3D.new(); add_child(o); o.position = at; o.rotation.y = yaw; return o
 
 ## The furniture comes on five sheets; each is read when something on it is first wanted, and kept.
@@ -145,25 +157,36 @@ static func font(n: String) -> Font:
 ## Lettering, h metres high. Over 1 in e it shines.
 func write(s: String, at: Vector3, h: float, c: Color, yaw := 0.0, e := 1.0, into: Node3D = null, face := "archivo") -> Label3D:
 	var l := Label3D.new(); l.text = s; l.font = font(face); l.font_size = 72; l.pixel_size = h / 72.0; l.modulate = Color(c.r * e, c.g * e, c.b * e); l.outline_size = 0; l.shaded = e <= 1.0; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; l.double_sided = false; (into if into else self).add_child(l); l.position = at; l.rotation.y = yaw; return l
-func rnd(a: float, b: float) -> float: return randf_range(a, b)
+func rnd(a: float, b: float) -> float: return rng.randf_range(a, b)
 func stars(n: int, r0: float, r1: float) -> void:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; var b := QuadMesh.new(); b.size = Vector2.ONE * 0.09; mm.mesh = b; mm.instance_count = n
 	for i in n:
-		var v := Vector3(randfn(0, 1), randfn(0, 1), -absf(randfn(0, 1)) - 0.05).normalized(); var at := v * rnd(r0, r1); var s := pow(randf(), 5.0) * 1.7 + 0.28; mm.set_instance_transform(i, Transform3D(Basis.looking_at(v).scaled(Vector3.ONE * s), at + Vector3(0, 1, 0))); mm.set_instance_color(i, Color.from_hsv([0.60, 0.58, 0.10, 0.04, 0.12][i % 5], rnd(0.05, 0.45), rnd(0.35, 1.0)))
+		var v := Vector3(rng.randfn(0, 1), rng.randfn(0, 1), -absf(rng.randfn(0, 1)) - 0.05).normalized(); var at := v * rnd(r0, r1); var s := pow(rng.randf(), 5.0) * 1.7 + 0.28; mm.set_instance_transform(i, Transform3D(Basis.looking_at(v).scaled(Vector3.ONE * s), at + Vector3(0, 1, 0))); mm.set_instance_color(i, Color.from_hsv([0.60, 0.58, 0.10, 0.04, 0.12][i % 5], rnd(0.05, 0.45), rnd(0.35, 1.0)))
 	var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = star_mat(); o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(o)
 static func star_mat(e := 3.2) -> StandardMaterial3D: ## a round point of light with soft edges
 	var key := "star%.2f" % e
 	if not mats.has(key):
-		var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.add_point(0.16, Color(1, 1, 1, 0.9)); g.add_point(0.34, Color(1, 1, 1, 0.16)); g.set_color(1, Color(1, 1, 1, 0)); g.set_offset(0, 0.0); var gt := GradientTexture2D.new(); gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5); gt.width = 64; gt.height = 64
+		var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.16, Color(1, 1, 1, 0.9)); g.add_point(0.34, Color(1, 1, 1, 0.16)); g.set_offset(0, 0.0); var gt := GradientTexture2D.new(); gt.gradient = g; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5); gt.width = 64; gt.height = 64
 		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.albedo_texture = gt; m.albedo_color = Color(e, e, e); m.vertex_color_use_as_albedo = true; m.disable_fog = true; m.cull_mode = BaseMaterial3D.CULL_DISABLED; mats[key] = m
 	return mats[key]
 
 # ------------------------------------------------------------------ building
 func build(kind: String, room_: Room) -> Chamber:
-	room = room_; seed(kind.hash()); place = lib_of(kind, self)
+	budget = 0; _begin(kind, room_)
 	if place: place.call("_" + kind); place.finish()
-	else: push_warning("No place called " + kind); _dark()
-	randomize(); return self
+	return self
+## The same, a little in every picture, while the door is still shut. made turns true and built is sent when it is ready.
+func build_slowly(kind: String, room_: Room, ms := 5.0) -> void:
+	budget = int(ms * 1000.0); since = Time.get_ticks_usec(); made = false; _begin(kind, room_)
+	if place: await place.call("_" + kind); await rest(); place.finish(); longest = maxi(longest, Time.get_ticks_usec() - since); steps.append(Time.get_ticks_usec() - since)
+	made = true; built.emit()
+func _begin(kind: String, room_: Room) -> void:
+	room = room_; rng.seed = kind.hash(); place = lib_of(kind, self)
+	if place == null: push_warning("No place called " + kind); _dark()
+## Places call this between two pieces of work: when this picture's share is used up, the rest waits for the next picture.
+func rest() -> void:
+	var took := Time.get_ticks_usec() - since
+	if budget and took > budget: longest = maxi(longest, took); steps.append(took); await get_tree().process_frame; since = Time.get_ticks_usec()
 static func lib_of(kind: String, c: Chamber) -> Place:
 	for l in LIBS: var p: Place = load("res://view/sets/%s.gd" % l).new(c); if p.has_method("_" + kind): return p
 	return null
@@ -171,16 +194,22 @@ static func kinds() -> Array:
 	var out_ := []
 	for l in LIBS: for f in (load("res://view/sets/%s.gd" % l) as GDScript).get_script_method_list(): var n: String = f.name; if n.begins_with("_") and n != "_init" and not out_.has(n.substr(1)) and f.args.is_empty(): out_.append(n.substr(1))
 	return out_
-## Reads the sheets in the background, so that no place has to wait for them. Call it once when the game has started.
-static func warm() -> void: for s in SHEETS: ResourceLoader.load_threaded_request("res://assets/models/%s.glb" % s)
-func update(dt: float) -> void: t += dt; for f in ticks: f.call(t, dt)
+## Reads everything the places need in the background. main.gd calls it once, when the menu stands.
+static func warm(under: Node) -> void: under.add_child(load("res://view/sets/warm.gd").new())
+func update(dt: float) -> void:
+	if not made: return
+	t += dt; for f in ticks: f.call(t, dt)
 func _dark() -> void: var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(0.001, 0.001, 0.002); m.cull_mode = BaseMaterial3D.CULL_FRONT; ball(m, 6, Vector3(0, 1.4, -5.9)); out(Color(0.4, 0.5, 0.9), 0.0)
 
 # ------------------------------------------------------------------ used by the stage as well
 ## The same room as this one, seen from its door.
+const ROOM := ["shell", "papers", "console", "monitor", "north", "cabinet", "east", "west"]
+func copy_of(n: String) -> Node3D:
+	var o: Node3D = room.get_node("A_" + n).duplicate(0); _all_seen(o)
+	for a in o.find_children("*", "CollisionObject3D", true, false) + o.find_children("*", "Light3D", true, false): if is_instance_valid(a) and a != o: a.free()
+	return o
 func _twin(tint := Color(0.35, 0.48, 0.72), e := 0.6) -> Node3D:
-	var o := node(Vector3(0, 0, -2.0)); for n in ["shell", "papers", "console", "monitor", "north", "cabinet", "east", "west"]: var c: Node3D = room.get_node("A_" + n).duplicate(); o.add_child(c); _all_seen(c)
-	for a in o.find_children("*", "Area3D", true, false) + o.find_children("*", "SpotLight3D", true, false): a.queue_free()
+	var o := node(Vector3(0, 0, -2.0)); for n in ROOM: o.add_child(copy_of(n))
 	var ch: Node3D = room.n.chair.duplicate(); o.add_child(ch); ch.name = "chair2"; ch.position = Vector3(0.0, 0, -0.62); if e > 0.0: lamp(tint, e, Vector3(0, 2.2, -2.0), 5)
 	return o
 func _meadow(sun := true) -> void:

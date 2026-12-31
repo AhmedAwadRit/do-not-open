@@ -138,7 +138,7 @@ func tube(m: Material, pts: Array, r: float, seg := 10, smooth := 0, r2 := -1.0)
 		rings.append(ring)
 	loft(m, rings, false, true, 3.0)
 func turned(m: Material, prof: PackedVector2Array, at: Vector3, seg := 20, inward := false) -> void: ## a turned shape: points (radius, up)
-	var rings := []; for q in prof: var ring := PackedVector3Array(); for j in seg: ring.append(at + Vector3(cos(j * TAU / seg) * q.x, q.y, sin(j * TAU / seg) * q.x)); rings.append(ring)
+	var rings := []; for q in prof: rings.append(PackedVector3Array(range(seg).map(func(j: int) -> Vector3: return at + Vector3(cos(j * TAU / seg) * q.x, q.y, sin(j * TAU / seg) * q.x))))
 	loft(m, rings, inward, true, 3.0)
 ## Ground or a rough wall: a grid pushed about by f(x, y) -> height along the normal.
 func field(m: Material, o: Vector3, u: Vector3, v: Vector3, size: Vector2, nx: int, ny: int, f: Callable, kind := 1.0) -> void:
