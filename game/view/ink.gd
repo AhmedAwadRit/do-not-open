@@ -50,7 +50,7 @@ func build(room: Room, cam: Camera3D) -> void:
 	put("door", "door", G, n.door_leaf, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 1.385, 1.93)), 0.76); put("door2", "door2", C, n.door_leaf, Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, 0.03), Vector3(0, 0.60, 1.93)))
 	for k in [7, 2, 5, 8]:
 		var bb := room._aabb(n["key_%d" % k]); put("finger%d" % k, "keypad", G, room, Transform3D(pad.call(0, 0).basis, n["key_%d" % k].global_transform * Vector3(bb.get_center().x, bb.end.y + 0.0012, bb.get_center().z)), 0.45, false)
-	put("keypad2", "keypad2", C, room, pad.call(0.525, 0.172), 0.80)
+	put("keypad2", "keypad2", C, room, pad.call(0.243, -0.059), 0.34) # between the keys and the plate of the year; everything to the right of it is a cover
 	put("ceiling", "ceiling", O, room, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(-0.52, 2.6, 0.64))); put("lift", "lift", O, room, wall.call("W", -1.02, 1.93, 0.02)); put("window", "window", G, room, Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.BACK, -0.06), Vector3(1.60, 1.940, 1.90)), 0.70)
 	put("paper", "paper", Y, room, wall.call("N", 1.06, 2.02, 0.03)); put("behind", "behind", C, room, wall.call("S", -1.33, 2.03, 0.04), 0.95)
 	# one set of bare footprints, from the door to the lift. None going back.
