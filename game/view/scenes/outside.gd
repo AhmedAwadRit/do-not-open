@@ -34,7 +34,7 @@ func lookedaway() -> void:
 		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_texture = glass[1 if i == 2 else 0]; m.albedo_color = Color(0.62, 0.76, 0.84, 0.0); m.no_depth_test = true; m.render_priority = 5; m.cull_mode = BaseMaterial3D.CULL_DISABLED; var q := K._quad(st, m, Vector2(0.088, 0.088) if i < 2 else Vector2(0.150, 0.150), Vector3.ZERO);
 		if i == 0: m.uv1_scale.x = -1.0; m.uv1_offset.x = 1.0
 		on.append([q, m, [Vector3(-0.150, -0.060, -0.20), Vector3(-0.065, -0.035, -0.20), Vector3(0.062, 0.006, -0.17)][i], [0.12, -0.06, -0.12][i]])
-	st.every(func(_t: float, _d: float) -> void: for o: Array in on: o[0].global_transform = st.base * Transform3D(Basis(Vector3.BACK, o[3]), o[2]))
+	st.every(func(_t: float, _d: float) -> void: for o: Array in on: o[0].global_transform = st.base * Transform3D(Basis(Vector3.BACK, o[3]), o[2]); o[1].albedo_color.a = move_toward(o[1].albedo_color.a, 0.05, _d * 0.45) if st.done else o[1].albedo_color.a)
 	for i in 3:
 		await st.wait([0.4, 0.9, 1.2][i]); on[i][1].albedo_color.a = 0.34 if i < 2 else 0.52
 		if i == 2: st.shake = 0.5

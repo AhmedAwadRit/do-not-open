@@ -24,6 +24,7 @@ var card: Node3D
 var clip: Array[Node3D] = []
 var page_mesh: Node3D
 var light: SpotLight3D
+const PAGE := 1 << 14 ## visual layer of what you read: lamps that belong to a scene are told to leave it alone
 var mat := StandardMaterial3D.new()
 var draw_page := Callable() ## called with this paper to draw itself
 var hot := [] ## {rect, f, kind}
@@ -66,7 +67,7 @@ func build(cam: Camera3D) -> void:
 			for q: Node3D in c.get_children(): q.owner = null; c.remove_child(q); board.add_child(q); page_mesh = q if String(q.name) == "sheet" else page_mesh
 	s.free()
 	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.layers = PAGE
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(i)
 			if m is BaseMaterial3D: var o: BaseMaterial3D = m if m == mat else m.duplicate(); o.use_z_clip_scale = true; o.z_clip_scale = FRONT; mi.set_surface_override_material(i, o)

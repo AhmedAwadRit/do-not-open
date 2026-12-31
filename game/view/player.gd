@@ -50,7 +50,7 @@ func build(room_: Room, rules: GameRules) -> void:
 	room = room_; g = rules
 	collision_layer = 0; collision_mask = Room.L_WORLD; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.19; cy.height = 1.2; cs.shape = cy; cs.position.y = 0.75; add_child(cs)
-	cam = Camera3D.new(); cam.fov = base_fov; cam.near = 0.02; cam.far = 40.0; cam.cull_mask = Room.V_NORMAL; cam.top_level = true; add_child(cam)
+	cam = Camera3D.new(); cam.fov = base_fov; cam.near = 0.02; cam.far = 40.0; cam.cull_mask = Room.V_NORMAL | Paper.PAGE; cam.top_level = true; add_child(cam)
 	glow = OmniLight3D.new(); glow.light_color = Color(1.0, 0.93, 0.82); glow.omni_range = 1.4; glow.light_cull_mask = IN_HAND; glow.light_specular = 0.3; glow.light_volumetric_fog_energy = 0.0; glow.position = Vector3(0.05, 0.12, -0.05); cam.add_child(glow)
 	rig = Node3D.new(); cam.add_child(rig)
 	torch = Torch.new(); rig.add_child(torch); torch.build(room.item("flashlight"))
