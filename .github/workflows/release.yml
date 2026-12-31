@@ -1,18 +1,23 @@
 # Push a tag such as v2.0.0 and this tests the rules, builds the game, starts it on Windows and then puts it on the Releases page.
+# A push to main with [build] in its message does everything except the last step.
 name: Release
 on:
   push:
     tags: ["v*"]
+    branches: [main]
 permissions:
   contents: write
 env:
   GODOT: "4.7.2"
 jobs:
   build:
+    if: startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
+      - name: Make room on the disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h / | tail -1
       - name: Get Godot and its Windows template
         run: |
           base=https://github.com/godotengine/godot/releases/download/$GODOT-stable
@@ -22,6 +27,12 @@ jobs:
           dir=~/.local/share/godot/export_templates/$GODOT.stable
           mkdir -p "$dir" && unzip -qj templates.tpz templates/windows_release_x86_64.exe templates/version.txt -d "$dir"
           rm godot.zip templates.tpz
+      - name: Pictures that were compressed before
+        uses: actions/cache@v4
+        with:
+          path: game/.godot/imported
+          key: imported-${{ hashFiles('game/assets/**') }}
+          restore-keys: imported-
       - name: Import
         run: ./godot --headless --path game --import
       - name: Play every ending against the rules
@@ -67,6 +78,7 @@ jobs:
           if (Select-String -Path $log -Pattern 'SCRIPT ERROR|Failed loading|Cannot open file' -Quiet) { throw 'Something is missing from the build.' }
   publish:
     needs: start
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
