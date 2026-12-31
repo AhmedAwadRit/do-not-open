@@ -82,3 +82,26 @@ def _(i): return mix((0, 0, unit(cc('objects_Jacket_Put_On_Zip_Unzip_Take_Off', 
 def _(i): f = ('communications_Canon_DL_9000_Click_Auto_Wind_Shutter', 'communications_Kodak_M4_Instamatic_Movie_Camera_Trigger_Unlock_Pop', 'communications_Projector_Slide_Changes')[(0, 1, 0, 2, 1)[i]]; return at(f, i, 6, .45, th=-14, gap=.3, hpf=140, sp=1.05 * jig(i))
 @fam('chains', 5, -27)
 def _(i): return cc('chains_Chains_Rattling_Rustling', .5 + 1.7 * i, 1.5, 120, 10, sp=.9 * jig(i))
+
+# ================================================================ things to find, and small wrong things
+@fam('wallpaper', 3, -27)
+def _(i):
+    # lining paper whose paste has gone soft: it lets go a hand's width at a time and rolls up on itself
+    d = (2.4, 3.0, 2.0)[i]; t = T(d); r = np.interp(t, [0, d * .3, d * .34, d * .7, d * .74, d], [14, 60, 6, 90, 9, 30]); x = bp(slip(d, r, .7), 350, 7500) * curve(d, (0, .3), (.3, 1), (.75, .8), (1, 0)); c_ = cc('paper_Paper_Slow', .3 + i * .8, d * .9, 180, 10, sp=.9); return mix((0, 0, unit(x)), (.05, -3, unit(c_)), (d * .82, -7, unit(cc(PG[i], .1, .7, 160, 10, sp=.8))))
+@fam('paperbreath', 2, -38)
+def _(i): d = 2.8 + .4 * i; return mix((0, 0, unit(bp(slip(d, 9, .8), 300, 5000) * curve(d, (0, 0), (.3, 1), (.5, .1), (.8, .8), (1, 0)))), (0, -4, unit(lp(rub(d, 200, 3000, 260, env=curve(d, (0, 0), (.3, 1), (.5, .2), (.8, .8), (1, 0))), 2600))))
+@fam('binder', 5, -25)
+def _(i): return mix((0, 0, unit(cc('objects_Case_Box_Slide', (.6, 2.1, 3.4, 5.05, 6.2)[i], .55, 70, 10, sp=.95 * jig(i, .05)))), (.42, -7, unit(at(WM % ('wood_hit_0%d' % (i % 5 + 1)), 0, 1, .2, sp=.9))), (.5, -8, unit(c(WM % 'metal_spring_01', 0, .3, sp=1.5 * jig(i)))), (.62, -6, unit(cc(PG[i], .1, .8, 160, 10, sp=.86))))
+@fam('cards', 4, -28)
+def _(i): return mix(*[(k * .085 * jig(k, .2), -abs(k - 2) * 1.6, unit(at('paper_Card', (i * 3 + k) % 9, 9, .14, sp=1.1 * jig(k, .08)))) for k in range(6)], (.55, -8, unit(cc(PG[i + 1], .1, .5, 200, 10))))
+@fam('parcel', 3, -25)
+def _(i): return deskbox(mix((0, 0, unit(cc('paper_Cardboard_Assorted', (.4, 3.2, 6.0)[i], 1.0, 70, 8, sp=.9))), (.25, -6, unit(cc(CO % 'Lace_cord_rope', 1. + i * 2, .7, 200, 10))), (.9, -7, body(95, .05, .25))), -12)
+@fam('notebook', 4, -29)
+def _(i): return mix((0, -3, unit(cc(PG[(i + 3) % 8], .1, .35, 200, 10, sp=1.3))), (.16, -4, unit(strike(ring((310, 640, 980), .09, (38, .02)), 1.2))), (.17, -9, tickn(2, 900, 6000)), (.3, 0, unit(cc(PG[i], .1, .8, 160, 10, sp=1.16 * jig(i)))))
+@fam('vendglow', 2, -33)
+def _(i): d = 1.7; e = np.interp(T(d), [0, .02, .08, .1, .16, 1.5, 1.52, d], [0, .9, .9, .2, 1, 1, 0, 0]); from_ = sum(a * np.sin(2 * np.pi * 50 * k * T(d) + k) for k, a in ((2, 1), (4, .6), (6, .5), (10, .3), (14, .2))); return cabinet(mix((0, 0, unit(from_ * e)), (0, -3, hit('relay', i)), (.1, -9, tickn(.6, 2500, 12000)), (1.5, -5, hit('relay', i + 1))), -12)
+@fam('dip', 3, -31)
+def _(i):
+    # somewhere, not here, something large is switched on: a far contactor, and the mains of the whole house bends
+    d = 1.3; f = 100 * (1 - .012 * np.exp(-((T(d) - .22) / .12) ** 2)); ph = 2 * np.pi * np.cumsum(f) / SR; h = (np.sin(ph) + .5 * np.sin(2 * ph) + .3 * np.sin(3 * ph)) * np.interp(T(d), [0, .1, .25, .6, d], [0, .5, 1, .5, 0]); return mix((0, 0, into(lp(mix((0, 0, hit('contactor', i)), (0, -3, body(48, .1, .4))), 900), 'hall', 0, -8, tail=1.)), (.03, -7, unit(h)))
+def hit(n, k): v = foley.FAM.get(n) or foley2.FAM.get(n); return unit(v['f'](k % v['n']))

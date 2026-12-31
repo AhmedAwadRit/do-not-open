@@ -207,6 +207,9 @@ def sources():
         for f in ('sources.json', 'voices.json', 'packs.json', 'oga.json', 'more.json'):
             if os.path.exists(SRC + f): _src.update(json.load(open(SRC + f, encoding='utf8')))
     return _src
+def tidy(limit=160e6):
+    """the PC is shared: what has been read is given back, oldest first"""
+    while len(_rec) > 2 and sum(getattr(v, 'nbytes', 0) for v in _rec.values()) > limit: _rec.pop(next(iter(_rec)))
 def rec(name, a=0., b=None, mono=True):
     """a recording by its Commons title without the ending, or a path under art/source/audio. Seconds a to b"""
     key = name
@@ -220,9 +223,8 @@ def rec(name, a=0., b=None, mono=True):
         except Exception:
             import subprocess, imageio_ffmpeg; sr = SR; x = np.frombuffer(subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-v', 'error', '-i', p, '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, stdin=subprocess.DEVNULL).stdout, np.float32).reshape(-1, 2).astype(float)
         if sr != SR: g = np.gcd(sr, SR); x = resample_poly(x, SR // g, sr // g, axis=0)
-        x = x - x.mean(0); _rec[key] = x
-        if len(_rec) > 24: _rec.pop(next(iter(_rec)))
-    USED.setdefault(CUR[0], set()).add(name); x = _rec[key][n_(a) if a else 0:n_(b) if b else None]; return x.mean(1) if mono else (x if x.shape[1] == 2 else np.repeat(x, 2, 1))
+        x = (x - x.mean(0)).astype(np.float32); _rec[key] = x if np.abs(x[:, 0] - x[:, -1]).max() > 0 else x[:, :1]; tidy()
+    USED.setdefault(CUR[0], set()).add(name); x = _rec[key][n_(a) if a else 0:n_(b) if b else None].astype(float); return x.mean(1) if mono else (x if x.shape[1] == 2 else np.repeat(x, 2, 1))
 CUR = ['']
 def denoise(x, amount=14., q=12):
     """lowers whatever is always there. The quietest frames say what that is"""

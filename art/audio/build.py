@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dsp
 from dsp import *
 OUT = ROOT + '/game/assets/sfx/'; MAN = HERE + '/manifest.json'
-MODS = [m for m in ('foley', 'foley2', 'foley3', 'voices', 'beds', 'music', 'ends') if os.path.exists(f'{HERE}/{m}.py')]
+MODS = [m for m in ('foley', 'foley2', 'foley3', 'voices', 'beds', 'music', 'ends', 'leads') if os.path.exists(f'{HERE}/{m}.py')]
 WORKED = ('body(', 'ring(', 'heavy(', 'steelbox(', 'cabinet(', 'deskbox(', 'osc(', 'white(', 'pink(', 'coloured(', 'groan(', 'slip(', 'rub(', 'pz(', 'thump(', 'glottis(', 'strike(')
 
 SLOW = ('groan', 'rumble', 'breath', 'mybreath', 'far_', 'kettle', 'tune', 'whisper', 'shrink', 'liftmove', 'hush', 'purr', 'pipe_water', 'goldrise', 'door_', 'end_', 'v_', 'vq_', 'stinger', 'gasp', 'dial', 'spin', 'drip', 'steam', 'vendslide', 'growl', 'sweep', 'ceiling', 'holdmusic', 'mugdoor', 'letter')
@@ -57,7 +57,7 @@ def main(a):
         v = F[k]; t = time.time(); CUR[0] = k; USED.pop(k, None); L = []
         try:
             for i in range(v['n']):
-                r = seed(f'{k}{i}'); sys.modules[v['mod']].R = dsp.R; x = v['f'](i); bed = v.get('bed', False); y = finish(x, v['lv'] + (v.get('vary', .6) * float(np.random.default_rng(i).uniform(-1, 1)) if v['n'] > 1 and not bed else 0), bed, v.get('ceil', -1.2), v.get('hpf', 22), prompt=v.get('prompt', not k.startswith(SLOW))); p = save(OUT + fn(k, i, v), y, bed, v.get('q', .55)); L.append(dict(file=os.path.basename(p), s=round(len(y) / SR, 3), lufs=round(loudness(y, not bed), 1), peak=round(true_peak(y), 1)))
+                r = seed(f'{k}{i}'); [setattr(sys.modules[m], 'R', dsp.R) for m in MODS if m in sys.modules]; x = v['f'](i); bed = v.get('bed', False); y = finish(x, v['lv'] + (v.get('vary', .6) * float(np.random.default_rng(i).uniform(-1, 1)) if v['n'] > 1 and not bed else 0), bed, v.get('ceil', -1.2), v.get('hpf', 22), prompt=v.get('prompt', not k.startswith(SLOW))); p = save(OUT + fn(k, i, v), y, bed, v.get('q', .55)); L.append(dict(file=os.path.basename(p), s=round(len(y) / SR, 3), lufs=round(loudness(y, not bed), 1), peak=round(true_peak(y), 1)))
             src = inspect.getsource(v['f']); u_ = sorted(USED.get(k, ())); man[k] = dict(kind='synthesised' if not u_ else 'recorded, with worked-out layers' if any(w in src for w in WORKED) else 'recorded', bed=v.get('bed', False), files=L, recordings=u_); print(f"{k:14s} {v['n']}x  {L[0]['s']:.2f}s {L[0]['lufs']} pk{L[0]['peak']}  {time.time() - t:.1f}s")
         except Exception as e: bad.append(k); print('FAILED', k, repr(e)); traceback.print_exc(limit=-2)
         note(k, man.get(k))

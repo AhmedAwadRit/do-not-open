@@ -13,6 +13,11 @@ H = 240; _u = {}
 def units(who):
     """vowel centres of a reading, with what the voice was doing at each"""
     if who in _u: USED.setdefault(CUR[0], set()).add(f'voices/{who}.mp3'); return _u[who]
+    keep = SRC + f'units/{who}.npz'
+    if os.path.exists(keep):
+        z = np.load(keep); v = {k: z[k] for k in z.files}; v['x'] = v['x'].astype(float); v['med'] = float(v['med']); v['top'] = float(v['top']); v.update({k: [tuple(q) for q in v[k]] for k in ('seg', 'first', 'last')})
+        while len(_u) > 2: _u.pop(next(iter(_u)))
+        _u[who] = v; return units(who)
     x = rec(f'voices/{who}.mp3', 14); x = hp(x, 60); x = x / (np.sqrt(np.mean(x[np.abs(x) > .02 * np.abs(x).max()] ** 2)) + 1e-9) * .1
     n = len(x) // H; b = bp(x, 280, 3200); e = lp0(b ** 2, 14, 1).clip(1e-9)[::H][:n]; L = 10 * np.log10(e); top = np.percentile(L, 92); quiet = L < top - 27
     w = np.hanning(1200); fr = np.fft.rfftfreq(2048, 1 / SR); M = np.zeros((n, 22)); ed = np.geomspace(180, 6500, 23); k = [np.where((fr >= a) & (fr < c))[0] for a, c in zip(ed[:-1], ed[1:])]; f0 = np.zeros(n); vo = np.zeros(n); y = lp0(x, 900)[::6]; sr = SR // 6
@@ -26,7 +31,7 @@ def units(who):
     for a, c in zip(pk[:-1], pk[1:]):
         if 18 <= c - a <= 78 and not quiet[a:c].all() and (L[a:c].min() > top - 40): seg.append((a, c))
     first = [(max(0, a - int(np.argmax(quiet[a::-1])) - 3), a) for a in pk if quiet[max(0, a - 40):a].any() and quiet[max(0, a - 70):a - 40].mean() > .5]; last = [(a, a + int(np.argmax(quiet[a:])) + 10) for a in pk if quiet[a:a + 60].any() and quiet[a + 50:a + 75].mean() > .5]
-    _u[who] = dict(x=x, L=L, M=M, f0=f0, med=med, seg=seg, first=[s for s in first if s[1] - s[0] < 60], last=[s for s in last if s[1] - s[0] < 75], top=top); return units(who)
+    _u[who] = dict(x=x, L=L, M=M, f0=f0, med=med, seg=seg, first=[s for s in first if s[1] - s[0] < 60], last=[s for s in last if s[1] - s[0] < 75], top=top); os.makedirs(SRC + 'units', exist_ok=True); np.savez(keep, **{k: (np.asarray(q, np.float32) if k in ('x', 'M', 'L') else np.asarray(q)) for k, q in _u[who].items()}); return units(who)
 def phrase(who, d, ask=False, contour=None):
     """about d seconds of someone talking"""
     v = units(who); f, M, L, x = v['f0'], v['M'], v['L'], v['x']; used = set(); out = []; t = 0.
