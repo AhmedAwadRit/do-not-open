@@ -101,6 +101,7 @@ const DOCS := {
 			"The cola is flat. — It is for paint.",
 			"The chair faces the wrong way. — It faces the right way.",
 			"The telephone rings for Pauline. — So would you, if you were her.",
+			"The air is noisy. — You will miss it when it stops.",
 			"I would like to complain about the door. — Personnel, 404.",
 		]}],
 	},

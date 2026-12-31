@@ -27,7 +27,7 @@ const DOCS := {
 			]},
 			{h = "The Rules", rules = true},
 			{h = "Your Room", p = [
-				"The walls are papered. The paper is blank.",
+				"The walls are papered, and the paper is painted. It is otherwise blank.",
 				"If you find that the paper is not blank, turn your light off.",
 				"The room is papered again whenever a guard is replaced. It used to be a larger room.",
 			]},
@@ -103,7 +103,7 @@ const DOCS := {
 	photo = {
 		title = "Photograph", style = "hand1",
 		pages = [{p = [
-			"You and your mother, squinting, by the sea.",
+			"You and somebody from home, squinting, by the sea.",
 			"On the back: \"New job!! Ring me when you get a minute. 555-0188. Any time. I mean it.\"",
 		]}],
 	},

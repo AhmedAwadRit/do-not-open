@@ -132,6 +132,7 @@ const YEAR_MAX := 2099
 
 ## A shape is the same shape drawn from either end.
 static func norm_pattern(dots: Array) -> String:
+	if dots.size() == 1: return "5" # one dot is one dot, wherever it is
 	var parts: Array = dots.map(func(d): return str(int(d)))
 	var forward := "-".join(parts)
 	parts.reverse()

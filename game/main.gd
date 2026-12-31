@@ -173,7 +173,7 @@ func _start() -> void:
 	snd.stop_loops(); ui.clear(); room.reset(); term_log.clear(); term_buf = ""; _dots(); g.start(); for l in GameRules._World.term_greeting(g): term_log.append(l)
 	mode = PLAY; you.enabled = true; ending = {}; hover = {}; held_btn = {}; aim = Vector2(0.5, 0.5); thuds.clear(); spin = 0.0; for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
 	if intro == 0.0: title.leave()
-	if not g.save.seen_intro: g.save.seen_intro = true; tip("W A S D: walk     Mouse: look     Left button: use     Right button: lean in     F: torch     Esc: stop", 16.0); Store.write(g.save, sett)
+	if not g.save.seen_intro: g.save.seen_intro = true; tip("W A S D: walk     Mouse: look     Left button: use     Right button: lean in     F: torch     N: notebook     Esc: stop", 16.0); Store.write(g.save, sett)
 func tip(s: String, sec: float) -> void: hint_text = s; hint_left = sec
 func pause() -> void:
 	if mode != PLAY or intro > 0.0: return

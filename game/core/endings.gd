@@ -97,7 +97,7 @@ static func _build() -> Array:
 		"There is a manual in the desk. Somebody never read it.",
 		{door = "boxes"})
 	_add(out, d, b, "audit", "Security Audit",
-		"There is a man in there on a folding chair with a clipboard. He has been waiting eleven years for somebody to try one-two-three-four. \"I had a whole speech,\" he says, and starts to cry.",
+		"There is a man in there on a folding chair with a clipboard. He has been waiting since they fitted the keypad for somebody to try one-two-three-four. \"I had a whole speech,\" he says, and starts to cry.",
 		"No one would be that stupid. IT sent an email about it.",
 		{door = "audit"})
 	_add(out, d, b, "ribbon", "Ribbon-Cutting",
@@ -105,7 +105,7 @@ static func _build() -> Array:
 		"The plaque remembers a year.",
 		{door = "party"})
 	_add(out, d, b, "geraldsroom", "Birthday Boy",
-		"The water stands up in the doorway like a wall and does not fall. Behind it is a very large, very well-kept office for something with fins. The chair is enormous. There is a mug: WORLD'S OKAYEST BOSS.",
+		"The water stands up in the doorway like a wall and does not fall. Behind it is a very large, very well-kept office for something with fins. The chair is enormous. There is a mug: REGIONAL MANAGER OF THE MONTH (EVERY MONTH).",
 		"Someone in this room has a birthday, and his own tank.",
 		{door = "water"})
 	_add(out, d, b, "personal", "Personal Effects",
@@ -210,7 +210,7 @@ static func _build() -> Array:
 		{fx = "doorfall", door = "nested", fade = "#f3efe2"})
 	_add(out, d, b, "naproom", "Do Not Disturb",
 		"Zed. Rows and rows of beds with a guard tucked up in each, breathing in time. One bed is empty and turned down. The card on the pillow has your number on it and the words YOU'VE EARNED IT.",
-		"There is a poster about sleeping on duty. It sleeps in a very particular shape.",
+		"There is a poster of the door asleep. Look at what it is snoring.",
 		{door = "beds"})
 	_add(out, d, b, "itsyou", "It's U",
 		"You draw the letter and the door opens on you. It isn't a mirror: the other one is half a second slow. You lift your hand. So does it. You put yours down. It keeps its hand up. It would like to ask you something.",
@@ -317,8 +317,8 @@ static func _build() -> Array:
 		"The noticeboard has a number for people who can't keep quiet.",
 		{fx = "flashes", cam = "step", fade = "#ffffff"})
 	_add(out, d, b, "grievance", "Grievance",
-		"Human Resources can't be found, but your complaint can be filed, and it is, and it is upheld. The door is ordered to attend mediation. It arrives by lift, on a trolley. It has brought notes.",
-		"HR is on extension 404. Complain about a colleague.",
+		"Personnel can't be found, but your complaint can be filed, and it is, and it is upheld. The door is ordered to attend mediation. It arrives by lift, on a trolley. It has brought notes.",
+		"Personnel is on extension 404. Complain about a colleague.",
 		{fx = "trolley", cam = "turn"})
 	_add(out, d, b, "employee", "Employee of the Month",
 		"You report the letters. Control thanks you in a warm new voice. An hour later there is a short noise from the other side, like a chair being put away. They hang your photograph. The letterbox has been papered over by the time you next look, and it is very quiet, and you are very good at your job.",
@@ -362,7 +362,7 @@ static func _build() -> Array:
 		{fx = "static", cam = "cctv"})
 	_add(out, d, b, "nothinghappens", "Nothing Happens",
 		"You type an old magic word. NOTHING HAPPENS, says the terminal. You look up. You're on the inside. The door is shut. From this side the sign reads DO NOT OPEN too, and, under it, smaller: *they hate it when you do that.*",
-		"A hollow voice says \"Plugh.\" The other one works better.",
+		"Guards have typed all sorts of odd words at the terminal. The binder you are not meant to read kept a list.",
 		{door = "inside"})
 	_add(out, d, b, "disco", "Night Shift Disco",
 		"The bass starts on their side. Yours answers. Between the light cord and the radio you've got something going, and at two minutes past the hour the whole door is moving in its frame, on the beat. Control comes over the speaker to shut it down and stays for three songs.",
@@ -417,7 +417,7 @@ static func _build() -> Array:
 		"Ring the bell. Be somewhere else.",
 		{fx = "locker", door = "hallwayman"})
 	_add(out, d, b, "twobits", "Two Bits",
-		"You knock five times: shave and a haircut. The room goes quiet. The monitor stops humming. From inside, after sixty years with nobody finishing it for them, come two enormous, grateful knocks.",
+		"You knock five times: shave and a haircut. The room goes quiet. The monitor stops humming. From inside, after twenty-six years with nobody finishing it for them, come two enormous, grateful knocks.",
 		"Everyone knows the first five knocks. Not everyone can resist the last two.",
 		{fx = "knocks", cam = "doorstare"})
 	_add(out, d, b, "knockknock", "Knock Knock",
@@ -425,7 +425,7 @@ static func _build() -> Array:
 		"The intercom has a sense of humour. Start the oldest joke there is.",
 		{door = "comedy"})
 	_add(out, d, b, "please", "The Magic Word",
-		"You say please, and please, and please. Something heavy turns over. \"Do you know,\" says the door, opening, \"in sixty years, not one of you asked.\" There's nothing much inside. It was never about what was inside.",
+		"You say please, and please, and please. Something heavy turns over. \"Do you know,\" says the door, opening, \"in twenty-six years, not one of you asked.\" There's nothing much inside. It was never about what was inside.",
 		"Has anyone tried being polite? More than twice?",
 		{door = "nook"})
 	_add(out, d, b, "staring", "Staring Contest",
@@ -465,7 +465,7 @@ static func _build() -> Array:
 		"If a door won't open, there is wall on both sides of it. One bit is thin. X marks it, faintly.",
 		{fx = "hole", cam = "hollow", fade = "#4a3426"})
 	_add(out, d, b, "evacuation", "Evacuation Drill",
-		"Everyone is at the assembly point in the car park, in the rain, being counted. Accounts, Legal, the canteen. Right at the end of the line, holding a clipboard over its head to keep dry, is something you've never seen before and know at once. It ticks its own name.",
+		"Everyone is at the assembly point on the pavement, in the rain, being counted. Accounts, Legal, the canteen. Right at the end of the line, holding a clipboard over its head to keep dry, is something you've never seen before and know at once. It ticks its own name.",
 		"Pull the alarm, then do what the sign says.",
 		{cam = "lift", fx = "alarm"})
 	_add(out, d, b, "highwater", "High Water",
@@ -485,7 +485,7 @@ static func _build() -> Array:
 		"No bulb. No monitor. No torch. Wait for it.",
 		{fx = "darkguards", cam = "spin"})
 	_add(out, d, b, "freshcoat", "Loose Leaf",
-		"At thirty-eight degrees the paste gives up. The paper comes off the walls in sheets, and under it is more paper, forty, fifty layers, all of it written on, and each time the room is a little bigger than the last one. You end up in a hangar, ankle-deep in other people's handwriting, next to a very small door.",
+		"At thirty-eight degrees the paste gives up. The paper comes off the walls in sheets, and under it is more paper: the six layers in the works order, then forty that are not, all of it written on, and each time the room is a little bigger than the last one. You end up in a hangar, ankle-deep in other people's handwriting, next to a very small door.",
 		"The walls have been papered a great many times. See what heat does to paste.",
 		{fx = "melt", cam = "spin", fade = "#e9a0ad"})
 	_add(out, d, b, "coldstorage", "Cold Storage",
@@ -581,7 +581,7 @@ static func _build() -> Array:
 		"Can't decide? You have change.",
 		{fx = "coin", cam = "step", fade = "#c9a24b"})
 	_add(out, d, b, "everyrule", "Every Single Rule",
-		"You talked to it, fed it and knocked. You moved the rug and spun in the chair. You rang someone. And then, with the other nine lying in pieces around you, you did number one. The handbook's last page, which had always been stuck, comes unstuck: WELL DONE. IT WAS A CHECKLIST.",
+		"You talked to it, fed it and knocked. You moved the rug and spun in the chair. You rang someone. And then, with the other nine lying in pieces around you, you did number one. Inside the back cover of the handbook, where nobody ever looks, it says: WELL DONE. IT WAS A CHECKLIST.",
 		"Read the rules in the handbook. Break two to ten. Save the first for last.",
 		{door = "checklist", fx = "confetti"})
 
@@ -608,7 +608,7 @@ static func _build() -> Array:
 		"It taught you a tune, one note at a time, and you gave it back without a mistake. On the last note there is somebody humming with you, a little flat, from the other side of forty centimetres of steel. The door opens, the way a person leans in to hear better. It would like you to do it again, from the beginning, for the others.",
 		"Four coloured buttons. It plays, you play it back. There are six rounds, and it is marking you.",
 		{door = "choir", fx = "notes"})
-	_add(out, d, b, "simondidnt", "Simon Didn't Say",
+	_add(out, d, b, "simondidnt", "Not What It Played",
 		"Three wrong. The desk doesn't buzz this time. The green button goes down by itself, and your left arm goes up. Red is the other arm. It has wanted somebody to practise on for years, and it is a good deal better at this than you were.",
 		"Four coloured buttons and a tune. Get it wrong. Keep getting it wrong.",
 		{cam = "console", fx = "puppet"})
@@ -681,12 +681,12 @@ static func _build() -> Array:
 		"This only works if you are guarding. Go and look at something else for a bit.",
 		{door = "dark", fx = "footprints"})
 	_add(out, d, b, "donotquit", "Do Not Quit",
-		"You pressed the button that said Quit. The Company accepts. Your chair is wheeled away. This isn't the menu, it is Human Resources, and they would like the lanyard back.",
+		"You pressed the button that said Quit. The Company accepts. Your chair is wheeled away. This isn't the menu, it is Personnel, and they would like the lanyard back.",
 		"There is a word on the pause menu that means two things.",
 		{cam = "lift"})
-	_add(out, d, b, "cheater", "Up Up Down Down",
+	_add(out, d, b, "cheater", "Round the Back",
 		"The walls flicker and for a moment you can see how it's all held up: grey boxes, grid lines, a floor that stops. Behind the door there's a note from whoever built this. *You weren't supposed to come round the back. Hello, though.*",
-		"An old code. Ten inputs. Your thumbs know it.",
+		"Ten keys, in an order your thumbs once knew.",
 		{door = "devgrid"})
 	_add(out, d, b, "coat", "Didn't Even Take Your Coat Off",
 		"The lift hadn't closed behind you. Control was still saying \"welcome\". The door is open, the job is over, and your predecessor's chair is still warm. A new record, by some margin. The record was also yours.",

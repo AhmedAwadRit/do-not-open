@@ -875,7 +875,7 @@ static func _desk() -> void:
 	spots.handbook = {
 		name = "Guard's Handbook", verb = "Read",
 		when = func(s, _g): return not s.got.has("handbookc"),
-		act = func(g, _a): g.menu("you", "Seven pages, the last one stuck down. A coffee ring on the cover.", [
+		act = func(g, _a): g.menu("you", "Eight pages, the last one stuck down. A coffee ring on the cover.", [
 			{t = "Read it", f = func(q): q.read("handbook")},
 			{t = "Take it", f = func(q): q.give("handbookc")},
 			{t = "Leave it"},
@@ -1124,7 +1124,7 @@ static func _typed(g, raw: String) -> Array:
 				return ["0417 SHIFT ENDS: 06:00 -> NOW", "SAVED. EVERYONE'S SHIFT HAS BEEN UPDATED."]
 			return ["0417  STARTS 00:00  ENDS 06:00", "RELIEF: 0418", "", "TO EDIT: ROSTER END NOW"]
 		"records":
-			return ["0413  FIRST    REASON FOR LEAVING: DOOR", "0414  SECOND   REASON FOR LEAVING: DOOR", "0415  INES     REASON FOR LEAVING: CHAIR, THEN DOOR", "0416  FOURTH   REASON FOR LEAVING: (SEE DOOR)", "0417  YOU      REASON FOR LEAVING: ________", "", "TO REMOVE A RECORD: DELETE <NUMBER>"]
+			return ["0413  FIRST    REASON FOR LEAVING: DOOR", "0414  SECOND   REASON FOR LEAVING: DOOR", "0415  THIRD    REASON FOR LEAVING: CHAIR, THEN DOOR", "0416  INES     REASON FOR LEAVING: (SEE DOOR)", "0417  YOU      REASON FOR LEAVING: ________", "", "TO REMOVE A RECORD: DELETE <NUMBER>"]
 		"delete":
 			if arg == "0417" or arg == "me":
 				g.end_in(2.0, "deleted")
@@ -1890,7 +1890,7 @@ static func _east_wall() -> void:
 			mug = _scoop_fish,
 			mug_fish = func(g, _i): g.state.fish.out = false; g.swap("mug_fish", "mug"); g.sound("splash"),
 			axe = _line("No. I'm not doing that."),
-			mug_tea = _line("He takes it without milk, but not like that."),
+			mug_tea = _line("He does not take tea. There is a letter about it."),
 		},
 	}
 
