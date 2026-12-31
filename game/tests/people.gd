@@ -47,6 +47,29 @@ func do_back(k: String, new := true) -> void:
 	var c := p.bone_at("head"); var L := []
 	for a: Array in [[3.1416, 0.52, 0.05], [2.75, 0.50, 0.03], [2.2, 0.50, 0.02], [3.6, 0.5, 0.12]]: see(c + Vector3(sin(a[0]) * a[1], a[2], cos(a[0]) * a[1]), c + Vector3(0, -0.03, 0), 48.0); await run(0.05); L.append(await snap())
 	sheet(L, "back_" + k)
+## both hands from flat to a fist, from the side of the thumb and from the palm
+func do_curl(k: String) -> void:
+	await size(420, 420); await fresh(k); var L := []
+	for h: String in ["r", "l"]:
+		var e := 1.0 if h == "l" else -1.0
+		for side in 2:
+			for c: float in [0.0, 0.35, 0.6, 1.0]:
+				p.curl(h, c); p.hand_to(h, Vector3(e * 0.22, 1.15, 0.42), Vector3(0, 0.1, 1), Vector3(0, 1, 0)); await run(0.9); var g := p.bone_at("middle_01_" + h)
+				if side == 0: see(g + Vector3(-e * 0.38, 0.14, 0.12), g, 32.0)
+				else: see(g + Vector3(-e * 0.10, -0.34, 0.20), g, 34.0)
+				await run(0.05); L.append(await snap())
+		p.hand_to(h, Vector3.INF); p.curl(h, -1.0)
+	sheet(L, "curl_" + k, 8)
+## pointing at something: from the side, half from the front, from where the finger points, and the hand
+func do_point(k: String) -> void:
+	await size(420, 520); var L := []
+	for t: Vector3 in [Vector3(0.0, 1.35, 1.2), Vector3(-0.9, 0.9, 1.4), Vector3(0.5, 1.9, 1.5)]:
+		await fresh(k); var g: Vector3 = t * p.model.scale.y; p.act("point", g); await run(1.15)
+		see(Vector3(-3.0, 1.3, 1.2), Vector3(0, 0.95, 0.2), 30.0); await run(0.05); L.append(await snap())
+		see(Vector3(-1.4, 1.5, 2.4), Vector3(0, 1.05, 0.2), 30.0); await run(0.05); L.append(await snap())
+		see(g, p.bone_at("head"), 60.0); await run(0.02); L.append(await snap())
+		var h := p.bone_at("middle_01_r"); see(h + Vector3(-0.45, 0.12, 0.16), h, 34.0); await run(0.02); L.append(await snap())
+	sheet(L, "point_" + k, 4)
 func do_clay(k: String) -> void:
 	await size(480, 860); await fresh(k); var m := StandardMaterial3D.new(); m.albedo_color = Color("#b9b2a8"); m.roughness = 0.75
 	for x in p.meshes:

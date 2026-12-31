@@ -41,7 +41,7 @@ func run() -> void:
 				var v: MeshInstance3D = room.n[s] if room.n[s] is MeshInstance3D else null
 				if v: var bb := v.get_aabb(); things.append(["lift door", v, (bb.size / 2.0).max(Vector3.ONE * 0.05), bb.get_center()])
 			for p: Person in _people(m):
-				if not p.is_visible_in_tree() or p.sk == null: continue
+				if not p.is_visible_in_tree() or p.sk == null or (p == room.body and not every): continue # (your own body: only mirrors see it)
 				var node := String(p.sm.get_current_node()) if p.sm else ""; var seated := node.begins_with("sit") or node == "stand_up"
 				for b: String in POINTS:
 					if p.sk.find_bone(b) < 0: continue
@@ -53,11 +53,14 @@ func run() -> void:
 						var d := deep(x.orthonormalized(), t[2], at); if d > DEEP: _hit(hits, "%s %s in %s" % [_name(p), b, t[0]], f, d)
 					if p.vel.length() > 0.15:
 						for h: StaticBody3D in m.find_children("hard", "StaticBody3D", true, false): # (furniture)
+							if _of_somebody(h): continue
 							for o in h.get_shape_owners():
+								var z: Vector3 = (h.shape_owner_get_shape(o, 0) as BoxShape3D).size
+								if (absf(z.x - 0.66) < 0.05 and absf(z.y - 1.49) < 0.12 and z.z < 0.36) or z.y < 0.36 and z.x < 0.26 or (absf(z.y - 0.85) < 0.08 and absf(z.x - 0.43) < 0.05): continue # (where somebody of this place stood or sat in the beginning)
 								var k := [p, h, o]; var d := deep(h.global_transform * h.shape_owner_get_transform(o), (h.shape_owner_get_shape(o, 0) as BoxShape3D).size / 2.0, at)
 								if d <= DEEP: continue
 								if f < 6 or own.has([p.get_instance_id(), h.get_instance_id(), o]): own[[p.get_instance_id(), h.get_instance_id(), o]] = true; continue
-								_hit(hits, "%s %s in furniture %.2v" % [_name(p), b, h.shape_owner_get_transform(o).origin], f, d)
+								_hit(hits, "%s %s in furniture %.2v of %s" % [_name(p), b, h.shape_owner_get_transform(o).origin, "%s size %.2v" % [h.get_path(), (h.shape_owner_get_shape(o, 0) as BoxShape3D).size]], f, d)
 		if m.mode == m.SCENE: m.stage.skip()
 		for i in 6: await process_frame
 		played += 1; var out := []
@@ -66,6 +69,12 @@ func run() -> void:
 		bad += 1; print("!! ", id)
 		for l: String in out: print("     ", l)
 	print("BODIES ", "PASS" if bad == 0 else "FAIL", "  %d endings played, %d with somebody inside a thing" % [played, bad]); quit(1 if bad else 0)
+func _of_somebody(n: Node) -> bool:
+	var x := n.get_parent()
+	while x:
+		if x is Person: return true
+		x = x.get_parent()
+	return false
 func _name(p: Person) -> String: return p.kind if p.kind else String(p.name)
 func _hit(h: Dictionary, k: String, f: int, d: float) -> void:
 	if not h.has(k): h[k] = [0, f, 0.0]

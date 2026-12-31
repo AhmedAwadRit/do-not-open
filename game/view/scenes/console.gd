@@ -216,7 +216,7 @@ func bedrock() -> void:
 	var man := c2.person("workman", Vector3(-0.92, 0, -0.95), PI - 0.55, "", 1.0, 2); st.hat(man); man.look_at_point(P + Vector3(0, 1.4, -2)); var wp := c2.prop("worklamp", Vector3(1.15, 0, -0.45), PI + 0.7)
 	for mi: MeshInstance3D in wp.find_children("*", "MeshInstance3D", true, false) + ([wp] if wp is MeshInstance3D else []): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var wl := e.beam(Color(1.0, 0.84, 0.58), 7.0, Vector3(1.05, 1.62, -0.60), Vector3(-0.10, 1.15, -2.1), 56, 6.0, 0.03); wl.shadow_enabled = true; e.fill(Color(1.0, 0.80, 0.55), 0.35, Vector3(-0.6, 1.9, 0.2), 4.0)
-	st.base = Stage.look(P + Vector3(0.30, 1.52, 1.05), P + Vector3(-0.05, 1.12, -2.0)); await st.wait(0.25); st.mark("peak"); st.move(P + Vector3(0.18, 1.48, 0.72), P + Vector3(-0.02, 1.16, -2.0), 3.0); await st.wait(1.3); man.act("shake_head"); await st.wait(1.2); st.mark("resolve"); await st.wait(1.4)
+	st.base = Stage.look(P + Vector3(0.30, 1.52, 1.05), P + Vector3(-0.05, 1.12, -2.0)); await st.wait(0.25); st.mark("peak"); st.move(P + Vector3(0.18, 1.48, 0.72), P + Vector3(-0.02, 1.16, -2.0), 3.0); await st.wait(0.35); man.walk_to(P + Vector3(-0.70, 0, -1.34), 0.7, PI - 0.38, "", 0.9); await st.wait(1.0); man.hand_to("r", P + Vector3(-0.42, 1.26, -1.97), Vector3(0.25, 0.9, -0.35), Vector3(0.1, 0.2, 1.0)); man.look_at_point(P + Vector3(0.0, 1.45, -2.05)); await st.wait(1.15); man.act("shake_head"); st.mark("resolve"); await st.wait(1.7)
 
 ## Collected from: here.
 func delivery() -> void:
@@ -299,7 +299,7 @@ func museumpiece() -> void:
 	for i in 3:
 		for j in 22: var k := j / 21.0; st.D.ball(rope, 0.016, (posts[i] as Vector3).lerp(posts[i + 1], k) + Vector3(0, 0.84 - 0.20 * sin(k * PI), 0), Vector3(1.6, 1, 1.2))
 	var kids := []; var yel := Color(1.0, 0.76, 0.05)
-	for i in 9: var row := i / 5; var who: Dictionary = (Person.CAST["child_%d" % (1 + i % 4)] as Dictionary).duplicate(); who.head = ["g", "b", "d", "f", "d"][i % 5]; var p := st.D.person(who, Vector3(-0.78 + (i % 5) * 0.36 + 0.18 * row, 0, 0.74 + row * 0.42), PI + 0.10 * (2 - i % 5), "", 1.0 + 0.04 * (i % 3), 2 if row == 0 else 1); _school(p, yel, i); p.look_at_point(Vector3(1.05, 1.62, 0.95) if i % 2 else me); kids.append(p)
+	for i in 9: var row := i / 5; var who: Dictionary = (Person.CAST["child_%d" % (1 + i % 4)] as Dictionary).duplicate(); who.head = ["g", "b", "b", "f", "g"][i % 5]; var p := st.D.person(who, Vector3(-0.78 + (i % 5) * 0.36 + 0.18 * row, 0, 0.74 + row * 0.42), PI + 0.10 * (2 - i % 5), "", 1.0 + 0.04 * (i % 3), 2 if row == 0 else 1); _school(p, yel, i); p.look_at_point(Vector3(1.05, 1.62, 0.95) if i % 2 else me); kids.append(p)
 	var tch := st.D.person("guest_1", Vector3(1.10, 0, 0.98), PI + 0.75, "", 1.0, 2); var card := st.D.box(Mats.flat(Color(0.88, 0.86, 0.80), 0.9), Vector3(0.16, 0.22, 0.003), Vector3(0, 0.02, -0.06)); tch.hold(card, "r"); tch.act("read", Vector3.INF, true); await st.move(me, Vector3(0.0, 1.22, 1.0), 1.0); st.mark("reveal"); K._snd(st, "v_caller", -4, 1.1, Vector3(1.1, 1.5, 1.0)); await st.wait(0.8)
 	for p: Person in kids: p.look_at_point(me)
 	await st.move(me, Vector3(-0.60, 1.45, 1.95), 0.8); await st.wait(1.0); var k2: Person = kids[2]; k2.look_at_point(Vector3(-0.05, 0.0, -0.40)); await st.move(me, Vector3(-0.06, 1.02, 0.74), 0.6); await st.wait(0.45); st.mark("key"); k2.look_at_point(me + Vector3(0, -0.2, 0)); await st.wait(0.95)

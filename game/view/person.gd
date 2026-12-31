@@ -108,7 +108,7 @@ func build(k: Variant, d := 2) -> Person:
 			var n := {}
 			for i in mi.mesh.get_blend_shape_count(): n[String(mi.mesh.get_blend_shape_name(i))] = i
 			faces.append([mi, n])
-	_animate(c); if c.has("child"): sk.set_bone_pose_scale(sk.find_bone("head"), Vector3.ONE * float(c.child))
+	_animate(c); if c.has("child"): sk.set_bone_pose_scale(sk.find_bone("head"), Vector3.ONE * float(c.child)); sk.set_bone_pose_scale(sk.find_bone("jaw"), Vector3(0.90, 0.84, 0.88)) # a small chin
 	bones = Bones.new(); bones.who = self; bones.far = d == 0; sk.add_child(bones); bones.setup(sk); layers(1); return self
 
 ## what the cameras of the game see it as: 1 everybody, 2 only cameras and mirrors, 4 only the monitor
@@ -433,10 +433,10 @@ class Bones extends SkeletonModifier3D:
 		for h: String in ["l", "r"]:
 			var on: bool = float(curl_to.get(h, -1.0)) >= 0.0; curl_w[h] = move_toward(curl_w[h], 1.0 if on else 0.0, d * 4.0); if float(curl_w[h]) <= 0.0: continue
 			if on: curl_now[h] = lerpf(float(curl_now.get(h, curl_to[h])), float(curl_to[h]), 1.0 - exp(-d * 9.0))
-			var c: float = curl_now.get(h, 0.0); var k := smoothstep(0.0, 1.0, float(curl_w[h])); var sg := -1.0 if h == "l" else 1.0; var t: Vector3 = palm[h][1]; var up: Vector3 = palm[h][0]
+			var c: float = float(curl_now.get(h, 0.0)) * 0.88; var k := smoothstep(0.0, 1.0, float(curl_w[h])); var sg := -1.0 if h == "l" else 1.0; var t: Vector3 = palm[h][1]; var up: Vector3 = palm[h][0]
 			for q: Array in [["index", 0.92, 1.0], ["middle", 1.0, 1.05], ["ring", 1.04, 1.08], ["pinky", 1.02, 1.0]]:
 				for j in 3: var i: int = ix["%s_0%d_%s" % [q[0], j + 1, h]]; var a: float = sg * c * [1.15, 1.55, 0.95][j] * q[1] + sg * [0.10, 0.14, 0.08][j]; _bend(i, t, a, k)
-			for j in 3: _bend(ix["thumb_0%d_%s" % [j + 1, h]], (up * (0.75 if j == 0 else 0.35) + t * (0.35 if j == 0 else 0.2)).normalized(), sg * c * [0.55, 0.45, 0.60][j], k)
+			for j in 3: _bend(ix["thumb_0%d_%s" % [j + 1, h]], (up * (-0.80 if j == 0 else -0.95) + t * (0.45 if j == 0 else 0.15)).normalized(), sg * c * [0.62, 0.60, 0.75][j], k) # across the palm, over the fingers
 	func _bend(i: int, axis: Vector3, a: float, k: float) -> void:
 		var r := s.get_bone_rest(i).basis; var ax := (s.get_bone_global_rest(i).basis.inverse() * axis).normalized(); s.set_bone_pose_rotation(i, s.get_bone_pose_rotation(i).slerp((r * Basis(ax, a)).get_rotation_quaternion(), k))
 	func _head(d: float) -> void:
@@ -447,7 +447,12 @@ class Bones extends SkeletonModifier3D:
 		if absf(ly) + absf(lp) < 0.002: pass
 		else:
 			for q: Array in [["spine_02", 0.10, 0.06], ["spine_03", 0.14, 0.08], ["neck_01", 0.20, 0.22], ["neck_02", 0.24, 0.26], ["head", 0.32, 0.38]]: add_turn(ix[q[0]], Basis(Vector3.UP, ly * q[1]) * Basis(Basis(Vector3.UP, ly) * Vector3.RIGHT, lp * q[2]))
+		# a movement that turns round and a look over the shoulder together are more than a neck can do
+		var hd := _yaw(ix.head); var over := 0.0
+		for q: Array in [["spine_03", 1.15], ["hips", 1.55]]: var a := wrapf(hd - _yaw(ix[q[0]]), -PI, PI); var o := a - clampf(a, -float(q[1]), float(q[1])); if absf(o) > absf(over): over = o
+		if absf(over) > 0.002: for q: Array in [["neck_01", 0.3], ["neck_02", 0.3], ["head", 0.4]]: add_turn(ix[q[0]], Basis(Vector3.UP, -over * float(q[1])))
 		var g := Basis.from_euler(Vector3(ep, ey, 0)); for h in ["l", "r"]: s.set_bone_pose_rotation(ix["eye_" + h], (g * Basis(s.get_bone_pose_rotation(ix["eye_" + h]))).get_rotation_quaternion())
+	func _yaw(i: int) -> float: var f := (s.get_bone_global_pose(i).basis.orthonormalized() * s.get_bone_global_rest(i).basis.orthonormalized().inverse()) * Vector3.BACK; return atan2(f.x, f.z)
 	func _legs(d: float) -> void:
 		var g := s.global_transform; var gi := g.affine_inverse(); var k := g.basis.get_scale().y; var want := {}; var need := 0.0; var still := speed < 0.12
 		for h: String in ["l", "r"]:
@@ -475,6 +480,11 @@ class Bones extends SkeletonModifier3D:
 		for h: String in ["l", "r"]:
 			var l: Limb = arm[h]; var w := s.get_bone_global_pose(l.c); var move := Vector3.ZERO
 			if reach.has(h) and who.doing: var r: Dictionary = reach[h]; var t := who.doing_t; var k := smoothstep(0.0, 1.0, (t - r["in"] * 0.25) / (r["in"] * 0.75)) * (1.0 - smoothstep(0.0, 0.32, t - r.out)); move = (gi * (r.goal as Vector3) - (r.touch as Vector3)) * k
+			if reach.has(h) and who.doing == "point" and move.length() > 0.001: # the finger goes on in the line of the arm, wherever it points
+				var S1 := s.get_bone_global_pose(l.a).origin; var far_ := (l.la + l.lb) * 0.965; var to1 := w.origin + move - S1
+				if to1.length() > far_: move = S1 + to1.normalized() * far_ - w.origin # shows it, does not try to touch it
+				var p0 := (w.origin - S1).normalized(); var p1 := (w.origin + move - S1).normalized()
+				if p0.dot(p1) > -0.9: w.basis = Basis(Quaternion(p0, p1)) * w.basis
 			pin_w[h] = move_toward(pin_w[h], 1.0 if pin.has(h) else 0.0, d * 4.0)
 			if pin.has(h): pin_p[h] = pin[h]
 			var eb := w.basis
