@@ -99,7 +99,7 @@ func check(ending: String, what: String) -> void:
 
 func reach(spot: String, part: String, key: String) -> bool:
 	var areas: Array = room.spot_areas.get(spot, []).filter(func(a: Area3D) -> bool: return a.collision_layer != 0 and (part == "" or (a.has_meta("arg") and str(a.get_meta("arg")) == part)))
-	var eye := 0.075 if g.state.small else Player.EYE
+	var eyes: Array = [0.075] if g.state.small else [Player.EYE, Player.LOW] if g._World.spots.get(spot, {}).get("low", false) else [Player.EYE] # for low things you go down on your heels
 	you.focus_id = ""
 	for a: Area3D in areas:
 		var cs: CollisionShape3D = a.get_child(0); var size: Vector3 = cs.shape.size; var at: Array[Vector3] = []
@@ -109,7 +109,7 @@ func reach(spot: String, part: String, key: String) -> bool:
 		for p: Vector3 in from:
 			if p.distance_to(Vector3(at[0].x, 0, at[0].z)) > 1.9: break
 			for t: Vector3 in at:
-				if hits(p + Vector3(0, eye, 0), t, spot, part): known[key] = p; return true
+				for eye: float in eyes: if hits(p + Vector3(0, eye, 0), t, spot, part): known[key] = p; return true
 	if part != "" and (Player.VIEWS.has(spot) or Player.DESK.has(spot)): # leaned in
 		var was := you.cam.global_transform
 		if reach(spot, "", spot) and you.focus(spot):
