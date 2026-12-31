@@ -92,7 +92,7 @@ func _reach() -> void:
 			for a: Area3D in r.spot_areas[id]:
 				var box: CollisionShape3D = a.get_child(0); var at := box.global_position
 				if at.y < 0.72 or at.y > 1.50 or at.z > -1.02 or absf(at.x) > 1.25: continue
-				var arg = a.get_meta("arg", null); var name_ := id if arg == null else "%s %s" % [id, arg]; var n := 0; var near := 0; var sat := false; var instead := {}
+				var arg = a.get_meta("arg") if a.has_meta("arg") else null; var name_ := id if arg == null else "%s %s" % [id, arg]; var n := 0; var near := 0; var sat := false; var instead := {}
 				if a.collision_layer == 0 and not under.has(id): absent[name_] = 1; continue
 				for e in eyes.size():
 					var ok := false; var close := false

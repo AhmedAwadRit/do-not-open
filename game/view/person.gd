@@ -2,6 +2,7 @@ class_name Person extends Node3D
 ## Somebody. One skeleton for all; a head, clothes and colours make the person.
 ##   var p := Person.new(); add_child(p); p.build("guard")
 ##   every frame: p.global_position = where; p.drive(velocity, yaw, pitch, dt)      yaw 0 faces +Z
+## Without drive() they look after themselves: whoever moves or turns the node makes them walk or step.
 ## Feet stand where they were put until they have to step, whatever moves the body.
 
 const DIR := "res://assets/models/people/"
@@ -17,7 +18,9 @@ const CAST := {
 	"relief": {"head": "g", "wear": "uniform", "shirt": "#a9bfd6", "legs": "#1d222d", "size": 0.98},
 	"guard_1961": {"head": "c", "wear": "tunic", "suit": "#26302f", "legs": "#222b2a", "size": 1.04, "cap": true},
 	"guard_1974": {"head": "f", "wear": "uniform", "shirt": "#c9bd9a", "legs": "#3a3226", "size": 1.03, "cap": true},
-	"cleaner": {"head": "d", "wear": "coat", "shirt": "#7d95a8", "legs": "#35383d", "size": 0.95},
+	"cleaner": {"head": "d", "wear": "coat", "shirt": "#7d95a8", "apron": "#3f6b78", "legs": "#35383d", "size": 0.95},
+	"lab": {"head": "d", "wear": "lab", "suit": "#e6e8e4", "legs": "#2b2e36", "size": 0.97},
+	"robe": {"head": "c", "wear": "lab", "suit": "#5a1520", "legs": "#1a1012"},
 	"guest_1": {"head": "g", "wear": "suit", "suit": "#3b1f2a", "legs": "#1a1718", "size": 0.98},
 	"guest_2": {"head": "c", "wear": "suit", "suit": "#15161a", "legs": "#15161a", "size": 1.05},
 	"guest_3": {"head": "d", "wear": "suit", "suit": "#4a4636", "legs": "#2a2822", "size": 0.95},
@@ -27,7 +30,10 @@ const CAST := {
 const LOOK := {"a": ["#2e241c", 0.25, "grey"], "b": ["#251a14", 0.1, "brown"], "c": ["#0d0b0a", 0.35, "brown"], "d": ["#8d8782", 0.0, "blue"], "e": ["#8f8b86", 0.0, "grey"], "f": ["#14110f", 0.05, "brown"], "g": ["#0f0c0b", 0.0, "brown"], "t": ["#0e0d0d", 0.0, "grey"]}
 const LOCO := {"idle": Vector2.ZERO, "walk": Vector2(0, 1.267), "walk_back": Vector2(0, -0.765), "strafe_l": Vector2(0.587, 0), "strafe_r": Vector2(-0.488, 0), "hurry": Vector2(0, 2.543)}
 const LOW := {"crouch": Vector2.ZERO, "crouch_walk": Vector2(0, 0.74), "crouch_back": Vector2(0, -0.666)}
+const TOP := ["neck_01", "neck_02", "head", "jaw", "eye_l", "eye_r"]
 const UPPER := ["spine_02", "spine_03", "neck_01", "neck_02", "head", "jaw", "eye_l", "eye_r"]
+## the end of a walk_to() or turn_to()
+signal arrived
 static var moves: AnimationLibrary
 static var info: Dictionary
 static var mats: Dictionary
@@ -60,16 +66,21 @@ var doing_full := false
 var stay := false                # keeps an action at its holding point until release()
 var blink_t := 2.0
 var blink := 0.0
+var auto := true                 # nobody calls drive(): work out the walk from where the node goes
+var was := Vector3.INF
+var walk := {}                   # where walk_to() is going
+var caps: Array[MeshInstance3D] = []
 var rng := RandomNumberGenerator.new()
 
 # ---------------------------------------------------------------- making
 ## kind: a name in CAST, or a Dictionary of the same form. detail: 2 near and close up, 1 in the room, 0 one of many
 func build(k: Variant, d := 2) -> Person:
-	var c: Dictionary = CAST[k] if k is String else k; kind = k if k is String else "own"; detail = d; rng.randomize()
+	var c: Dictionary = (CAST[k] if CAST.has(k) else CAST.guard) if k is String else k; kind = k if k is String else "own"; detail = d; rng.randomize()
+	if not k is String and c.get("wear") == "coat" and not c.has("apron"): c = c.duplicate(); c["wear"] = "lab"; c["suit"] = c.get("shirt", "#e6e8e4") # a plain coat: without the tabard
 	model = (load(DIR + "head_%s.glb" % c.head) as PackedScene).instantiate(); add_child(model); sk = model.find_children("*", "Skeleton3D", true, false)[0]
 	for f: String in [c.wear] + (["cap_" + c.head] if c.get("cap", false) else []):
 		var w: Node = (load(DIR + "wear_%s.glb" % f) as PackedScene).instantiate()
-		for mi: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false): mi.owner = null; mi.get_parent().remove_child(mi); sk.add_child(mi); mi.skeleton = NodePath("..")
+		for mi: MeshInstance3D in w.find_children("*", "MeshInstance3D", true, false): mi.owner = null; mi.get_parent().remove_child(mi); sk.add_child(mi); mi.skeleton = NodePath(".."); if f.begins_with("cap"): caps.append(mi)
 		w.free()
 	model.scale = Vector3.ONE * float(c.get("size", 1.0))
 	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
@@ -87,6 +98,13 @@ func build(k: Variant, d := 2) -> Person:
 func layers(mask: int) -> void:
 	for m in meshes: m.layers = mask
 
+## the same person in other colours: clothes times tint, as the old models did it
+static func tinted(k: String, tint: Color, sc := 1.0) -> Dictionary:
+	var c: Dictionary = CAST[k].duplicate(); c["size"] = float(c.get("size", 1.0)) * sc
+	for q in ["shirt", "suit", "legs"]: if c.has(q): var o := Color(String(c[q])); c[q] = "#" + Color(minf(o.r * tint.r, 1), minf(o.g * tint.g, 1), minf(o.b * tint.b, 1)).to_html(false)
+	return c
+## one of many: number i always gives the same person
+static func one_of(i: int) -> String: return ["guard", "inspector", "guest_1", "auditor", "relief", "guest_2", "guest_3", "founder", "guard_1974", "cleaner", "guest_4", "guard_1961", "other"][i % 13]
 static func tex(n: String) -> Texture2D: return load(DIR + n) if ResourceLoader.exists(DIR + n) else null
 static func mat(n: String, c: Dictionary, d: int) -> Material:
 	var h: String = c.head; var key := "%s|%s|%s|%s|%d" % [n, h, c.get("suit", c.get("shirt", "")), c.get("legs", ""), mini(d, 1)]
@@ -94,7 +112,7 @@ static func mat(n: String, c: Dictionary, d: int) -> Material:
 	var m: Material; var wet: float = c.get("wet", 0.0)
 	match n:
 		"p_skin":
-			var s := StandardMaterial3D.new(); s.albedo_texture = tex("skin_%s_col.jpg" % h); s.normal_enabled = true; s.normal_texture = tex("skin_%s_nrm.jpg" % h); s.normal_scale = 0.9; s.roughness_texture = tex("skin_%s_orm.jpg" % h); s.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN; s.roughness = 1.0
+			var s := StandardMaterial3D.new(); s.albedo_texture = tex("skin_%s_col.jpg" % h); s.normal_enabled = true; s.normal_texture = tex("skin_%s_nrm.jpg" % h); s.normal_scale = 0.75; s.roughness_texture = tex("skin_%s_orm.jpg" % h); s.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN; s.roughness = 1.0
 			s.ao_enabled = true; s.ao_texture = tex("skin_%s_orm.jpg" % h); s.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED; s.ao_light_affect = 0.2; s.metallic_specular = 0.42
 			if d > 0: s.subsurf_scatter_enabled = true; s.subsurf_scatter_strength = 0.12; s.subsurf_scatter_skin_mode = true
 			if h == "t": s.albedo_color = Color(0.62, 0.66, 0.68)
@@ -136,34 +154,69 @@ func _animate(c: Dictionary) -> void:
 	b.add_node("base", s); b.add_node("pace", AnimationNodeTimeScale.new()); b.connect_node("pace", 0, "base")
 	b.add_node("pose_clip", _clip("read")); b.add_node("pose", _mask(AnimationNodeBlend2.new(), "upper")); b.connect_node("pose", 0, "pace"); b.connect_node("pose", 1, "pose_clip")
 	b.add_node("torch_clip", _clip("torch")); b.add_node("torch", _mask(AnimationNodeBlend2.new(), "arm_r")); b.connect_node("torch", 0, "pose"); b.connect_node("torch", 1, "torch_clip")
-	for q in ["upper", "full"]:
-		b.add_node(q + "_clip", _clip("press_desk")); b.add_node(q + "_seek", AnimationNodeTimeScale.new()); b.connect_node(q + "_seek", 0, q + "_clip"); var o := AnimationNodeOneShot.new(); o.fadein_time = 0.16; o.fadeout_time = 0.28; b.add_node(q, _mask(o, q) if q == "upper" else o); b.connect_node(q, 0, "torch" if q == "upper" else "upper"); b.connect_node(q, 1, q + "_seek")
+	for q in ["upper", "head", "full"]:
+		b.add_node(q + "_clip", _clip("press_desk")); b.add_node(q + "_seek", AnimationNodeTimeScale.new()); b.connect_node(q + "_seek", 0, q + "_clip"); var o := AnimationNodeOneShot.new(); o.fadein_time = 0.16; o.fadeout_time = 0.28; b.add_node(q, o if q == "full" else _mask(o, q)); b.connect_node(q, 0, {"upper": "torch", "head": "upper", "full": "head"}[q]); b.connect_node(q, 1, q + "_seek")
 	b.connect_node("output", 0, "full"); tree = AnimationTree.new(); tree.name = "Tree"; tree.tree_root = b; model.add_child(tree); tree.anim_player = NodePath("../Anim"); tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL; tree.active = true; sm = tree.get("parameters/base/playback"); tree.set("parameters/pace/scale", 1.0); tree.advance(rng.randf() * 0.01)
 
 static func _clip(n: String) -> AnimationNodeAnimation: var a := AnimationNodeAnimation.new(); a.animation = n; return a
 static func _space(L: Dictionary, idle: String) -> AnimationNodeBlendSpace2D:
 	var s := AnimationNodeBlendSpace2D.new(); s.sync = true; s.min_space = Vector2(-1.5, -1.5); s.max_space = Vector2(1.5, 3); s.auto_triangles = true
-	for n: String in L: s.add_blend_point(_clip(idle if L[n] == Vector2.ZERO else n), L[n])
-	if L.size() < 4: s.add_blend_point(_clip("crouch_walk"), Vector2(0.6, 0.1)); s.add_blend_point(_clip("crouch_walk"), Vector2(-0.6, 0.1))
+	for n: String in L: s.add_blend_point(_clip(idle if L[n] == Vector2.ZERO else n), L[n], -1, n)
+	if L.size() < 4: s.add_blend_point(_clip("crouch_walk"), Vector2(0.6, 0.1), -1, "left"); s.add_blend_point(_clip("crouch_walk"), Vector2(-0.6, 0.1), -1, "right")
 	return s
 func _mask(n: AnimationNode, part: String) -> AnimationNode:
 	n.filter_enabled = true; var base := String(model.get_path_to(sk)) + ":"
 	for i in sk.get_bone_count():
 		var b := sk.get_bone_name(i); var arm := b.ends_with("_r") and not (b.begins_with("thigh") or b.begins_with("calf") or b.begins_with("foot") or b.begins_with("ball") or b.begins_with("knee") or b.begins_with("eye")); var arml := arm or (b.ends_with("_l") and not (b.begins_with("thigh") or b.begins_with("calf") or b.begins_with("foot") or b.begins_with("ball") or b.begins_with("knee")))
-		if (part == "arm_r" and arm) or (part == "upper" and (arml or b in UPPER)): n.set_filter_path(NodePath(base + b), true)
+		if (part == "arm_r" and arm) or (part == "head" and b in TOP) or (part == "upper" and (arml or b in UPPER)): n.set_filter_path(NodePath(base + b), true)
 	return n
 
 # ---------------------------------------------------------------- moving
 ## velocity in the world, yaw (0 faces +Z) and pitch (up is positive) of the view, seconds
 func drive(velocity: Vector3, yaw: float, pitch: float, dt: float) -> void:
+	auto = false
 	if not placed: facing = yaw; placed = true
 	var sp := Vector2(velocity.x, velocity.z).length(); vel = vel.lerp(velocity, 1.0 - exp(-dt * 9.0)); if sp < 0.02 and vel.length() < 0.04: vel = Vector3.ZERO
 	# the body follows the view at once when it walks, and lags behind it when it stands
 	var off := wrapf(yaw - facing, -PI, PI); var lag := 0.0 if sp > 0.15 or seated else 0.45
 	if seated: pass
 	elif absf(off) > lag: facing += (off - signf(off) * lag) * (1.0 - exp(-dt * (10.0 if sp > 0.15 else 6.0)))
-	rotation.y = facing; off = wrapf(yaw - facing, -PI, PI); bones.turn = clampf(off, -1.2, 1.2); bones.nod = clampf(-pitch, -1.0, 1.0)
-	var s: float = model.scale.x * sk.motion_scale; var l := vel.rotated(Vector3.UP, -facing) / s; var v := Vector2(l.x, l.z); var a := v.length(); var c := 1.0
+	rotation.y = facing; off = wrapf(yaw - facing, -PI, PI); bones.turn = clampf(off, -1.2, 1.2); bones.nod = clampf(-pitch, -1.0, 1.0); _go(dt)
+## Walks to a point of the world on their own feet: turns to it, goes, slows down, turns to `end` (a yaw; INF: stays as they came) and then says `arrived`.
+##   await p.walk_to(Vector3(0.2, 0, -1.4), 1.2, PI)
+## how: "" as people do (a step to the side when it is less than half a metre), "back" backwards, "keep" without turning. seconds: be there in this time, whatever the speed
+func walk_to(target: Vector3, speed := 1.2, end := INF, how := "", seconds := 0.0) -> Signal:
+	var d := target - global_position; var far := Vector2(d.x, d.z).length(); auto = true; sit(false)
+	if how == "" and far < 0.45: how = "keep"
+	if seconds > 0.0:
+		var yaw := rotation.y; var t := seconds; var to := atan2(d.x, d.z)
+		if how != "keep": t -= maxf(absf(wrapf(to + (PI if how == "back" else 0.0) - yaw, -PI, PI)) - 0.8, 0.0) / 2.4; yaw = to
+		if end < INF: t -= maxf(absf(wrapf(end - yaw, -PI, PI)) - 0.3, 0.0) / 2.4 + 0.2
+		t = maxf(t, 0.4); speed = clampf((t - sqrt(maxf(t * t - 2.45 * far, 0.0))) / 1.225, 0.25, 2.7)
+	walk = {"to": target, "v": minf(Vector2(vel.x, vel.z).length(), speed), "w": 0.0, "speed": speed, "end": end, "how": how, "all": maxf(far, 0.001), "y": global_position.y}; return arrived
+## turns on the spot, to a yaw or towards a point of the world
+func turn_to(to: Variant) -> Signal: return walk_to(global_position, 1.0, atan2(to.x - global_position.x, to.z - global_position.z) if to is Vector3 else float(to), "keep")
+func halt() -> void:
+	if walk: walk = {}; bones.turn = 0.0; arrived.emit()
+func _stroll(dt: float) -> void:
+	if walk.is_empty() or dt <= 0.0: return
+	if is_visible_in_tree() and String(sm.get_current_node()) in ["sit", "sit_down", "stand_up"]: return
+	var d: Vector3 = walk.to - global_position; d.y = 0.0; var left := d.length(); var yaw := global_rotation.y; var want := yaw; var way := atan2(d.x, d.z)
+	if left > 0.25 and walk.how != "keep": want = way + (PI if walk.how == "back" else 0.0)
+	elif float(walk.end) < INF: want = walk.end
+	var off := wrapf(want - yaw, -PI, PI); var top: float = float(walk.speed) * (1.0 - smoothstep(0.5, 1.2, absf(off))) if left > 0.25 else float(walk.speed)
+	walk.v = move_toward(walk.v, minf(top, sqrt(2.6 * left) + 0.03), dt * 2.2); walk.w = move_toward(walk.w, clampf(off * 4.5, -2.6, 2.6), dt * 12.0); rotation.y += float(walk.w) * dt; bones.turn = clampf(off, -1.1, 1.1)
+	var go := minf(float(walk.v) * dt, left); left -= go; var p := global_position + (d.normalized() * go if go > 0.0 else Vector3.ZERO); p.y = lerpf((walk.to as Vector3).y, walk.y, clampf(left / float(walk.all), 0.0, 1.0)); global_position = p
+	if left < 0.004 and absf(off) < 0.02: walk = {}; bones.turn = 0.0; arrived.emit()
+func _process(dt: float) -> void:
+	_stroll(dt)
+	if not auto or sk == null or not is_visible_in_tree(): was = Vector3.INF; return
+	var p := global_position; var v := (p - was) / maxf(dt, 0.001) if was.is_finite() else Vector3.ZERO; was = p; v.y = 0.0
+	if v.length() > 6.0: v = Vector3.ZERO; vel = v; bones.forget()
+	vel = vel.lerp(v, 1.0 - exp(-dt * 7.0)); if v == Vector3.ZERO and vel.length() < 0.04: vel = v
+	facing = global_rotation.y; placed = true; _go(dt)
+func _go(dt: float) -> void:
+	var s: float = model.scale.x * sk.motion_scale * scale.x; var l := vel.rotated(Vector3.UP, -facing) / s; var v := Vector2(l.x, l.z); var a := v.length(); var c := 1.0
 	if a > 0.02:
 		# slow steps are both shorter and slower; past the fastest clip the legs only go faster
 		var top := 2.543 if v.y > 0.3 * a else 0.765 if v.y < -0.3 * a else 0.55
@@ -177,6 +230,7 @@ func tick(dt: float) -> void:
 	if doing:
 		doing_t += dt * float(tree.get("parameters/%s_seek/scale" % ("full" if doing_full else "upper"))); var i: Dictionary = info[doing]
 		if stay and i.has("hold") and doing_t >= i.hold[0]: tree.set("parameters/%s_seek/scale" % ("full" if doing_full else "upper"), 0.0)
+		if doing == "cap_off" and caps and doing_t >= float(i.contact): cap_to_hand()
 		if doing_t >= float(i.dur) - 0.02: doing = ""; bones.reach.clear()
 	_face(dt); bones.dt += dt; tree.advance(dt)
 
@@ -184,11 +238,13 @@ func tick(dt: float) -> void:
 func act(n: String, target := Vector3.INF, keep := false) -> float:
 	if not info.has(n): push_warning("no movement " + n); return 0.0
 	var i: Dictionary = info[n]
-	if i.get("pose", false): pose(n); return 0.3
+	if i.layer == "head": ((tree.tree_root as AnimationNodeBlendTree).get_node("head_clip") as AnimationNodeAnimation).animation = n; tree.set("parameters/head_seek/scale", 1.0); tree.set("parameters/head/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE); return float(i.dur) * 0.4
+	if i.get("pose", false) and i.layer == "full": loop(n); return 0.3
+	if i.get("pose", false) or (i.loop and i.layer == "upper"): pose(n); return 0.3
 	if i.loop: return 0.0
 	doing_full = i.layer == "full" and not seated; var q := "full" if doing_full else "upper"; ((tree.tree_root as AnimationNodeBlendTree).get_node(q + "_clip") as AnimationNodeAnimation).animation = n; tree.set("parameters/%s_seek/scale" % q, 1.0); tree.set("parameters/%s/request" % q, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE); doing = n; doing_t = 0.0; stay = keep; bones.reach.clear()
 	var to := String(i.get("to", ""))
-	if to in ["inspect", "phone"]: pose(to, float(i.dur) - 0.3)
+	if to in ["inspect", "phone", "cap_held"]: pose(to, float(i.dur) - 0.3)
 	elif n in ["put_down"]: pose("")
 	if target.is_finite() and i.has("touch"):
 		for h: String in i.touch: bones.reach[h] = {"goal": target, "touch": Vector3(i.touch[h][0], i.touch[h][1], i.touch[h][2]), "in": float(i.get("contact", i.get("hold", [0.4])[0])), "out": float(i.get("release", i.get("hold", [0, 0.6])[-1]))}
@@ -211,8 +267,21 @@ func hand_to(hand: String, p: Vector3) -> void:
 	else: bones.pin.erase(hand)
 ## puts a thing in a hand: its -Z points out over the forefinger side, its +Y out of the back of the hand
 func hold(node: Node3D, hand := "r") -> void:
-	var a := BoneAttachment3D.new(); a.bone_name = "grip_" + hand; sk.add_child(a); if node.get_parent(): node.get_parent().remove_child(node)
+	var a := BoneAttachment3D.new(); a.bone_name = "grip_" + hand; sk.add_child(a); var old := node.get_parent()
+	if old: old.remove_child(node)
+	if old is BoneAttachment3D and old.get_child_count() == 0: old.queue_free()
 	a.add_child(node); node.transform = bones.grip(hand)
+## hats, badges, moustaches: a child of this person, standing where it should be when they stand straight, moves with that bone from now on
+func pin_to(node: Node3D, bone := "head") -> void:
+	var t := node.transform; var a := BoneAttachment3D.new(); a.bone_name = bone; sk.add_child(a); node.get_parent().remove_child(node); a.add_child(node)
+	var k := sk.global_transform.affine_inverse() * global_transform; node.transform = Transform3D(Basis(), -sk.get_bone_global_rest(sk.find_bone(bone)).origin) * k * t
+## the peaked cap goes from the head into a hand, exactly from where it is (act("cap_off") does it at the right moment)
+func cap_to_hand(hand := "r") -> void:
+	var h := sk.find_bone("head"); var g := sk.global_transform; var on: Transform3D = g * sk.get_bone_global_pose(h) if bones.done.is_empty() else bones.done[h]; var i := sk.find_bone("hand_" + hand); var at: Transform3D = g * sk.get_bone_global_pose(i) if bones.done.is_empty() else bones.done[i]
+	for m in caps: var a := BoneAttachment3D.new(); a.bone_name = "hand_" + hand; sk.add_child(a); m.skeleton = NodePath(""); m.skin = null; m.get_parent().remove_child(m); a.add_child(m); m.transform = at.affine_inverse() * on * sk.get_bone_global_rest(h).affine_inverse()
+	caps.clear()
+## bent forward from the waist with the face up, 0..1: how the tall one looks down at people
+func stoop(amount: float) -> void: bones.stoop = amount
 func torch(on: bool) -> void: lit_to = 1.0 if on else 0.0
 func sit(on: bool, at_once := false) -> void:
 	if on == seated: return
@@ -228,7 +297,8 @@ func look_at_point(p: Vector3) -> void: bones.look = p
 func express(n: String, amount: float) -> void: mood[n] = clampf(amount, 0.0, 1.0)
 ## after a jump to another place: forget where the feet were
 func place(p: Vector3, yaw: float) -> void: global_position = p; facing = yaw; rotation.y = yaw; placed = true; vel = Vector3.ZERO; bones.forget()
-func bone_at(n: String) -> Vector3: return (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n))).origin
+## where a bone was drawn last, in the world: head, hand_r, grip_r (the middle of the grip), index_03_r, foot_l, ball_l ...
+func bone_at(n: String) -> Vector3: var i := sk.find_bone(n); return (sk.global_transform * sk.get_bone_global_pose(i)).origin if bones.done.is_empty() else (bones.done[i] as Transform3D).origin
 func _face(dt: float) -> void:
 	blink_t -= dt
 	if blink_t < 0.0: blink_t = 99.0 if kind == "figure" else rng.randf_range(1.6, 5.5) if rng.randf() > 0.15 else 0.28; blink = 1.0
@@ -243,8 +313,8 @@ class Limb:
 		a = s.find_bone(x); b = s.find_bone(y); c = s.find_bone(z); var u: Vector3 = rest[b] - rest[a]; var f: Vector3 = rest[c] - rest[b]; la = u.length(); lb = f.length(); u /= la; f /= lb; var n := u.cross(f) if pole == Vector3.ZERO else pole.cross(u); var nu := (n - u * n.dot(u)).normalized(); var nf := (n - f * n.dot(f)).normalized(); u0 = Basis(u, nu, u.cross(nu)).transposed(); f0 = Basis(f, nf, f.cross(nf)).transposed()
 class Bones extends SkeletonModifier3D:
 	var who: Person; var far := false; var s: Skeleton3D; var ix := {}; var rest := []; var leg := {}; var arm := {}
-	var dt := 0.0; var speed := 0.0; var turn := 0.0; var nod := 0.0; var look := Vector3.INF; var ly := 0.0; var lp := 0.0; var ey := 0.0; var ep := 0.0
-	var reach := {}; var pin := {}; var pin_w := {"l": 0.0, "r": 0.0}; var pin_p := {"l": Vector3.ZERO, "r": Vector3.ZERO}; var foot := {}; var drop := 0.0; var palm := {}; var slide := 0.0; var clock := 0.0
+	var dt := 0.0; var speed := 0.0; var turn := 0.0; var nod := 0.0; var stoop := 0.0; var look := Vector3.INF; var ly := 0.0; var lp := 0.0; var ey := 0.0; var ep := 0.0
+	var reach := {}; var pin := {}; var pin_w := {"l": 0.0, "r": 0.0}; var pin_p := {"l": Vector3.ZERO, "r": Vector3.ZERO}; var foot := {}; var drop := 0.0; var palm := {}; var clock := 0.0; var done: Array[Transform3D] = []
 	func setup(k: Skeleton3D) -> void:
 		s = k; rest.resize(s.get_bone_count())
 		for i in s.get_bone_count(): ix[String(s.get_bone_name(i))] = i; rest[i] = s.get_bone_global_rest(i).origin
@@ -265,9 +335,12 @@ class Bones extends SkeletonModifier3D:
 	func _process_modification() -> void:
 		var d := minf(dt, 0.1); dt = 0.0; clock += d
 		if who == null: return
+		if stoop > 0.001:
+			for q: Array in [["spine_01", 0.26], ["spine_02", 0.24], ["spine_03", 0.20], ["neck_01", -0.14], ["neck_02", -0.18], ["head", -0.26]]: add_turn(ix[q[0]], Basis(Vector3.RIGHT, stoop * q[1]))
 		_head(d)
 		if not far: _legs(d); _arms(d)
-		_helpers()
+		_helpers(); var g := s.global_transform; done.resize(rest.size())
+		for i in rest.size(): done[i] = g * s.get_bone_global_pose(i)
 	func _head(d: float) -> void:
 		var y := turn; var p := nod; var gy := 0.0; var gp := 0.0
 		if look.is_finite():

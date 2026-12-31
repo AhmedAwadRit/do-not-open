@@ -60,6 +60,11 @@ func do_walk(k: String) -> void:
 	for side in 2:
 		for i in 12: await run(0.1, Vector3(0, 0, 1.25)); var c := p.position; see(c + (Vector3(3.6, 1.1, 0) if side == 0 else Vector3(0.8, 1.2, 3.6)), c + Vector3(0, 0.86, 0), 29.0); L.append(await snap())
 	sheet(L, "walk_" + k, 12)
+## nobody drives: the node is only pushed about, as the scenes behind the door do it
+func do_pushed(k: String) -> void:
+	await size(300, 480); await fresh(k); p.auto = true; p.position = Vector3(-2.2, 0, 0); p.rotation.y = PI / 2; await get_tree().process_frame; var L := []; var t := 0.0
+	while t < 3.6: var d := get_process_delta_time(); t += d; p.position.x = lerpf(-2.2, 0.6, smoothstep(0.2, 2.6, t)); p.rotation.y = lerp_angle(PI / 2, 0.0, smoothstep(2.4, 3.2, t)); await get_tree().process_frame; if t > L.size() * 0.3: see(Vector3(-0.6, 1.4, 4.6), Vector3(-0.8, 0.85, 0), 34.0); L.append(await snap())
+	sheet(L, "pushed_" + k, 12)
 ## round a square, with the ground speed of the standing foot measured on the finished skeleton
 func do_square(k: String) -> void:
 	await size(300, 480); await fresh(k); var L := []; var s := []; var last := {}; var worst := {}
@@ -83,13 +88,13 @@ func do_acts(k: String) -> void:
 	await size(200, 300); await fresh(k); var n := 0; var L := []; var names: Array = Person.info.keys(); names = names.filter(func(x): return not x in ["walk", "walk_back", "strafe_l", "strafe_r", "hurry", "crouch_walk", "crouch_back", "still"]); var part := 0
 	for m: String in names:
 		var i: Dictionary = Person.info[m]; var t := 0.0; await run(0.5); p.bones.forget()
-		if i.get("pose", false): p.pose(m) if i.layer == "upper" else p.loop(m) if i.layer == "full" else p.torch(true); await run(0.5)
+		if i.get("pose", false) or m == "talk": p.pose(m) if i.layer == "upper" else p.loop(m) if i.layer == "full" else p.torch(true); await run(0.5)
 		elif m in ["sit_down", "sit"]: p.sit(true)
 		elif m == "stand_up": p.sit(false)
 		elif m == "crouch": p.crouch(true)
 		else: p.act(m)
 		for j in 7: await run(maxf(float(i.dur), 0.6) / 7.2); see(Vector3(1.9, 1.3, 2.9), Vector3(0, 0.88, 0), 33.0); L.append(await snap())
-		if i.get("pose", false): p.pose(""); p.loop(""); p.torch(false)
+		if i.get("pose", false) or m == "talk": p.pose(""); p.loop(""); p.torch(false)
 		if m == "crouch": p.crouch(false)
 		if m == "sit_down": await run(0.4)
 		else: await run(0.5)

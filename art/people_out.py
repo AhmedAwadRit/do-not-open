@@ -40,7 +40,7 @@ type="CompressedTexture2D"
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/normal_map=%d
 mipmaps/generate=true
 process/normal_map_invert_y=false

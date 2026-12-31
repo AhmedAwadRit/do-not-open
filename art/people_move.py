@@ -36,7 +36,7 @@ def helpers(L):
 def twist(R, ax): q = Q.from_matrix(R).as_quat(); return 2 * np.arctan2(q[:3] @ ax, q[3]) if abs(q[3]) + abs(q[:3] @ ax) > 1e-9 else 0.
 
 # ------------------------------------------------------------------ the puppet: channels over time -> turns
-REST = dict(hip=(0, 0, 0), hipr=(0, 0, 0), bend=(0, 0, 0), head=(0, 0, 0), neckf=(0,), shl=(0, 0), shr=(0, 0), fl=(0, 0, 0, 0, 0), fr=(0, 0, 0, 0, 0), hl=(.250, .893, .090), hr=(-.250, .893, .090), dl=(.02, -.95, .30), dr=(-.02, -.95, .30), pl=(-.94, -.08, -.22), pr=(.94, -.08, -.22), el=(.55, -.1, -.8), er=(-.55, -.1, -.8), gl=(.24, .18, .2, 0, 0), gr=(.24, .18, .2, 0, 0), eyes=(0, 0), jaw=(0,))
+REST = dict(hip=(0, 0, 0), hipr=(0, 0, 0), bend=(0, 0, 0), head=(0, 0, 0), neckf=(0,), shl=(0, 0), shr=(0, 0), fl=(0, 0, 0, 0, 0), fr=(0, 0, 0, 0, 0), hl=(.226, .887, .066), hr=(-.226, .887, .066), dl=(.02, -.95, .30), dr=(-.02, -.95, .30), pl=(-.94, -.08, -.22), pr=(.94, -.08, -.22), el=(.36, -.1, -.9), er=(-.36, -.1, -.9), gl=(.24, .12, .2, 0, 0), gr=(.24, .12, .2, 0, 0), eyes=(0, 0), jaw=(0,))
 FOOT = {s: J[IX['foot_' + s]].copy() for s in 'lr'}; STAND = {'l': .118, 'r': -.118}
 def tab(keys, T, **base):
     """keys: {channel: [(time, value), ...]} -> values at times T, eased"""
