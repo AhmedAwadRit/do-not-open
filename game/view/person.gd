@@ -137,7 +137,7 @@ static func mat(n: String, c: Dictionary, d: int) -> Material:
 		"p_eye":
 			var s := StandardMaterial3D.new(); s.albedo_texture = tex("eye_%s.png" % LOOK[h][2]); s.roughness = 0.35; s.metallic_specular = 0.4; s.albedo_color = Color(0.56, 0.55, 0.54) if h != "t" else Color(0.5, 0.52, 0.52); m = s
 		"p_cornea":
-			var s := StandardMaterial3D.new(); s.albedo_color = Color(0, 0, 0, 1); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.roughness = 0.06; s.metallic_specular = 0.5; s.render_priority = 1; m = s
+			var s := StandardMaterial3D.new(); s.albedo_color = Color(0, 0, 0, 1); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.disable_fog = true; s.roughness = 0.06; s.metallic_specular = 0.5; s.render_priority = 1; m = s
 		"p_lash":
 			var s := StandardMaterial3D.new(); s.albedo_color = Color("#120d0a"); s.albedo_texture = tex("lash.png"); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.cull_mode = BaseMaterial3D.CULL_DISABLED; s.roughness = 0.8; s.metallic_specular = 0.1; m = s
 		"p_teeth":

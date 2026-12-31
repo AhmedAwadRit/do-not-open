@@ -40,7 +40,7 @@ var pocket := Transform3D.IDENTITY
 func build(r: Room) -> void:
 	room = r; g = r.g; g.quiet.connect(_due)
 	var at := Room.desk_at(FOURTH.x, FOURTH.y, FOURTH.z); var flat := at.basis * Basis(Vector3.RIGHT, -PI / 2)
-	lamp = _hang(0.040 * Vector2.ONE, Transform3D(flat, at.origin)); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	lamp = _hang(0.040 * Vector2.ONE, Transform3D(flat, at.origin)); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.disable_fog = true
 	var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, 0.58, 0.76, 1.0]); gr.colors = PackedColorArray([Color.WHITE, Color(0.72, 0.72, 0.72), Color(0.16, 0.16, 0.16), Color.BLACK])
 	var tx := GradientTexture2D.new(); tx.gradient = gr; tx.fill = GradientTexture2D.FILL_RADIAL; tx.fill_from = Vector2(0.5, 0.5); tx.fill_to = Vector2(1.0, 0.5); tx.width = 128; tx.height = 128; m.albedo_texture = tx; lamp.material_override = m
 	var c := THIRTEENTH.get_center(); at = Room.desk_at(c.x, c.y, 0.0006); seam = _hang(THIRTEENTH.size, Transform3D(flat, at.origin)); var s := ShaderMaterial.new(); s.shader = Shader.new(); s.shader.code = LINE; s.set_shader_parameter("size", THIRTEENTH.size); seam.material_override = s
