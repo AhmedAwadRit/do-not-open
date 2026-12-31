@@ -1,6 +1,10 @@
 extends RefCounted
 ## Endings in which something living comes close: the smile, the mouth, the eye, the hands.
+const Around := preload("res://view/scenes/around.gd")
 var st: Stage
+## The torch lights things and hardly any of the dust before them: close up it would hang in front of everything like milk.
+func _clear_air(e: float) -> void:
+	var h := st.you.torch.hot; var was := h.light_volumetric_fog_energy; h.light_volumetric_fog_energy = e; st.undo.append(func() -> void: h.light_volumetric_fog_energy = was)
 
 ## Something large in the dark behind the door tries out the shape you made on the lamps. It has not got the eyes right yet.
 func smile() -> void:
@@ -12,8 +16,15 @@ func smile() -> void:
 		if m.eyes.size() < 2: return
 		var at := st.you.cam.global_position; var k := st.T; m.eyes[0].look(at + Vector3(0.02, 0.0, 0)); m.eyes[1].look(at + Vector3(0.9 * sin(k * 0.7), 0.75 + 0.3 * sin(k * 1.9), 0.0))
 	st.every(func(_t: float, _d: float) -> void: see.call())
+	l.light_specular = 0.0; low.light_specular = 0.0; low.position = Vector3(0.75, 0.95, -1.30); _clear_air(0.25)
+	var cloth := Mats.flat(Color(0.006, 0.007, 0.008), 1.0) # what the head sits on: something in black, too wide for the passage
+	var body := Node3D.new(); m.add_child(body); for q: Array in [[Vector3(0, -1.06, -0.22), Vector3(1.05, 0.62, 0.62)], [Vector3(-0.62, -1.30, -0.26), Vector3(0.62, 0.52, 0.55)], [Vector3(0.62, -1.30, -0.26), Vector3(0.62, 0.52, 0.55)], [Vector3(0, -1.75, -0.28), Vector3(1.9, 1.2, 0.8)]]:
+		var o := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.5; sm.height = 1.0; sm.radial_segments = 40; sm.rings = 20; o.mesh = sm; o.material_override = cloth; body.add_child(o); o.position = q[0]; o.scale = q[1]
 	await st.tw(1.2, func(k: float) -> void: l.light_energy = 1.5 * k; low.light_energy = 0.5 * k); m.smile(0.42); await st.wait(1.1); st.sfx("creak"); m.smile(1.0); st.mark("key"); await st.wait(1.7)
 	m.pace = 0.55; m.smile(2.0); m.open(0.10); st.snd.one("breath", 2, 0.6); await st.tw(2.4, func(k: float) -> void: m.position.z = -3.1 + 1.15 * k; m.position.y = 1.20 + 0.10 * k; low.light_energy = 0.5 + 0.4 * k); st.mark("peak"); await st.wait(1.0)
+	# the torch gives up. The teeth do not.
+	for on: bool in [false, true, false]: st.g.state.flash = on; st.sfx("click"); await st.wait(0.10 if on else 0.16)
+	st.undo.append(func() -> void: st.g.state.flash = true); m.open(0.34); st.snd.one("breath", 4, 0.5); await st.tw(1.5, func(k: float) -> void: l.light_energy = 1.5 * (1.0 - k); low.light_energy = 0.9 - 0.55 * k; m.position.z = -1.95 + 0.62 * k; m.position.y = 1.30 - 0.06 * k); st.mark("resolve"); await st.wait(0.9)
 
 ## A row of white things along the floor lifts to let you by.
 func breathesin() -> void:
@@ -37,8 +48,9 @@ func staring() -> void:
 
 ## The inspector goes in to have a look. Somebody shuts the door after them.
 func delegation() -> void:
-	st.load_set("light"); await st.move(Vector3(-0.22, 1.58, 0.28), st.DOOR, 1.15); st.sfx("creak"); st.swing(1.95, 3.4); await st.wait(1.4); st.mark("reveal")
-	var i := st.D.guard(Vector3(0.1, 0, 0.75), 0.0, Color(0.55, 0.6, 0.95)); await st.wait(1.0); await st.tw(2.2, func(k: float) -> void: i.position = Vector3(0.1 * (1.0 - k), absf(sin(k * 16.0)) * 0.02, 0.75 + k * 2.6)); st.move(Vector3(-0.50, 1.50, 0.72), Vector3(-0.42, 1.30, 2.0), 1.8); await st.swing(0.17, 1.5); i.visible = false
+	_clear_air(0.12); st.load_set("light"); var i := Person.new(); st.D.add_child(i); i.build("inspector"); i.place(Vector3(0.30, 0, 0.62), 0.25); i.tick(0.0)
+	await st.move(Vector3(-0.46, 1.60, -0.30), st.DOOR + Vector3(0.05, 0.1, 0), 1.15); i.look_at_point(Vector3(-0.46, 1.60, -0.30)); st.snd.speak("inspector", "Hm."); await st.wait(0.9); i.look_at_point(Vector3.INF); st.sfx("creak"); st.swing(1.35, 2.2); await st.wait(1.3); st.mark("reveal")
+	await i.walk_to(Vector3(0.12, 0, 3.6), 1.3, 0.0, "", 2.4); st.move(Vector3(-0.50, 1.50, 0.72), Vector3(-0.42, 1.30, 2.0), 1.8); await st.swing(0.17, 1.5); i.visible = false
 	var h := GapHand.on_leaf(st.room.n.door_leaf, 1.24); st.undo.append(func() -> void: if is_instance_valid(h): h.queue_free())
 	h.along = 0.10; h.reach_through(1.0); st.every(func(_t: float, d: float) -> void: if is_instance_valid(h): h.search(d)); await st.wait(2.0); st.mark("key"); h.grip(h.to_global(Vector3(0, 0.02, 0))); st.snd.one("knock", -10, 0.7); await st.wait(1.3); st.mark("peak")
 	await st.swing(0.075, 0.8, Stage.IN); h.let_go(); h.reach_through(0.0); await st.wait(0.5); await st.swing(0.0, 0.2, Stage.IN); st.sfx("clunk"); st.shake = 0.25; await st.wait(0.8)
@@ -48,8 +60,18 @@ func deadman() -> void:
 	st.room.red_down = true; st.undo.append(func() -> void: st.room.red_down = false); st.hide_hands = true; var b := st.pos("redbutton"); st.D.item("mug_tea", b + Vector3(0.24, 0.01, 0.10), 0.3)
 	var a := Arm.new(); st.D.add_child(a); a.build(false); a.set_pose(Hands.shape("flat")); var w := Transform3D(Hands.lay(Vector3.FORWARD, Vector3.UP, Vector3(-0.30, -0.10, -1.0), Vector3(0.10, 1.0, -0.12)), Vector3.ZERO); w.origin = b + Vector3(0, 0.012, 0) - w.basis * Vector3(0, -0.030, -0.085)
 	st.every(func(t: float, _d: float) -> void: var x := w; x.origin.y += sin(t * 1.3) * 0.0006 + sin(t * 23.0) * 0.0002; a.put(x, b + Vector3(0.30, 0.34, 0.62), Vector3(0.8, -0.6, 0.2)))
-	await st.move(Vector3(-0.22, 1.36, -0.86), b + Vector3(0.03, 0.02, 0.05), 1.3); st.mark("reveal"); await st.wait(1.2)
-	var s := st.D.item("sandwich", b + Vector3(-0.60, 0.0, 0.16), 0.3); await st.tw(1.3, func(k: float) -> void: s.position = b + Vector3(-0.60 + 0.38 * k, 0.0, 0.16)); st.snd.one("clink", -8); st.mark("peak"); await st.move(Vector3(-0.06, 1.24, -1.02), b + Vector3(0.02, 0.02, 0.03), 2.4); await st.wash(Color("#e9a0ad"), 0.82, 1.1)
+	st.g.state.flash = false; st.undo.append(func() -> void: st.g.state.flash = true); var lamp := st.D.lamp(Color(0.80, 0.95, 1.0), 0.55, Vector3(-0.35, 2.05, -0.55), 3.2, true)
+	await st.move(Vector3(-0.20, 1.34, -0.90), b + Vector3(0.03, 0.02, 0.05), 1.3); st.mark("reveal"); await st.wait(1.1)
+	# hours, then days: each time you look up there is more on the desk, and the light is another one
+	var meals := [[["sandwich", Vector3(-0.26, 0, 0.13), 0.35]], [["cola", Vector3(-0.33, 0, 0.00), -0.4], ["crisps", Vector3(-0.17, 0, 0.21), 0.5]], [["mug_tea", Vector3(0.16, 0, 0.19), 2.2], ["smallcan", Vector3(-0.40, 0, 0.10), 0.9], ["sandwich", Vector3(-0.36, 0, 0.24), -0.5], ["chocolate", Vector3(0.02, 0, 0.27), 0.2]]]
+	var hues := [Color(1.0, 0.86, 0.66), Color(0.62, 0.78, 1.0), Color(1.0, 0.80, 0.62)]; var eyes := [Vector3(-0.24, 1.36, -0.84), Vector3(-0.12, 1.40, -0.86), Vector3(-0.20, 1.48, -0.78)]
+	for n in meals.size():
+		await st.wash(Color.BLACK, 1.0, 0.16); await st.wait(0.14)
+		for q: Array in meals[n]: var at: Vector3 = b + q[1]; at.y = Around._ground(st.room.n.console, at); st.D.item(q[0], at, q[2])
+		lamp.light_color = hues[n]; lamp.light_energy = [0.75, 0.5, 0.9][n]; lamp.position.x = [-0.35, 0.45, -0.60][n]; st.cut(eyes[n], b + Vector3(-0.04, 0.02, 0.07)); st.snd.one("clink", -6, 0.9 + 0.1 * n); await st.wash(Color.BLACK, 0.0, 0.24)
+		st.move(eyes[n] + Vector3(0, -0.03, -0.03), b + Vector3(-0.03, 0.02, 0.06), 1.0); if n == 0: st.mark("key")
+		await st.wait(0.95)
+	st.mark("peak"); await st.wait(0.5); st.sfx("camera"); st.flash(Color.WHITE, 0.85, 0.7); await st.wait(1.5) # for the brochure
 
 ## The desk plays you.
 func simondidnt() -> void:
