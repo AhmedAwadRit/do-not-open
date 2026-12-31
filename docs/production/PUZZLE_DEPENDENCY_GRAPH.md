@@ -800,7 +800,7 @@ flowchart LR
   e_smile>"132 It Smiled First"]
   e_xmarks>"133 X"]
   e_goodpupil>"134 Good Pupil"]
-  e_simondidnt>"135 Simon Didn't Say"]
+  e_simondidnt>"135 Not What It Played"]
   e_liftoff>"136 Three, Two, One"]
   e_drill>"137 This Is A Drill"]
   drillposter --> e_drill
@@ -826,7 +826,7 @@ flowchart LR
 | 132 | It Smiled First | nothing | 1 | 14 | none |
 | 133 | X | nothing | 1 | 16 | luck |
 | 134 | Good Pupil | nothing | 1 | 31 | shown |
-| 135 | Simon Didn't Say | nothing | 1 | 9 | shown |
+| 135 | Not What It Played | nothing | 1 | 9 | shown |
 | 136 | Three, Two, One | nothing | 1 | 8 | nudge |
 | 137 | This Is A Drill | drillposter | 1 | 8 | shown |
 | 138 | Before The Hole | nothing | 1 | 19 | nudge |
@@ -852,7 +852,7 @@ flowchart LR
   e_statue>"150 Statue"]
   e_lookedaway>"151 You Looked Away"]
   e_donotquit>"152 Do Not Quit"]
-  e_cheater>"153 Up Up Down Down"]
+  e_cheater>"153 Round the Back"]
   e_coat>"154 Didn't Even Take Your Coat Off"]
   keyman -->|1| e_coat
   plaque -->|2| e_coat
@@ -867,7 +867,7 @@ flowchart LR
 | 150 | Statue | nothing | 1 | 0 | nudge |
 | 151 | You Looked Away | nothing | 1 | 1 | nudge |
 | 152 | Do Not Quit | nothing | 1 | 1 | shown |
-| 153 | Up Up Down Down | nothing | 1 | 1 | outside |
+| 153 | Round the Back | nothing | 1 | 1 | outside |
 | 154 | Didn't Even Take Your Coat Off | keyman **or** plaque **or** badge | 1 | 4 | nudge |
 | 155 | Creature of Habit | nothing | 1 | 5 | nudge |
 | 156 | Nothing Left To Open | every other ending | 7 | 2 | shown |
@@ -910,7 +910,7 @@ flowchart LR
 - 062 Wasting Police Time: 999, 911 or 112, in any mixture
 - 077 Nothing Happens: nothing in the room says XYZZY
 - 090 Two Bits
-- 153 Up Up Down Down
+- 153 Round the Back
 
 **Objects that matter to one ending only**
 
@@ -1079,7 +1079,7 @@ flowchart LR
 | 132 | It Smiled First | binders + panel_array | 1 → 2 | none → shown |
 | 133 | X | panel_array | 1 → 2 | luck |
 | 134 | Good Pupil | panel_colour | 1 → 2 | shown |
-| 135 | Simon Didn't Say | panel_colour | 1 → 2 | shown |
+| 135 | Not What It Played | panel_colour | 1 → 2 | shown |
 | 136 | Three, Two, One | panel_keys | 1 → 2 | nudge |
 | 137 | This Is A Drill | drillposter + panel_keys | 1 → 2 | shown |
 | 138 | Before The Hole | panel_year **or** yearslip + panel_year | 1 → 2 | nudge → shown |

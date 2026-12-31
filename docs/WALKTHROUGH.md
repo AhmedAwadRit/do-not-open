@@ -207,7 +207,7 @@ Eleven modules. The manual covers four.
 | 132 | It Smiled First | draw a smile on the lamp buttons |
 | 133 | X | draw a cross on the lamp buttons |
 | 134 | Good Pupil | repeat the whole tune on the coloured buttons |
-| 135 | Simon Didn't Say | start the tune, then get it wrong ×3 |
+| 135 | Not What It Played | start the tune, then get it wrong ×3 |
 | 136 | Three, Two, One | turn the keys in the order 3 2 1 |
 | 137 | This Is A Drill | turn the keys in the order 3 1 2 |
 | 138 | Before The Hole | set the year to 1900 |
@@ -232,7 +232,7 @@ Things done by the person holding the mouse.
 | 150 | Statue | look at lift, wait 121 s |
 | 151 | You Looked Away | leave the game's window for 25 s |
 | 152 | Do Not Quit | pause and hand in your notice |
-| 153 | Up Up Down Down | up up down down left right left right B A |
+| 153 | Round the Back | up up down down left right left right B A |
 | 154 | Didn't Even Take Your Coat Off | be quick, within 20 s of starting, keypad 0000 |
 | 155 | Creature of Habit | pause and hand in your notice, start another shift, wait 21 s, pause and hand in your notice, start another shift, wait 21 s, pause and hand in your notice |
 | 156 | Nothing Left To Open | find every other ending, start a shift, open the door |

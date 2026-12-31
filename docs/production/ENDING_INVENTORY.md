@@ -1298,7 +1298,7 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 - Hint: Four coloured buttons. It plays, you play it back. There are six rounds, and it is marking you.
 - Report: It taught you a tune, one note at a time, and you gave it back without a mistake. On the last note there is somebody humming with you, a little flat, from the other side of forty centimetres of steel. The door opens, the way a person leans in to hear better. It would like you to do it again, from the beginning, for the others.
 
-### 135 Simon Didn't Say
+### 135 Not What It Played
 `simondidnt`
 
 - Path: switch the radio on, tune to 89.1, wait 2 s, switch the radio on, start the tune, then get it wrong ×3
@@ -1467,7 +1467,7 @@ How to read an entry. **Path**: one way to get there, as the tests play it. **Ot
 - Hint: There is a word on the pause menu that means two things.
 - Report: You pressed the button that said Quit. The Company accepts. Your chair is wheeled away. This isn't the menu, it is Human Resources, and they would like the lanyard back.
 
-### 153 Up Up Down Down
+### 153 Round the Back
 `cheater`
 
 - Path: up up down down left right left right B A
