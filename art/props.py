@@ -10,6 +10,6 @@ from west import west
 from bits import bits
 
 def east():
-    A = Made('east', 2048); b = A.body; P = lambda n, x, y, z, parent=None, rot=None: A.part(n, (x, y, z), rot, E_, parent)
+    A = Made('east', 1024); b = A.body; P = lambda n, x, y, z, parent=None, rot=None: A.part(n, (x, y, z), rot, E_, parent)
     east_things(A)
     return A
