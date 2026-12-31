@@ -528,7 +528,14 @@ def bake(asset, samples=20, only_uv=False, near=()):
     bpy.ops.mesh.select_all(action='SELECT')
     mg = 5 / res
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), margin_method='FRACTION', rotate_method='AXIS_ALIGNED', island_margin=mg, area_weight=0, correct_aspect=False, scale_to_bounds=False)
-    bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=mg, shape_method='AABB')
+    bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale()
+    if getattr(asset, 'dense', None):   # asset.dense = {part: 2.0}: this part gets twice the pixels per metre
+        bpy.ops.object.mode_set(mode='OBJECT')
+        for o in baked:
+            k = asset.dense.get(o.name, 1)
+            if k != 1: u = o.data.uv_layers.active.data; a = np.empty(len(u) * 2, np.float32); u.foreach_get('uv', a); u.foreach_set('uv', a * k)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method='CARDINAL', margin_method='FRACTION', margin=mg, shape_method='AABB')
     bpy.ops.object.mode_set(mode='OBJECT')
     t1 = time.time(); print('  unwrapped', round(t1 - t0, 1), 's', flush=True)
     if only_uv: return

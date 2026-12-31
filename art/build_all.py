@@ -1,11 +1,11 @@
 """art/run.sh art/build_all.py -- [asset ...]   models, bakes and exports. No names: everything. Output: game/assets/models/*.glb, game/assets/tex/*.png"""
 import sys, os, time, functools, shutil; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); print = functools.partial(print, flush=True)
 import bpy; bpy.ops.wm.read_factory_settings(use_empty=True)
-from kit import *; import console, room, props, items
+from kit import *; import console, room, props, items, vending
 try: import sets
 except ImportError: sets = None
 G = os.path.join(HERE, '..', 'game', 'assets'); os.makedirs(os.path.join(G, 'models'), exist_ok=True); os.makedirs(os.path.join(G, 'tex'), exist_ok=True)
-ALL = dict(console=console, monitor=console, papers=room, door=room, south=room, bulb=room, north=props, cabinet=props, east=props, west=props, bits=props, plant=items, items=items, fish=items, tools=items, cat=items, shell=room)
+ALL = dict(console=console, monitor=console, papers=room, door=room, south=room, bulb=room, north=props, cabinet=props, east=props, west=props, bits=props, plant=items, items=items, vending=vending, fish=items, tools=items, cat=items, shell=room)
 if sets: ALL.update({n: sets for n in sets.SETS})
 want = [a for a in sys.argv[sys.argv.index('--') + 1:]] if '--' in sys.argv else []
 CULL = {'console', 'monitor', 'south', 'north', 'cabinet', 'east', 'west', 'shell', 'door'}
