@@ -233,7 +233,9 @@ static func rehearse_quietly(under: Node) -> void:
 	var p := "res://view/sets/rehearse.scn"; if rehearsing or DisplayServer.get_name() == "headless" or not ResourceLoader.exists(p): return
 	var tree := under.get_tree(); var t0 := Time.get_ticks_msec(); ResourceLoader.load_threaded_request(p)
 	while ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: await tree.process_frame
-	var o: Node3D = (ResourceLoader.load_threaded_get(p) as PackedScene).instantiate(); var kids := o.get_children(); for v in kids: v.owner = null; o.remove_child(v)
+	var made := ResourceLoader.load_threaded_get(p) as PackedScene
+	if made == null: return # the list names something that is gone: play without it
+	var o: Node3D = made.instantiate(); var kids := o.get_children(); for v in kids: v.owner = null; o.remove_child(v)
 	o.name = "rehearse"; o.position = Vector3(0, -80, 0); under.add_child(o); var all := kids.size()
 	for v in kids:
 		if v is Light3D or v is FogVolume or v is ReflectionProbe: v.free(); continue
