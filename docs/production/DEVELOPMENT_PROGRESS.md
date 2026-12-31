@@ -2,6 +2,15 @@
 
 Newest first. Facts only: what is in the last commit and how it was checked.
 
+## 1 January 2027
+
+- **Movement of people:** nobody reaches with an arm alone; the whole body goes along (`person.gd`, `_body`). Hands close with the thumb across, a pointing arm shows a thing instead of trying to touch it, heads turn as far as a neck can. All 55 endings with people were recorded as strips and read again.
+- **Two endings built again** after the owner saw them: the woman with the saucer (`throughflap`), the hand and the pizza (`extralarge`).
+- **Held things:** each thing in your hands has a grip of its own, seen from both sides.
+- **Nobody in the furniture:** `tests/bodies.gd` plays all endings and measures it: 156 of 156 clean. It found the guard who walked through the desk on the way to the lift.
+- **Pacing:** about a hundred endings changed after three independent readers went through strips of all of them (`PACING.md`, `VISUAL_QA.md`).
+- `tests/run.gd`: 4846 of 4846. `tests/compile.gd`: every script compiles.
+
 ## 31 December 2026
 
 - **Room, desk, machine:** every wall, the door, the desk with ten covers, the vending machine and all things you can hold are new models in the game. A script asks from every point you or a camera can be at whether a hidden face shows; the holes it found are closed.

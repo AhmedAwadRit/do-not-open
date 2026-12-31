@@ -14,7 +14,8 @@ What is not right yet, and what was decided to leave. Anything that is fixed lea
 | The shadow of the torch has steps on shoulders at Low and Medium | light | accepted at these levels |
 | The card and the form look the same in your pocket before and after signing | pocket pictures | the words beside them say which one it is |
 | Nobody has listened to the sound: levels, lengths and loudness were measured, timing was set by script | everywhere | the first thing to do |
-| Endings were judged from five pictures each, not in motion | `VISUAL_QA.md` | the second |
+| Endings were judged from strips of three pictures a second, not at full speed | `VISUAL_QA.md` | the second |
+| People are good, not flawless: skin and cloth do not crease where a body bends, faces show few feelings from close by | everywhere | the limit of this kind of figure |
 | Neck of the giant smile: two small dark points at the lower edge | ending `smile` | small |
 | Three bright points on the frame of the door in front of the hell and the empty pink room | places | small |
 | Cats far away have no fur | place `cats` | small |

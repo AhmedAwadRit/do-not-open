@@ -19,6 +19,9 @@ What somebody needs who takes this project over tomorrow.
 | rules, all endings, all clues | `GD_TIME=900 bash tools/gd.sh --headless --script res://tests/run.gd` |
 | a save from 2.0.1 still opens | `bash tools/gd.sh --headless --script res://tests/oldsave.gd` |
 | play endings and look at them | `bash tools/review.sh NAME id id ...` or `all` |
+| an ending as a strip, three pictures a second | `bash tools/strips.sh NAME id id ...` |
+| does anybody stand in the furniture | `GD_TIME=3000 bash tools/gd.sh --headless --fixed-fps 30 --disable-vsync --script res://tests/bodies.gd -- --fresh` (add `only=id,id`) |
+| how people move, reach, point, close a hand | `bash tools/gd.sh --windowed --resolution 420x520 res://tests/people.tscn -- ABSOLUTE_FOLDER acts=guard reach=guard point=guard curl=guard` |
 | pictures from the room | `bash tools/shot.sh FOLDER start wait=2 place=x,z,yaw,pitch shot=NAME` |
 | start right before an ending | `bash tools/gd.sh res://tests/jump.tscn -- to=ID` |
 | hold every item once | `bash tools/gd.sh res://tests/hands.tscn -- --fresh out=FOLDER` |
@@ -45,6 +48,15 @@ What somebody needs who takes this project over tomorrow.
 ## Where to look first
 
 `STANDARDS.md` (how code, art and commits are done), `EXISTING_MECHANICS.md` (what must never break), `STAGING.md` (what each ending should show), `GRAPHICS_PIPELINE.md`, `KNOWN_ISSUES.md` (what is not right yet).
+
+## How people move
+
+Recorded movements (`act`, `pose`, `loop`) are the base. On top of them `person.gd` bends the skeleton in every picture, in this order: stoop, body, head, legs, arms, fingers.
+
+- `hand_to("r", point, fingers, back)` sends a hand somewhere in the world; `Vector3.INF` lets it go again. The body follows by itself: do not add a lean of your own.
+- `curl("r", 0..1)` closes a hand, `hold(thing, "r")` puts something in it, `look_at_point` turns head and eyes, `express` changes the face.
+- For a hand without a person (`Arm`) that does several things one after the other, use `_perform` in `scenes/slot.gd`: a list of times, places and finger shapes, with stops where a real hand would stop.
+- Your own hands: `hands.gd`; the grip of each thing is a line in its table, and `tests/hands.tscn` shows them all.
 
 ## Traps
 
