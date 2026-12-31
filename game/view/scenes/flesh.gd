@@ -9,22 +9,19 @@ func _clear_air(e: float) -> void:
 ## Something large in the dark behind the door tries out the shape you made on the lamps. It has not got the eyes right yet.
 func smile() -> void:
 	st.fx_matrix(); await st.move(Vector3(-0.05, 1.46, -0.92), st.pos("mx_24"), 0.9); await st.wait(0.7); st.mark("reveal")
-	var c := st.load_set("dark"); var m := Mouth.new(); c.add_child(m); m.position = Vector3(0.02, 1.20, -3.1); m.build(11.0); m.pace = 0.75; m.breath = 1.6
-	var l := c.lamp(Color(0.86, 1.0, 0.80), 0.0, Vector3(-0.75, 2.05, -0.75), 6.0, true); var low := c.lamp(Color(0.45, 1.0, 0.55), 0.0, Vector3(0.55, 0.25, -0.9), 5.0)
+	var c := st.load_set("dark"); var m := Mouth.new(); c.add_child(m); m.position = Vector3(0.0, 0.99, -4.3); m.build(15.0); m.pace = 0.75; m.breath = 1.6 # it is as wide as the passage: walls, floor and ceiling cut it off
+	var l := c.lamp(Color(0.86, 1.0, 0.80), 0.0, Vector3(-0.30, 1.90, -0.25), 6.5, true); var low := c.lamp(Color(0.45, 1.0, 0.55), 0.0, Vector3(0.35, 0.30, -0.30), 5.0)
 	st.sfx("creak"); st.swing(1.95, 2.6); await st.wait(0.5); await st.move(Vector3(0.02, 1.52, 0.35), st.DOOR + Vector3(0, 0.02, 0), 1.7)
 	var see := func() -> void: # one eye has found you, the other is still trying
 		if m.eyes.size() < 2: return
 		var at := st.you.cam.global_position; var k := st.T; m.eyes[0].look(at + Vector3(0.02, 0.0, 0)); m.eyes[1].look(at + Vector3(0.9 * sin(k * 0.7), 0.75 + 0.3 * sin(k * 1.9), 0.0))
 	st.every(func(_t: float, _d: float) -> void: see.call())
-	l.light_specular = 0.0; low.light_specular = 0.0; low.position = Vector3(0.75, 0.95, -1.30); _clear_air(0.25)
-	var cloth := Mats.flat(Color(0.006, 0.007, 0.008), 1.0) # what the head sits on: something in black, too wide for the passage
-	var body := Node3D.new(); m.add_child(body); for q: Array in [[Vector3(0, -1.06, -0.22), Vector3(1.05, 0.62, 0.62)], [Vector3(-0.62, -1.30, -0.26), Vector3(0.62, 0.52, 0.55)], [Vector3(0.62, -1.30, -0.26), Vector3(0.62, 0.52, 0.55)], [Vector3(0, -1.75, -0.28), Vector3(1.9, 1.2, 0.8)]]:
-		var o := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.5; sm.height = 1.0; sm.radial_segments = 40; sm.rings = 20; o.mesh = sm; o.material_override = cloth; body.add_child(o); o.position = q[0]; o.scale = q[1]
+	l.light_specular = 0.0; low.light_specular = 0.0; _clear_air(0.25)
 	await st.tw(1.2, func(k: float) -> void: l.light_energy = 1.5 * k; low.light_energy = 0.5 * k); m.smile(0.42); await st.wait(1.1); st.sfx("creak"); m.smile(1.0); st.mark("key"); await st.wait(1.7)
-	m.pace = 0.55; m.smile(2.0); m.open(0.10); st.snd.one("breath", 2, 0.6); await st.tw(2.4, func(k: float) -> void: m.position.z = -3.1 + 1.15 * k; m.position.y = 1.20 + 0.10 * k; low.light_energy = 0.5 + 0.4 * k); st.mark("peak"); await st.wait(1.0)
+	m.pace = 0.55; m.smile(2.0); m.open(0.10); st.snd.one("breath", 2, 0.6); await st.tw(2.4, func(k: float) -> void: m.position.z = -4.3 + 2.5 * k; low.light_energy = 0.5 + 0.4 * k); st.mark("peak"); await st.wait(1.0)
 	# the torch gives up. The teeth do not.
 	for on: bool in [false, true, false]: st.g.state.flash = on; st.sfx("click"); await st.wait(0.10 if on else 0.16)
-	st.undo.append(func() -> void: st.g.state.flash = true); m.open(0.34); st.snd.one("breath", 4, 0.5); await st.tw(1.5, func(k: float) -> void: l.light_energy = 1.5 * (1.0 - k); low.light_energy = 0.9 - 0.55 * k; m.position.z = -1.95 + 0.62 * k; m.position.y = 1.30 - 0.06 * k); st.mark("resolve"); await st.wait(0.9)
+	st.undo.append(func() -> void: st.g.state.flash = true); m.open(0.34); st.snd.one("breath", 4, 0.5); await st.tw(1.5, func(k: float) -> void: l.light_energy = 1.5 * (1.0 - k); low.light_energy = 0.9 - 0.55 * k; m.position.z = -1.8 + 0.95 * k); st.mark("resolve"); await st.wait(0.9)
 
 ## A row of white things along the floor lifts to let you by.
 func breathesin() -> void:
