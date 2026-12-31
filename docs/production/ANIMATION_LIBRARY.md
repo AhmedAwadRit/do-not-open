@@ -99,9 +99,11 @@ p.halt()
 `await p.walk_to(...)` waits for `arrived`. A new `walk_to` takes over from the old one, and `arrived` then comes once, at the end of the new way. Somebody who sits gets up first. In the stage, `visitor(p, stop)` brings somebody out of the lift, looks at the camera and is heard (`heard(p)` connects the steps to the sound).
 Moving the node by hand (`position = a.lerp(b, k)`) also makes them walk, forwards, backwards or sideways as they are turned, but start and stop are then only as good as the curve. Never add a bob of your own.
 
+Measured on the finished skeleton in the game (guard, 60 pictures a second). The foot that carries the weight: median 0.000 m/s, so it stands still. Mean 0.05 m/s when walking straight, 0.14 to 0.20 in tight turns, side steps and backwards, where the weight changes over while the body turns. They arrive within 4 mm of the point.
+
 ## Hats, faces, statues
 
-`p.put_on(hat, sink)` sets a thing on the head, `sink` metres below the crown, and it stays there. `p.pin_to(node, "head")` keeps a thing where it is relative to any bone. `p.hold(thing, "r")` puts it into a hand. `p.look_at_point(at)`, `p.express("fear", 0.8)`. `p.freeze()` stops all life (photographs, windows far away); `p.carve(material, hair_colour)` makes a statue.
+`p.put_on(hat, sink)` sets a thing on the head, `sink` metres below the crown and over the middle of the skull, and it stays there; children get it smaller by themselves. `p.pin_to(node, "head")` keeps a thing where it is relative to any bone. `p.hold(thing, "r")` puts it into a hand. `p.look_at_point(at)`, `p.express("fear", 0.8)`. `p.freeze()` stops all life (photographs, windows far away); `p.carve(material, hair_colour)` makes a statue.
 Gestures with a holding point stay there until told: `p.act("hush", Vector3.INF, true)` ... `p.release()`. That goes for `hush`, `watch`, `wave`, `point`, `give`, `knock` (listening), `lean`, `peephole`.
 Arms can hold something and the legs walk: `p.pose("carry")` or `p.act("carry")`, then `walk_to`. `climb`, `tiptoe`, `breathless` and `wheel` need the whole body: `p.loop("climb", 1.5)` and `p.loop("")`.
 

@@ -73,13 +73,15 @@ func do_square(k: String) -> void:
 		s.clear(); var n := roundi(q[2] * 60)
 		for i in n:
 			p.position += q[0] / 60.0; p.drive(q[0], q[1], 0.0, 1.0 / 60.0); await get_tree().process_frame
+			var slow := INF
 			for h: String in ["l", "r"]:
 				var low := INF; var sp := INF
 				for b: String in ["foot_", "ball_"]:
 					var w := p.bone_at(b + h); var y := w.y - (0.07 if b == "foot_" else 0.028); var kk := b + h
 					if last.has(kk) and y < 0.03: sp = minf(sp, Vector2(w.x - last[kk].x, w.z - last[kk].z).length() * 60.0)
 					last[kk] = w; low = minf(low, y)
-				if low < 0.012 and sp < INF: s.append(sp)
+				if low < 0.02: slow = minf(slow, sp)
+			if slow < INF: s.append(slow) # one foot carries: the slower one. The other swings, often less than a centimetre above the floor
 			if i % 20 == 10: var c := p.position; see(c + Vector3(2.4, 1.5, 3.0), c + Vector3(0, 0.85, 0), 29.0); L.append(await snap())
 		s.sort(); if s.size(): print("feet  %-18s standing foot: mean %.3f  95%% %.3f  worst %.3f m/s  (%d samples)" % [q[3], s.reduce(func(a, b): return a + b) / s.size(), s[int(s.size() * 0.95)], s[-1], s.size()])
 	sheet(L, "square_" + k, 12)
@@ -122,13 +124,15 @@ func do_stroll(k: String) -> void:
 		var from := t; var on := [true]; p.arrived.connect(func(): on[0] = false, CONNECT_ONE_SHOT); p.walk_to(q[0], q[1], q[2], q[3], q[4])
 		while on[0] and t - from < 12.0:
 			await get_tree().process_frame; var d := get_process_delta_time(); t += d
+			var slow := INF
 			for h: String in ["l", "r"]:
 				var low := INF; var sp := INF
 				for b: String in ["foot_", "ball_"]:
 					var w := p.bone_at(b + h); var y := w.y - (0.07 if b == "foot_" else 0.028); var kk := b + h
 					if last.has(kk) and y < 0.03: sp = minf(sp, Vector2(w.x - last[kk].x, w.z - last[kk].z).length() / d)
 					last[kk] = w; low = minf(low, y)
-				if low < 0.012 and sp < INF: s.append(sp)
+				if low < 0.02: slow = minf(slow, sp)
+			if slow < INF: s.append(slow) # one foot carries: the slower one. The other swings, often less than a centimetre above the floor
 			if t > L.size() * 0.42: see(Vector3(-0.3, 1.9, 5.2), Vector3(-0.35, 0.72, 0), 36.0); L.append(await snap())
 		print("stroll to ", q[0], " in ", snappedf(t - from, 0.01), " s, off by ", snappedf(p.position.distance_to(q[0]), 0.001), " m, yaw ", snappedf(p.rotation.y, 0.01), " asked ", q[2])
 	s.sort(); if s.size(): print("feet  %-18s standing foot: mean %.3f  95%% %.3f  worst %.3f m/s  (%d samples)" % ["walk_to", s.reduce(func(x, y): return x + y) / s.size(), s[int(s.size() * 0.95)], s[-1], s.size()])
