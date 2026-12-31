@@ -5,6 +5,7 @@ render_mode blend_add, depth_draw_never, cull_back, ambient_light_disabled, skip
 uniform sampler2D atlas : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 ink : source_color = vec3(0.4, 1.0, 0.6);
+uniform float dense = 2000.0; // points of the sheet per metre
 uniform float strength = 1.0; // how much is left of it
 uniform float age = 0.35; // 0 fresh, 1 rubbed and patchy
 uniform float glow = 0.0; // light it has kept: set by ink.gd for ink that stores it
@@ -18,8 +19,8 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 void vertex() {
 	at = VERTEX;
 	vec3 v = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; float l = length(v);
-	// lifted off the surface by a finger's width at most: enough for a curled sheet, not enough for a chair
-	VERTEX = v * (1.0 - min(0.022, 0.1 * l) / l); NORMAL = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
+	// ink.gd lays it on the surface; this only keeps it from flickering. A rug or a mat on top still hides it.
+	VERTEX = v * (1.0 - min(0.003, 0.02 * l) / l); NORMAL = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
 	seen = 1.0;
 	if (read_angle < 179.0) {
 		vec3 eye = normalize((inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz);
@@ -27,7 +28,10 @@ void vertex() {
 	}
 }
 void fragment() {
-	float t = texture(atlas, rect.xy + UV * rect.zw).a;
+	// the size is worked out by hand: at the edge of a triangle the card guesses it wrong, and then every edge glows
+	float lod = log2(max(1.0, dense * -VERTEX.z * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y))) - 0.3;
+	float t = textureLod(atlas, rect.xy + UV * rect.zw, max(0.0, lod)).a;
+	vec2 e = min(UV, 1.0 - UV); t *= smoothstep(0.0, 0.012, min(e.x, e.y)); // nothing of the neighbour on the sheet
 	vec2 p = at.xy * 90.0; float rub = noise(p) * 0.6 + noise(p * 3.7) * 0.4; float wear = noise(at.xy * 11.0 + 3.0);
 	t *= mix(1.0, smoothstep(0.18, 0.62, rub * 0.75 + wear * 0.45), age); // ink sits in the grain and goes where hands went
 	t *= mix(0.10, 1.0, seen);

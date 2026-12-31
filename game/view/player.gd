@@ -16,6 +16,7 @@ var cross := 2.0 ## how far away the torch meets the line of sight
 var left: Node3D
 var left_id := ""
 var both: Hands
+var shut_in := false ## in the locker
 var seen := {} ## what is under the pointer
 var ink := Ink.new()
 
@@ -57,7 +58,7 @@ func build(room_: Room, rules: GameRules) -> void:
 	ink.build(room, cam)
 
 func place(at: Vector3, yaw_: float, pitch_ := 0.0) -> void:
-	position = at; yaw = yaw_; pitch = pitch_; focus_id = ""; focus_t = 0.0; free = false
+	position = at; yaw = yaw_; pitch = pitch_; focus_id = ""; focus_t = 0.0; free = false; shut_in = false
 
 func look(rel: Vector2) -> void:
 	if focus_id != "" or free: return
@@ -97,7 +98,7 @@ func leave() -> void:
 func update(dt: float, t: float) -> void:
 	var s := g.state
 	var small: bool = s.small
-	eye += ((0.075 if small else (1.12 if s.sitting else EYE)) - eye) * (1.0 - exp(-dt * 4.0))
+	eye += ((0.075 if small else (1.12 if s.sitting else (1.36 if s.hiding else EYE))) - eye) * (1.0 - exp(-dt * 4.0))
 	var v := Vector3.ZERO
 	if enabled and focus_id == "" and not s.sitting and not s.hiding and not locked:
 		var i := Input.get_vector("left", "right", "forward", "back")
@@ -105,7 +106,10 @@ func update(dt: float, t: float) -> void:
 	velocity = velocity.lerp(v, 1.0 - exp(-dt * (11.0 if v != Vector3.ZERO else 15.0)))
 	if s.sitting:
 		var c: Vector2 = room.k.chair; position = position.lerp(Vector3(c.x, 0, c.y - 0.02), 1.0 - exp(-dt * 7.0)); velocity = Vector3.ZERO
-	elif s.hiding: position = Vector3(-1.62, 0, 1.45); velocity = Vector3.ZERO
+	elif s.hiding: # under the hat shelf, nose to the door
+		if not shut_in: shut_in = true; yaw = -PI / 2; pitch = 0.0
+		position = Vector3(-1.95, 0, 1.70); velocity = Vector3.ZERO
+	elif shut_in: shut_in = false; position = Vector3(-1.62, 0, 1.45); velocity = Vector3.ZERO
 	elif not free:
 		move_and_slide(); position.y = 0.0; position.x = clampf(position.x, -1.95, 1.95); position.z = clampf(position.z, -1.9, 1.86); _push_chair()
 	var speed := Vector2(velocity.x, velocity.z).length()
@@ -144,13 +148,13 @@ func hands(dt: float, t: float, speed: float) -> void:
 	left.position = Hands.HOME + Vector3(-sway.x * 0.25, -0.5 * hide - 0.10 * focus_t + sin(t * 1.2 + 1.0) * 0.002 + absf(sin(bob * 0.5)) * 0.008 * minf(speed, 1.0), 0.0)
 	var id: String = s.held if s.held != null else ""
 	if id != left_id: _take(id)
-	var violet: bool = id == "torch" and enabled and not s.hiding
+	var violet: bool = id == "torch" and enabled
 	if swing > 0.0: # something was used without saying where
 		if both.kind == "": both.use("press", from + ad * cross, -ad)
 		swing = 0.0
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and both.kind in ["press", "flat", "thumb"] and seen.get("near", false): both.stay = true; both.target = seen.point; both.normal = seen.normal
 	both.update(dt, t, speed)
-	ink.update(g, dt, cam, violet, (cam.global_position + ad * cross - ink.light.global_position).normalized())
+	ink.update(g, dt, cam, violet, ad)
 	var vm: StandardMaterial3D = Mats.get_mat("m_violet"); vm.emission_enabled = true; vm.emission = Color(0.45, 0.15, 1.0); vm.emission_energy_multiplier = 5.0 * ink.strength
 
 const IN_HAND := 1 << 12 ## what you hold is lit by the light that comes back off the walls
