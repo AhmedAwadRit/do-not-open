@@ -38,6 +38,7 @@ var on_tick := func(): pass
 var grabbed := -1
 var tilt := Vector2.ZERO
 var rest := Vector3(0, 0, -0.355)
+const FRONT := 0.45 ## drawn as if this much nearer: the torch hand follows the pointer and would come through the page
 var q := 1.0 ## pixels to one unit
 var stock := ""
 var sheet: Texture2D
@@ -64,7 +65,11 @@ func build(cam: Camera3D) -> void:
 			clip.append(c) # the sheet hangs under the board in the model: it must stay when the board goes
 			for q: Node3D in c.get_children(): q.owner = null; c.remove_child(q); board.add_child(q); page_mesh = q if String(q.name) == "sheet" else page_mesh
 	s.free()
-	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m is BaseMaterial3D: var o: BaseMaterial3D = m if m == mat else m.duplicate(); o.use_z_clip_scale = true; o.z_clip_scale = FRONT; mi.set_surface_override_material(i, o)
 	light = SpotLight3D.new(); light.spot_range = 1.2; light.spot_angle = 40; light.light_energy = 0.0; light.light_color = Color(1.0, 0.92, 0.80); light.light_volumetric_fog_energy = 0.0; light.position = Vector3(0.10, 0.12, 0.42); light.rotation = Vector3(-0.27, 0.24, 0); add_child(light)
 	cam.add_child(self); visible = false; position = rest
 

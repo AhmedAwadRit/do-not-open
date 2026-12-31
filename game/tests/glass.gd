@@ -12,6 +12,7 @@ func _ready() -> void:
 			"out": out = v
 			"size": ws = Vector2i(v.get_slice("x", 0).to_int(), v.get_slice("x", 1).to_int())
 			"only": only = v.split(",")
+	if not OS.get_cmdline_user_args().has("--fresh"): print("ERROR add --fresh: without it the game takes the whole screen and the mouse"); get_tree().quit(1); return
 	DirAccess.make_dir_recursive_absolute(out); get_window().mode = Window.MODE_WINDOWED; get_window().size = ws
 	m = load("res://main.tscn").instantiate(); m.testing = true; add_child(m); var t0 := Time.get_ticks_msec()
 	while m.mode == m.LOADING:
@@ -25,7 +26,10 @@ func _ready() -> void:
 	if want("forms"): await forms_()
 	if want("end"): await end_()
 	if want("big"): await big()
-	if want("pause"): get_window().size = Vector2i(1920, 1080); m.mode = m.PLAY; m.pause(); await wait(0.9); await shot("big_pause"); m.resume(); get_window().size = ws
+	if want("pause"):
+		m.mode = m.PLAY; m.pause(); await wait(0.9)
+		for c: Array in [["f_pause_low_right", 0.80, 0.90], ["f_pause_low", 0.50, 0.97], ["f_pause_low_left", 0.22, 0.90], ["f_pause_high", 0.72, 0.10]]: m.aim = Vector2(c[1], c[2]); await wait(0.6); await shot(c[0]) # the hand with the torch follows the pointer, behind the page
+		get_window().size = Vector2i(1920, 1080); await wait(0.6); await shot("big_pause"); m.resume(); get_window().size = ws
 	if want("people"): var two: Node = load("res://tests/snapshot.tscn").instantiate(); add_child(two); await two.done
 	print("glass done"); get_tree().quit()
 func want(k: String) -> bool: return only.is_empty() or only.has(k)
