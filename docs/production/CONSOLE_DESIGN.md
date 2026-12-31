@@ -292,7 +292,7 @@ Picked when a night begins, by a generator seeded from the save, so the same sav
 | `paper_breath` | 2 | 6 | 01:30 to 05:50; lit true | 5.0 | The wallpaper by the lift moves out by a centimetre, slowly, and back. Once. |
 | `gerald_faces` | 3 | 5 | 00:30 to 05:50; look away tank | 30.0 | Gerald hangs in the middle of the tank, quite still, facing the door. |
 | `slippers_stop` | 2 | 5 | 01:40 to 04:50 | 4.0 | Slippers behind the door, in step with the player: they stop one step after you do. |
-| `four_nods` | 2 | 6 | 01:00 to 05:50; ch 4 | 2.0 | The guard on channel four nods, as if somebody had asked something. |
+| `four_nods` | 2 | 6 | 01:00 to 05:50; ch 4 | 2.0 | The snow on channel four thins. The guard in it nods, as if somebody had asked something. Snow. |
 | `your_face` | 1 | 15 | 02:40 to 05:50; ch 1, found 12 | 0.1 | For three frames channel one is taken from the front. |
 | `seam` | 1 | 20 | 01:00 to 05:50; look away handbook, found 5 | 6.0 | In the blank metal between the lamps and the book there is a seam that is not there. A thirteenth module. It closes. |
 | `stars_moved` | 1 | 12 | 01:00 to 05:50; dark true, found 20 | stays | In the dark, the joined-up stars are the other way round. The next dark has them right again. |
