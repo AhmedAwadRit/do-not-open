@@ -174,6 +174,9 @@ var gi: VoxelGI
 var motes: GPUParticles3D
 func passes_light() -> bool: return gi != null and gi.visible
 ## q: how the light travels (bounced light from 2 up), refl: mirrors, fx: dust in the air
+## The security camera: a small green picture needs no fine shapes, and a slower one looks like 1987.
+func camera_quality(q: int) -> void:
+	cctv_every = [0.10, 0.08, 0.05, 0.04][q]; cctv.msaa_3d = Viewport.MSAA_2X if q >= 2 else Viewport.MSAA_DISABLED; cctv.positional_shadow_atlas_size = [1024, 1024, 2048, 2048][q]; cctv.mesh_lod_threshold = [8.0, 6.0, 3.0, 2.0][q]
 func quality(q: int, refl: int, fx := -1) -> void:
 	fx = q if fx < 0 else fx
 	if q >= 2 and gi == null: _voxels()

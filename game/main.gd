@@ -237,18 +237,20 @@ func apply(k := "") -> void:
 	if k in ["", "quality", "shadows", "reflections", "fog", "textures", "light", "ao", "aa", "torch", "fx"]: _quality(int(sett.quality) if int(sett.quality) >= 0 else 2)
 
 ## Low, Medium, High, Ultra. Each single choice can overrule its level. docs/production/GRAPHICS_PIPELINE.md has the table.
-func _own(k: String, q: int) -> int: return q if int(sett.get(k, -1)) < 0 else clampi(int(sett[k]), 0, 3)
+func _own(k: String, q: int) -> int: return level_of(k, q) if int(sett.get(k, -1)) < 0 else clampi(int(sett[k]), 0, 3)
+## What a level chooses for one line of the form. Only the edges differ: fourfold edges take more than a gigabyte of the card at full screen size, so even Ultra leaves them to you.
+static func level_of(k: String, q: int) -> int: return mini(q, 2) if k == "aa" else q
 func _quality(q: int) -> void:
 	sett.quality = q; var e := room.env; var vp := get_viewport(); var RS := RenderingServer; Chamber.quality = q; vp.mesh_lod_threshold = [4.0, 2.0, 1.0, 1.0][q]
 	var sh := _own("shadows", q); var rf := _own("reflections", q); var fg := _own("fog", q); var tx := _own("textures", q); var li := _own("light", q); var ao := _own("ao", q); var aa := _own("aa", q)
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][aa]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 0 else Viewport.SCREEN_SPACE_AA_SMAA # after the exposure: hair-thin bright edges come out whole
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][aa]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 0 else Viewport.SCREEN_SPACE_AA_SMAA # after the exposure: hair-thin bright edges come out whole
 	RS.screen_space_roughness_limiter_set_active(true, 1.0, 0.35)
 	preload("res://view/texsize.gd").keep(tx); vp.texture_mipmap_bias = [0.4, 0.2, 0.0, -0.25][tx]; vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tx]; RS.global_shader_parameter_set("detail_amount", 0.0 if tx == 0 else 1.0)
 	e.volumetric_fog_enabled = fg >= 1; RS.environment_set_volumetric_fog_volume_size([32, 48, 64, 96][fg], [32, 48, 64, 64][fg])
 	e.ssao_enabled = ao >= 1; RS.environment_set_ssao_quality([RS.ENV_SSAO_QUALITY_VERY_LOW, RS.ENV_SSAO_QUALITY_LOW, RS.ENV_SSAO_QUALITY_MEDIUM, RS.ENV_SSAO_QUALITY_HIGH][ao], ao < 3, 0.5, 2, 50, 300)
 	RS.gi_set_use_half_resolution(li < 3); RS.voxel_gi_set_quality(RS.VOXEL_GI_QUALITY_LOW); e.glow_enabled = q >= 1; e.ssr_enabled = rf >= 3
-	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 8192][sh]; RS.positional_soft_shadow_filter_set_quality([RS.SHADOW_QUALITY_HARD, RS.SHADOW_QUALITY_SOFT_LOW, RS.SHADOW_QUALITY_SOFT_MEDIUM, RS.SHADOW_QUALITY_SOFT_HIGH][sh])
-	Chamber.shadows = sh; room.light_monitor.shadow_enabled = sh >= 1; room.light_lift.shadow_enabled = sh >= 1; room.cctv_every = [0.10, 0.066, 0.04, 0.04][q]; room.quality(li, rf, _own("fx", q)); you.torch.set_quality(_own("torch", q)); you.torch.lit_room = room.passes_light()
+	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 4096][sh]; RS.positional_soft_shadow_filter_set_quality([RS.SHADOW_QUALITY_HARD, RS.SHADOW_QUALITY_SOFT_LOW, RS.SHADOW_QUALITY_SOFT_MEDIUM, RS.SHADOW_QUALITY_SOFT_HIGH][sh])
+	Chamber.shadows = sh; room.light_monitor.shadow_enabled = sh >= 1; room.light_lift.shadow_enabled = sh >= 1; room.camera_quality(q); room.quality(li, rf, _own("fx", q)); you.torch.set_quality(_own("torch", q)); you.torch.lit_room = room.passes_light()
 func _scale() -> void:
 	var vp := get_viewport(); var cap: float = [720.0, 1080.0, 1440.0, 2160.0][clampi(int(sett.quality), 0, 3)]; if sett.get("low", false): cap = 540.0
 	var s := clampf(minf(1.0, cap / maxf(1.0, get_window().size.y)) * float(sett.scale) * pace.factor(), 0.25, 1.0); if paper.shown: s = maxf(s, minf(1.0, maxf(1080.0, [1080.0, 1440.0, 1440.0, 2160.0][clampi(int(sett.quality), 0, 3)] * pace.factor()) / maxf(1.0, get_window().size.y))) # a page in your hand is read, so it is drawn finer than the room

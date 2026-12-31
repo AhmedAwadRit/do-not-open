@@ -241,7 +241,7 @@ func _part_b(p: Paper) -> void:
 		var y := _row(p, q[0], 58.0); var now := int(main.sett.get(q[1], -1))
 		for i in 5:
 			var r := Rect2(cols[i] - 11.0, y - 19.0, 22, 22); p.box(r, Paper.INK, 1.5); if now == i - 1: p.tick(r)
-			if now < 0 and i - 1 == level: p.ring(r.grow(-4), Color(Paper.PENCIL, 0.75), 2.0)
+			if now < 0 and i - 1 == main.level_of(q[1], level): p.ring(r.grow(-4), Color(Paper.PENCIL, 0.75), 2.0)
 			p.hit(r.grow(9), func(): main.set_opt(q[1], i - 1), "press", false); if p.over == p.hot.size() - 1 and now != i - 1: p.box(r.grow(4), Paper.RED, 2.0)
 	p.line(Vector2(248, top - 48), Vector2(248, y_), 1.2); p.line(Vector2(348, top - 48), Vector2(348, y_), 1.2)
 	y_ = p.para("helv", 21, Vector2(74, y_ + 34), "A new level in part A takes all of these back. The pencil shows what the level has chosen for you.", 572, 1.36, GREY) - 8.0

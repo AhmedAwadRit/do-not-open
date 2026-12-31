@@ -2,7 +2,7 @@
 ## A step bigger comes back only after a good while with room to spare, so the size does not go up and down. main._scale() multiplies its size with factor().
 extends RefCounted
 const STEPS: Array[float] = [1.0, 0.86, 0.74, 0.64, 0.55] ## each step saves about a quarter of the pixels
-const WANT: Array[float] = [14.5, 14.5, 15.0, 22.0] ## milliseconds of the card for one picture, by level: a screen of 60 pictures a second allows 16.7
+const WANT: Array[float] = [14.5, 14.5, 20.0, 28.0] ## milliseconds of the card for one picture, by level. A screen of 60 pictures a second allows 16.7; who asks for High or Ultra wants the looks, and gets 45 or 35
 var step := 0; var ms := 0.0; var over := 0.0; var room := 0.0; var rest := 1.0 ## rest: after a change the numbers need a moment
 var views: Array[RID] = []
 
