@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b00hkgep16lb"
-path.bptc="res://.godot/imported/setprops_nrm.png-d8b4888d1f82de2c7f858f8a7b4eda34.bptc.ctex"
+path.s3tc="res://.godot/imported/setprops_nrm.png-d8b4888d1f82de2c7f858f8a7b4eda34.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -12,7 +12,7 @@ metadata={
 [deps]
 
 source_file="res://assets/tex/setprops_nrm.png"
-dest_files=["res://.godot/imported/setprops_nrm.png-d8b4888d1f82de2c7f858f8a7b4eda34.bptc.ctex"]
+dest_files=["res://.godot/imported/setprops_nrm.png-d8b4888d1f82de2c7f858f8a7b4eda34.s3tc.ctex"]
 
 [params]
 
