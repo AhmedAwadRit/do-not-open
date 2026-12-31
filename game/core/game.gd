@@ -41,9 +41,9 @@ const _Journal := preload("res://core/journal.gd")
 const _Quiet := preload("res://core/quiet.gd")
 const _Pace := preload("res://core/pace.gd")
 
-## The desk with covers, and everything that came with it. Stays off until the view can show it.
-## To try it in a build that is not a release: godot --path game -- --panels
-const PANELS := false
+## The desk with covers, and everything that came with it: the finds, the journal, the small wrong things.
+## Rules.new({}, false) is the plain desk; the tests still play every ending on both.
+const PANELS := true
 
 const MIN_PER_SEC := 0.5 ## game minutes per real second: a shift is twelve real minutes
 const WAIT_MIN_PER_SEC := 8.0 ## while sitting or hiding
