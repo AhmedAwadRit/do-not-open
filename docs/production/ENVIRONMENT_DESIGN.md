@@ -10,7 +10,7 @@ Owner: environment artist. Code: `art/room.py` (papers, list of parts), `art/sho
 
 1. **Boxes with a bevel stood for everything.** A locker was a box, a door was a box with a wheel. Real things are made: sheet is folded, castings have ribs, pipes have flanges. Now each object is built the way it was made, and its edges show the thickness of the material.
 2. **Dirt had no cause.** The same noise lay on all walls. Now wear is painted once per wall, by position, and every mark has a reason.
-3. **Paper was filler.** Now thirty documents hang once each. Two are blank on purpose.
+3. **Paper was filler.** Now 28 different documents hang once each, and eight torn corners show where others were. No sheet on a wall is empty.
 
 ## Who made it look like this
 
@@ -66,3 +66,18 @@ Small corrections to old faults:
 - The safe's dial stuck through the Founder's portrait. The leaf now sits 45 mm behind its hinge, which has not moved.
 - The seventh brass button faced into the sheet metal of the locker, so nobody could see it. It now faces into the locker.
 - The tank's name plate, the door's warning label and half sign hung in the air. They now have a frame, a plate or a stud behind them.
+- The binder spines were squeezed to 72 % of their width. They now have the shape they were drawn in.
+
+## What must stay readable
+
+`KEEP` in `art/room.py` lists, for each wall, the rectangles where controls, clues and violet writing are. `papers()` prints a warning when a sheet covers one of them by more than 6 mm. The violet writing on the floor and ceiling is kept free by hand.
+
+## How to change something
+
+1. Change the wall's own file. Every part keeps its name and its pivot, because rules and pictures refer to them.
+2. Look at it: `art/try.py` renders single models without the game.
+3. Wear on a wall: change `art/marks.py`, run `python art/marks.py N` (or E, S, W, F, C, doorf, doorb, rug, desk), then bake that model again.
+4. Bake: `bash tools/blend.sh art/build_all.py -- north cabinet`.
+5. Check: `python art/check_prints.py north cabinet`. "Hidden on purpose" and "torn on purpose" are listed in that script.
+6. Test in a private copy (`tools/mine.sh`), then look at the wall in the game with `tests/envshots.tscn`.
+
