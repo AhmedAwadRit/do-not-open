@@ -222,20 +222,22 @@ func apply(k := "") -> void:
 	if k in ["", "fullscreen"] and not testing: var wm := DisplayServer.WINDOW_MODE_FULLSCREEN if sett.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED; if DisplayServer.window_get_mode() != wm: DisplayServer.window_set_mode(wm)
 	if k in ["", "vsync"] and not testing: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if sett.vsync else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = int(sett.fps)
-	if k in ["", "quality", "shadows", "reflections", "fog", "textures"]: _quality(int(sett.quality) if int(sett.quality) >= 0 else 2)
+	if k == "quality": for o in ["shadows", "reflections", "fog", "textures", "light", "ao", "aa", "torch", "fx"]: sett[o] = -1 # a new level starts clean
+	if k in ["", "quality", "shadows", "reflections", "fog", "textures", "light", "ao", "aa", "torch", "fx"]: _quality(int(sett.quality) if int(sett.quality) >= 0 else 2)
 
-## Low, Medium, High, Ultra. Each single choice can overrule its level.
+## Low, Medium, High, Ultra. Each single choice can overrule its level. docs/production/GRAPHICS_PIPELINE.md has the table.
+func _own(k: String, q: int) -> int: return q if int(sett.get(k, -1)) < 0 else clampi(int(sett[k]), 0, 3)
 func _quality(q: int) -> void:
 	sett.quality = q; var e := room.env; var vp := get_viewport(); var RS := RenderingServer
-	var sh: int = q if int(sett.shadows) < 0 else int(sett.shadows); var rf: int = q if int(sett.reflections) < 0 else int(sett.reflections); var fg: int = q if int(sett.fog) < 0 else int(sett.fog); var tx: int = q if int(sett.textures) < 0 else int(sett.textures)
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if q == 0 else Viewport.SCREEN_SPACE_AA_SMAA # after the exposure: hair-thin bright edges come out whole
+	var sh := _own("shadows", q); var rf := _own("reflections", q); var fg := _own("fog", q); var tx := _own("textures", q); var li := _own("light", q); var ao := _own("ao", q); var aa := _own("aa", q)
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][aa]; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 0 else Viewport.SCREEN_SPACE_AA_SMAA # after the exposure: hair-thin bright edges come out whole
 	RS.screen_space_roughness_limiter_set_active(true, 1.0, 0.35)
 	vp.texture_mipmap_bias = [1.0, 0.4, 0.0, -0.25][tx]; vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tx]; RS.global_shader_parameter_set("detail_amount", 0.0 if tx == 0 else 1.0)
 	e.volumetric_fog_enabled = fg >= 1; RS.environment_set_volumetric_fog_volume_size([32, 48, 64, 96][fg], [32, 48, 64, 64][fg])
-	e.ssao_enabled = q >= 1; RS.environment_set_ssao_quality([RS.ENV_SSAO_QUALITY_VERY_LOW, RS.ENV_SSAO_QUALITY_LOW, RS.ENV_SSAO_QUALITY_MEDIUM, RS.ENV_SSAO_QUALITY_HIGH][q], q < 3, 0.5, 2, 50, 300)
-	RS.gi_set_use_half_resolution(q < 3); RS.voxel_gi_set_quality(RS.VOXEL_GI_QUALITY_LOW); e.glow_enabled = q >= 1; e.ssr_enabled = rf >= 3
+	e.ssao_enabled = ao >= 1; RS.environment_set_ssao_quality([RS.ENV_SSAO_QUALITY_VERY_LOW, RS.ENV_SSAO_QUALITY_LOW, RS.ENV_SSAO_QUALITY_MEDIUM, RS.ENV_SSAO_QUALITY_HIGH][ao], ao < 3, 0.5, 2, 50, 300)
+	RS.gi_set_use_half_resolution(li < 3); RS.voxel_gi_set_quality(RS.VOXEL_GI_QUALITY_LOW); e.glow_enabled = q >= 1; e.ssr_enabled = rf >= 3
 	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 8192][sh]; RS.positional_soft_shadow_filter_set_quality([RS.SHADOW_QUALITY_HARD, RS.SHADOW_QUALITY_SOFT_LOW, RS.SHADOW_QUALITY_SOFT_MEDIUM, RS.SHADOW_QUALITY_SOFT_HIGH][sh])
-	room.light_monitor.shadow_enabled = sh >= 1; room.light_lift.shadow_enabled = sh >= 1; room.cctv_every = [0.10, 0.066, 0.04, 0.04][q]; room.quality(q, rf); you.torch.set_quality(q); you.torch.lit_room = room.passes_light()
+	room.light_monitor.shadow_enabled = sh >= 1; room.light_lift.shadow_enabled = sh >= 1; room.cctv_every = [0.10, 0.066, 0.04, 0.04][q]; room.quality(li, rf, _own("fx", q)); you.torch.set_quality(_own("torch", q)); you.torch.lit_room = room.passes_light()
 func _scale() -> void:
 	var vp := get_viewport(); var cap: float = [720.0, 1080.0, 1440.0, 2160.0][clampi(int(sett.quality), 0, 3)]; if sett.get("low", false): cap = 540.0
 	var s := clampf(minf(1.0, cap / maxf(1.0, get_window().size.y)) * float(sett.scale), 0.3, 1.0); var m := Viewport.SCALING_3D_MODE_BILINEAR if s > 0.99 or RenderingServer.get_current_rendering_method() == "gl_compatibility" else Viewport.SCALING_3D_MODE_FSR

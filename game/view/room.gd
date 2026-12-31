@@ -170,12 +170,14 @@ func _rest() -> void:
 var gi: VoxelGI
 var motes: GPUParticles3D
 func passes_light() -> bool: return gi != null and gi.visible
-func quality(q: int, refl: int) -> void:
+## q: how the light travels (bounced light from 2 up), refl: mirrors, fx: dust in the air
+func quality(q: int, refl: int, fx := -1) -> void:
+	fx = q if fx < 0 else fx
 	if q >= 2 and gi == null: _voxels()
 	if gi: gi.visible = q >= 2
 	if motes == null: _motes()
 	if mir_vp: var pm: float = [460.0, 700.0, 1000.0, 1400.0][clampi(refl, 0, 3)]; mir_vp.size = Vector2i(int(mir_size.x * pm), int(mir_size.y * pm)); mir_vp.msaa_3d = Viewport.MSAA_2X if refl >= 2 else Viewport.MSAA_DISABLED
-	motes.visible = q >= 1; motes.amount_ratio = [0.0, 0.4, 0.8, 1.0][q]
+	motes.visible = fx >= 1; motes.amount_ratio = [0.0, 0.4, 0.8, 1.0][fx]
 	env.ambient_light_energy = 0.10 if not passes_light() else 0.055
 func _voxels() -> void:
 	if RenderingServer.get_current_rendering_method() != "forward_plus": return
