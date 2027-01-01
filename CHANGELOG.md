@@ -22,6 +22,7 @@
 
 **The room**
 - The monitor stands on a steel foot instead of sinking into the desk. The memo lies on the noticeboard instead of in it.
+- The violet lamp lights the writing on the front edge of the desk again, and the journal takes it down.
 - The lift is a closed car with walls, rails, ceiling, sill and a floor display. It had no front wall before, which is why you saw the guard room beside it.
 - The fire axe hangs on a shelf and a clip behind its own glass.
 

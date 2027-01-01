@@ -185,6 +185,10 @@ func update(g: GameRules, dt: float, cam: Camera3D, on: bool, aim: Vector3) -> v
 		if not tight: # a lid or a picture that stands open in front of the wall
 			var q := PhysicsRayQueryParameters3D.create(at, at + aim * far, Room.L_SPOT); q.collide_with_areas = true; q.collide_with_bodies = false; var h := space.intersect_ray(q)
 			if h and h.collider.get_meta("spot") in ["painting", "pn_array"]: far = maxf(0.2, at.distance_to(h.position))
+		if not tight: # an edge can stand out further than what is solid of it: the beam meets the writing you look at
+			for e: Dictionary in list:
+				var d: float = (e.node.global_position - at).dot(aim)
+				if d > 0.3 and d < far - 0.04 and e.node.is_visible_in_tree() and e.node.global_basis.z.dot(aim) < 0.0 and (at + aim * d).distance_to(e.node.global_position) < 0.05: far = d
 		var to := at + aim * far; light.look_at(to); light.light_energy = ENERGY * strength * clampf(light.global_position.distance_to(to) / 1.4, 0.05, 1.0); aim = (to - light.global_position).normalized()
 	var from := light.global_position
 	RenderingServer.global_shader_parameter_set("violet_at", Vector4(from.x, from.y, from.z, strength)); RenderingServer.global_shader_parameter_set("violet_dir", Vector4(aim.x, aim.y, aim.z, all))
