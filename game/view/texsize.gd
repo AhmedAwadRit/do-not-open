@@ -34,6 +34,12 @@ static func _hold(rd: RenderingDevice, n: int, size: int, every: int) -> void:
 		if i % every == 0: held.append(all[i])
 		else: rd.free_rid(all[i])
 
+## At the end.
+static func drop() -> void:
+	var rd := RenderingServer.get_rendering_device(); ours.clear(); kept.clear()
+	if rd: for r: RID in held + waiting: rd.free_rid(r)
+	held.clear(); waiting.clear()
+
 static func most(path: String, level: int) -> int:
 	var f := path.get_file(); return (PRINT if f.begins_with("pr_") or f.begins_with("print") or f.begins_with("uv") or f.begins_with("S_") else SURFACE)[level]
 static func _all() -> Array[String]:

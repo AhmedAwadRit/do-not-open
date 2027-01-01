@@ -2,6 +2,8 @@ Unzip `DoNotOpen-Windows.zip` and double-click `DoNotOpen.exe`. Nothing to insta
 
 Windows may say it "protected your PC", because the game is not signed with a paid publisher certificate. Click **More info**, then **Run anyway**.
 
+**New in 3.0.1:** a crash on PCs without a separate graphics card is fixed, and the arm of the guard on the monitor is attached again.
+
 Version 3 is the same night with everything in it made again.
 
 - **The room.** Every wall, the door, the desk, the vending machine and everything you can hold are new models with scanned surfaces, dirt where hands and water go, and papers you can read.

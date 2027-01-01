@@ -1,5 +1,12 @@
 # Changes
 
+## 3.0.1
+
+- The game no longer dies in the menu or after some minutes on PCs whose graphics are built into the processor. Once the memory of the graphics card was full, every model and picture took a piece of memory of its own, and drivers allow 4096 of them. The game now gets by with about a tenth of that.
+- Pictures are read at the size your level uses, so the lower levels never fill the card first. Graphics built into the processor begin at Medium instead of High.
+- On the monitor and in the mirrors the arm with the torch belongs to the guard again. The cameras also drew the arm in front of your own eyes, which begins at the elbow. What you hold in the other hand can now be seen there too.
+- The log in `%APPDATA%\DoNotOpen\logs` notes what was going on, in case something still goes wrong. It stays on your PC.
+
 ## 3.0.0
 
 **Endings**

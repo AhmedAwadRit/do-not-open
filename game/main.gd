@@ -541,7 +541,7 @@ func cycle(d: int) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:   # let go of shared models and materials while there is still a renderer to give them back to
 		if Chamber.props: Chamber.props.free(); Chamber.props = null
-		Chamber.mats.clear(); Mats.cache.clear(); return
+		Chamber.mats.clear(); Mats.cache.clear(); TexSize.drop(); return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if g and mode != LOADING: keep()
 		_out(); return
