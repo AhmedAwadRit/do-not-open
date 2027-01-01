@@ -1,6 +1,6 @@
 # Production standard: the overhaul
 
-Read this first, then the parts of `docs/production/SPEC.md` that cover your work, then `docs/production/ART_DIRECTION.md`, `docs/DESIGN.md` and `CREDITS.md`. Date it started: 2026-12-30.
+Read this first, then `docs/production/ART_DIRECTION.md`, `docs/DESIGN.md` and `CREDITS.md`. Date it started: 2026-12-30.
 
 ## The target
 Grounded, realistic first-person horror in 1987. Things look manufactured, used and old. The earlier "slightly pixelated" look is **dropped**: no nearest filtering, no posterised or dithered colour, no reduced-resolution chunkiness anywhere except where a real 1987 display would show dots.

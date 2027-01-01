@@ -1,6 +1,6 @@
 # Roadmap of the overhaul
 
-The task: `SPEC.md`. The base: version 2.0.1, tag `baseline-overhaul`; its game file is kept outside the repository. What was done and how it was checked: `DEVELOPMENT_PROGRESS.md`. What is still weak: `KNOWN_ISSUES.md`.
+The base: version 2.0.1, tag `baseline-overhaul`; its game file is kept outside the repository. What was done and how it was checked: `DEVELOPMENT_PROGRESS.md`. What is still weak: `KNOWN_ISSUES.md`.
 
 | Wave | What | State on 1 January 2027 |
 |---|---|---|
