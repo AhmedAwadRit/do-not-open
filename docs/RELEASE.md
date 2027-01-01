@@ -4,7 +4,7 @@ Windows may say it "protected your PC", because the game is not signed with a pa
 
 **Mac.** Unzip `DoNotOpen-Mac.zip`, hold Ctrl, click `Do Not Open`, choose **Open**, then **Open** again. Only the first time: the game is not signed by a paid Apple account. From macOS 15 on, double-click it and then press **Open Anyway** under System Settings, Privacy & Security. macOS 12 or newer, on an Intel or an Apple processor.
 
-**New in 3.1:** the game runs on Macs. On a trackpad, two fingers turn dials and pages, and a click with two fingers leans in. Nothing has changed for Windows since 3.0.1, which fixed a crash on PCs without a separate graphics card.
+**New in 3.1:** the game runs on Macs. On a trackpad, two fingers turn dials and pages, and a click with two fingers leans in. On Windows, the game no longer has to prepare parts for the graphics card while it plays, which could make it stand still on a processor with few cores. 3.0.1 before it fixed a crash on PCs without a separate graphics card.
 
 Version 3 is the same night with everything in it made again.
 

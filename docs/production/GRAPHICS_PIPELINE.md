@@ -53,6 +53,15 @@ Before the card can draw something it needs a prepared recipe for exactly this m
 - `main.gd _quality()` now writes the kind of edges in use into that setting, and every other view of the game (monitor, mirror, scenes) keeps to it (`Chamber.msaa`).
 - `Chamber.rehearse_quietly()` puts one small piece of every material the endings use far below the room, one every tenth of a second, while you are in the menu. They are never drawn; the engine sees them and prepares the recipes. The pieces are in `view/sets/rehearse.scn`. Make them again after adding a material to an ending: `GD_TIME=900 bash tools/gd.sh --headless --fixed-fps 30 --disable-vsync --script res://view/sets/rehearse.gd -- --fresh` plays all 156 endings without a picture and collects what they put up.
 - The build compiles all shaders, but only when the export itself runs with a picture. `--headless` leaves them out without a word.
+- It compiles only for materials it finds in a saved scene, and this room is put together by scripts. So `view/sets/standing.scn` holds one of every kind of material the room, the models and the shader files have, at all four levels. The game never loads it. Make it again after adding a material: `bash tools/gd.sh --headless --script res://view/sets/standing.gd -- --fresh`.
+- A material must get its final switches (transparency, sides, clip scale and so on) before it is hung on something. Otherwise the state in between needs a shader of its own.
+- Why this matters: a missing shader is made by a worker while another thread holds the lock of the same shader. If every worker ends up waiting for such a lock, the game stands still for good. It happened at every first start on a Mac with three cores.
+- `bash tools/shaders.sh GAME.exe NAME [FROM TO]` plays the packed game with an empty store and counts what it still makes itself. It must say 0; `WORKERS=3` acts like a small processor. `python tools/packlist.py GAME.exe` lists what is in a package.
+- Godot remembers in `game/.godot/exported` what it has already packed and leaves the shaders out of a second export. Delete that folder before each one, as the workflow does.
+
+## The card of a Mac
+
+Vulkan goes through MoltenVK to Metal. macOS cancels a job on the card that waits too long for another job's signal, and then everything on the card is lost. During the first start that happened every time. The game's `Info.plist` therefore sets `MVK_CONFIG_VK_SEMAPHORE_SUPPORT_STYLE` to 0 (one queue, nobody waits). It only counts when the game is opened by a double click or `open`; started from the Terminal by its inner path it has to be given by hand, as `tools/mac/try.sh` does.
 
 ## The pace keeper
 

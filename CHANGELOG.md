@@ -6,6 +6,7 @@
 - Two fingers on a trackpad, or one on a Magic Mouse, do what the wheel does: pockets and pages go one by one, dials turn quickly.
 - On a Mac, Cmd belongs to the system: Cmd+F is full screen or window, Cmd+Q stops. Crouching is C alone, because Ctrl and a click is the right button there.
 - Where a graphics card does not say how long a picture took, as on some Macs, the game goes by the clock when it draws smaller to stay smooth.
+- On Windows as well: everything the graphics card needs is now made before the download. Before, some pieces were missing and your computer made them while it played. With a processor of few cores the game could stand still over that, for good.
 
 ## 3.0.1
 

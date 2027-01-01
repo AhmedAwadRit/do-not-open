@@ -7,6 +7,8 @@ What is not right yet, and what was decided to leave. Anything that is fixed lea
 | What | Where | State |
 |---|---|---|
 | A crash of 3.0.0 while playing on a laptop chip left no reason in its log, only one line "String formatting error: a number is required". The crash in the menu is explained and mended (3.0.1, memory pieces) and the same cause is likely, but not shown. The line was not found in 1,300 uses of things on the release engine (`tools/release_tests.sh`) | everywhere | the log of 3.0.1 says what was going on; ask for it when it happens again |
+| The Mac version has never run on macOS 12, on a Mac with an AMD card or on any Mac a person sat at. It was started and played only on GitHub's rented Macs (macOS 15, a virtual Apple card) | Mac | the first thing to try; if it fails, the folder `~/Library/Application Support/DoNotOpen/logs` says more |
+| The Mac game is signed without a paid Apple account, so the first start needs Ctrl and a click | Mac | would cost a yearly fee |
 | The forearm hides the screwdriver while it is held | `hands.gd` | small |
 | With the plate over RESET open, the word THRU beside it is covered | console | small |
 | Five controls of the desk cannot be reached while sitting; standing up reaches all of them | console | fair, but worth another look |
