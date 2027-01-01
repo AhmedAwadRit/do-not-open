@@ -188,7 +188,7 @@ func start_shift() -> void: ## from the control box: the camera turns round to t
 var logged := 0.0
 func _log(what: String) -> void:
 	logged = t; var RS := RenderingServer
-	print("%.0f s: %s (level %d, %s, card %d MB, pc %d MB, %d things)" % [Time.get_ticks_msec() / 1000.0, what, int(sett.quality), str(get_window().size), RS.get_rendering_info(RS.RENDERING_INFO_VIDEO_MEM_USED) >> 20, OS.get_static_memory_usage() >> 20, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
+	print("%.0f s: %s (level %d, %s, card %d MB, pc %d MB free, %d things)" % [Time.get_ticks_msec() / 1000.0, what, int(sett.quality), str(get_window().size), RS.get_rendering_info(RS.RENDERING_INFO_VIDEO_MEM_USED) >> 20, int(OS.get_memory_info().get("available", 0)) >> 20, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
 func begin() -> void: ## from a report or a break
 	paper.close(); stage.stop(); intro = 0.0; _start(); you.place(Vector3(0.05, 0, 0.02), 0.0, -0.12); black = 1.0; black_to = 0.0
 func _start() -> void:
