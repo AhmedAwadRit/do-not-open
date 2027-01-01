@@ -17,7 +17,7 @@ What is not right yet, and what was decided to leave. Anything that is fixed lea
 | The new controls under the monitor, the card slot and crouching borrow existing recordings | sound | fit by name and length; nobody has listened |
 | The three violet notes under furniture can be half behind the prompt of the thing above them | prompts | small; look a little to the side |
 | A subtitle can cover the heading of a monitor program for as long as it is up | big monitor | small |
-| The picture was not measured for speed after the changes of 1 January | everywhere | see `PERFORMANCE_REPORT.md` |
+| The speed of 3.0.1 was only compared with 3.0.0 while another program used the same card, so the numbers swing by a factor of two to three | everywhere | no slowdown to be seen, see `PERFORMANCE_REPORT.md` |
 | On a 3072 x 1920 screen with a Radeon Pro 5500M the first start chose Low, with another program using the card at the same time | first start | choose another level under Settings; it stays chosen |
 | Nobody has listened to the sound: levels, lengths and loudness were measured, timing was set by script | everywhere | the first thing to do |
 | Endings were judged from strips of three pictures a second, not at full speed | `VISUAL_QA.md` | the second |

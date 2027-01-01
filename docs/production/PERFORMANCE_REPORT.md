@@ -65,7 +65,23 @@ The first start measures the PC in the menu and chooses.
 | Ultra | lift and mirror | 42.6 | 50.6 | 36.5 | 23 | 1920 x 1080 | 1977 |
 | Ultra | door | 41.8 | 345.7 | 34.0 | 24 | 1920 x 1080 | 1999 |
 
+## Pieces of graphics memory (3.0.1)
+
+Drivers allow 4096 of them. `tools/smallcard.sh` lets this PC pretend its card has less memory of its own.
+
+| Game file | Card | Where | Most pieces | Refused |
+|---|---|---|---|---|
+| 3.0.0 | 256 MB | 79 s in the menu | 4096 | 731, the same message as in the player's log |
+| 3.0.1 | 256 MB | 79 s in the menu | 493 | none |
+| 3.0.1 | 256 MB | endings 1 to 78, six times as fast, 8 minutes | 764 | none |
+| 3.0.1 | 256 MB | endings 79 to 156, the same way, 6 minutes | 1759 | none |
+| 3.0.1 | 128 MB | menu | 1896 | none |
+
+The number does not climb with time. Old and new game file draw the same number of things and triangles; best times of the card in two or three runs at 3072 x 1795, with another program on it: Low 10.3 and 6.7 ms, Medium 21.2 and 19.9 ms, High 49.8 and 67.7 ms (in a second run 75.8 and 67.7). Too restless to say more than "no slowdown to be seen".
+
 ## Not measured
+
+- 3.0.1 on a real chip without memory of its own. The small card was pretended.
 
 - The picture after the changes of 1 January 2027 (controls under the monitor, closed lift, journal). None of them adds a lamp with a shadow or a second picture of the room.
 - 3072 x 1920 with and without the pace keeper.
