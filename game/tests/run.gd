@@ -926,13 +926,13 @@ func _check_line() -> void:
 func _check_hidden_writing() -> void:
 	var ways := {
 		corners = "", under_mat = "do mat", founder_back = "do painting", under_paper = "do fusebox vent", from_chair = "sit",
-		skirting = "", drawer_side = "do drawer3; do drawer3; do drawer3; do drawer3", array_lid = Walks.OPEN.array, coat_peg = "do coat; close; do coat", own_hand = "", locker_in = "",
+		skirting = "", drawer_side = "do drawer3; do drawer3; do drawer3; do drawer3", array_lid = Walks.OPEN.array, coat_peg = "do coat; close; do coat", own_hand = "", locker_in = "", under_axe = "", under_fuse = "", under_shelf = "",
 	}
 	_same(ways.keys().filter(func(id): return not Documents_.UV.has(id)), [], "every new writing is checked")
 	_same(ways.size(), Documents_.UV.size(), "new writings")
 	for id: String in Documents_.UV:
 		var g = _shift(true)
-		if id != "corners":
+		if not Documents_.UV[id].when.is_empty() and id != "corners":
 			_ok(not g.uv_shown(id), id + " is not there at first")
 			g.uv_seen(id)
 			_ok(not g.save.seen.has("uv_" + id), id + " cannot be found before it is there")

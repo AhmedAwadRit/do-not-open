@@ -189,7 +189,7 @@ None of these is needed for an ending. Each changes something.
 Suggested form: a pocket notebook, opened with a key of its own, one spread per group, the newest line last, in the guard's own hand. No counters and no percentages; those belong to the filing cabinet.
 
 <!-- journal -->
-109 entries.
+112 entries.
 
 | Group | id | Text |
 |---|---|---|
@@ -283,6 +283,9 @@ Suggested form: a pocket notebook, opened with a key of its own, one spread per 
 | Writing | `uv_array_lid` | On the inside of the plate: give it a handle. |
 | Writing | `uv_coat_peg` | Ines only ever wanted the chair. |
 | Writing | `uv_own_hand` | One of them is in my handwriting. |
+| Writing | `uv_under_axe` | Under the axe: one of the cards went down the air duct. |
+| Writing | `uv_under_fuse` | Under the fuse box: the one with no name eats seven. Starve the others first. |
+| Writing | `uv_under_shelf` | Under the shelf: she waves six times, not very high, and starts from nothing. |
 | The room | `read_coatnote` | Ines had my peg. |
 | The room | `read_doodle` | Somebody couldn't stop drawing it. |
 | The room | `read_handbook` | Ten rules, and somebody's pencil in the margins. The big screen does more than cameras. It wants a card, and one of them is where my knees go. |

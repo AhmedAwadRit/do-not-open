@@ -71,6 +71,8 @@ func build(room: Room, cam: Camera3D) -> void:
 	put("array_lid", "array_lid", C, n.pn_array, n.pn_array.global_transform * Transform3D(Basis(Vector3.FORWARD, Vector3.RIGHT, Vector3.DOWN), Vector3(0.18, -0.011, 0)), 0.92)
 	put("coat_peg", "coat_peg", O, room, wall.call("W", -1.375, 0.93, 0.04), 0.72)
 	put("own_hand", "own_hand", Y, room, pad.call(-0.26, -0.375))
+	put("under_axe", "under_axe", G, room, Transform3D(Basis(Vector3.LEFT, Vector3.FORWARD, Vector3.DOWN), Vector3(-1.02, 0.985, 1.95)), 0.88); put("under_fuse", "under_fuse", C, room, Transform3D(Basis(Vector3.FORWARD, Vector3.RIGHT, Vector3.DOWN), Vector3(-2.14, 1.205, -0.67)))
+	put("under_shelf", "under_shelf", Y, room, Transform3D(Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN), Vector3(-1.47, 1.075, -1.67)))
 	solid.clear()
 	light = SpotLight3D.new(); light.light_color = Color(0.46, 0.13, 1.0); light.spot_range = 5.0; light.spot_angle = 24.0; light.spot_angle_attenuation = 0.6; light.shadow_enabled = true; light.shadow_bias = 0.02; light.shadow_normal_bias = 0.6; light.shadow_blur = 1.4; light.spot_attenuation = 1.2; light.light_volumetric_fog_energy = 2.2; light.light_specular = 0.4; light.position = LAMP; cam.add_child(light)
 

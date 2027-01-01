@@ -41,6 +41,8 @@ words('keypad2', 'fingers fade.\nbrightest = first', 'h_ines', .30, .10, 2.4, k=
 words('under_mat', 'for us. it has\nnever needed one', 'h_small', .44, .15, 2.8); words('founder_back', 'he stopped it at the moment.\nthey say it was the right moment', 'h_old', .42, .10, 1.6, k=3, lead=.92)
 words('locker_in', 'it counts to a hundred.\nthen it says it again.\nthree hours\nand it gives up', 'h_ines', .30, .115, 1.3, k=5, lead=.98, at='l'); words('from_chair', 'turn everything off. stay sitting', 'h_thin', 1.5, .15, 5, 'finger', sx=1.7); words('skirting', 'we were all this size to begin with. come in', 'h_ines', .20, .012, .25, k=14)
 words('drawer_side', 'it joins in after twelve', 'h_neat', .26, .034, 1.1, k=5); words('array_lid', 'it only opens if you give it a handle', 'h_old', .36, .040, 1.2, k=5, slope=.02); words('coat_peg', 'INES. i only ever wanted\nthe chair', 'h_ines', .40, .13, 3, k=2.4); words('own_hand', 'you wrote this one', 'h_quick', .15, .026, .7, k=8)
+# under three things nobody looks under without going down on their heels
+words('under_axe', 'one of the cards went down the air duct.\ni heard it land', 'h_ines', .30, .075, 1.6, k=2.6, lead=.95); words('under_fuse', 'the one with no name eats seven.\nstarve the others first', 'h_caps', .34, .078, 1.8, k=2.6, lead=.95); words('under_shelf', 'she waves six times,\nnot very high,\nand she starts from nothing', 'h_old', .34, .16, 2.0, k=2.2, lead=.95)
 # an older wallpaper: a sprig every four fingers, and somebody's arrow. Facing the west wall, south is to the left
 s = new('under_paper', .46, .34, 2.4); m = np.zeros((s.H, s.W), np.float32)
 for i in range(9):
@@ -61,11 +63,12 @@ for k, o in ((4, 1), (1, .75), (3, .5), (2, .3)): finger('corner%d' % k, o, .022
 s = new('steps', .1238, .2571, 4); P = lambda ps: s.poly([(62 + x, y) for x, y in ps]); m = np.maximum.reduce([s.ell(63, 216, 24, 29), s.ell(72, 104, 27, 27), s.ell(47, 101, 26, 30), s.poly([(74, 96), (100, 110), (92, 160), (86, 212), (58, 212), (70, 160), (64, 126)])] + [s.ell(x, y, a, b) for x, y, a, b in ((33, 46, 12.5, 16), (56, 37, 8, 11), (73, 42, 7.2, 9.8), (88, 51, 6.6, 8.6), (101, 65, 6.4, 7.6))])
 m = smooth(.42, .60, blur(m, 2.0 * s.k) + (s.noise(7, 3) - .5) * .30); q = np.sin((np.arange(s.H)[:, None] + np.arange(s.W)[None] * .35) / s.k * 2 * np.pi / 1.15 + s.noise(12, 2) * 14) * .5 + .5; U['steps'] = (np.clip(m * (.62 + .16 * q + .50 * (s.noise(15, 3) - .5)) + np.clip(m - blur(m, 1.6 * s.k), 0, 1) * .45, 0, 1), .1238, .2571)
 
-W = 4096; PAD = 10; x = y = PAD; row = 0; at = {}
+W = 4096; PAD = 10; at = {}; shelves = []  # tallest first, each on the first shelf that still has room
 for k in sorted(U, key=lambda k: (-U[k][0].shape[0], k)):
-    h, w = U[k][0].shape
-    if x + w + PAD > W: x, y, row = PAD, y + row + PAD, 0
-    at[k] = (x, y, w, h); x += w + PAD; row = max(row, h)
+    h, w = U[k][0].shape; shelf = next((q for q in shelves if q[1] + w + PAD <= W), None)
+    if shelf is None: shelf = [shelves[-1][0] + shelves[-1][2] + PAD if shelves else PAD, PAD, h]; shelves.append(shelf)
+    at[k] = (shelf[1], shelf[0], w, h); shelf[1] += w + PAD
+y, row = shelves[-1][0], shelves[-1][2]
 H = 2 ** math.ceil(math.log2(y + row + PAD)); A = np.zeros((H, W), np.float32)
 for k, (x, y, w, h) in at.items(): a = U[k][0].copy(); a[[0, -1]] = 0; a[:, [0, -1]] = 0; A[y:y + h, x:x + w] = a   # an empty rim, so that nothing smears along the quad's edge
 a8 = (A * 255).round().astype(np.uint8)

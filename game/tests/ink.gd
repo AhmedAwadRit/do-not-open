@@ -12,6 +12,7 @@ const FROM := {
 	vend = [Vector2(0.75, 0.85)], door = [Vector2(0.0, 0.85)], door2 = [Vector2(0.0, 0.6)], keypad = [Vector2(0.15, -0.72)], keypad2 = [Vector2(0.2, -0.72)], ceiling = [Vector2(-0.5, 0.75)], lift = [Vector2(-1.2, -0.75)], window = [Vector2(1.0, 0.85)], paper = [Vector2(0.75, -0.7)], behind = [Vector2(-0.8, 1.0)], steps = [Vector2(-0.6, 0.6)],
 	corners = [Vector2(-0.4, -0.72)], under_mat = [Vector2(0.0, 0.95), {mat_up = true}], founder_back = [Vector2(1.45, -0.05), {painting = true}], locker_in = [Vector2(-1.62, 1.45), {hiding = true}], under_paper = [Vector2(-1.15, 0.38), {thermo = 36.0}], from_chair = [Vector2(0.12, -0.57), {sitting = true}],
 	skirting = [Vector2(1.93, -0.52), {small = true}], drawer_side = [Vector2(1.85, -0.62), {drawer3 = true}], array_lid = [Vector2(-0.62, -0.72), {array = true}], coat_peg = [Vector2(-1.35, -0.85), {coataside = true}], own_hand = [Vector2(-0.3, -0.72), {found = 20}],
+	under_axe = [Vector2(-0.95, 1.35), {low = true}], under_fuse = [Vector2(-1.55, -0.62), {low = true}], under_shelf = [Vector2(-1.25, -1.05), {low = true}],
 }
 
 func _ready() -> void:
@@ -36,6 +37,7 @@ func one(id: String) -> void:
 	for what: String in does:
 		match what:
 			"drawer3": s.drawer[3] = 4
+			"low": m.low = true
 			"array": s.panels.array = 1.0
 			"coataside": s.tags.coataside = true
 			"found":
@@ -63,9 +65,11 @@ func one(id: String) -> void:
 				"array": s.panels.array = 0.0
 				"coataside": s.tags.coataside = false
 				"found": pass
+				"low": m.low = false
 				"thermo": s.thermo = 19.0
 				_: s[what] = false
 		if id != "own_hand": await sec(0.2); hides = all.all(func(e): return not e.node.visible)
+		if does.has("low"): hides = all.all(func(e): return e.node.global_basis.z.y < -0.9) # it looks at the floor; nobody who stands can see that side
 		check("%s is hidden before that" % id, hides)
 
 ## The same view with the ink and without it: how much brighter the strokes are, 0 to 1. A place where everything burns out gives 0.

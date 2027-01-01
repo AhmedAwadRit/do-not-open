@@ -11,7 +11,7 @@ With `GameRules.PANELS` on, every id that is seen is also remembered for good an
 Until now all of it was simply there, once you had the lamp. The new pieces have to be uncovered, warmed, crouched for or sat down for. `g.uv_shown(id)` says whether a piece exists at the moment; the view only draws it when that is true, and `uv_seen` ignores an id that is not shown. The angle is the view's to keep: `ink.gd` takes `angle` from `Documents.UV` and measures it between the piece's own +z axis and the line to the eye. 180 means anywhere on the lit side.
 
 <!-- writing -->
-11 pieces, on top of those already in the room.
+14 pieces, on top of those already in the room.
 
 | id | Text | Where | There when | Angle | What it is for |
 |---|---|---|---|---|---|
@@ -26,6 +26,9 @@ Until now all of it was simply there, once you had the lamp. The new pieces have
 | `array_lid` | it only opens if you give it a handle | inside of the plate over the lamps, across the pencil grid | open: array | any | which lamp of the door people forget |
 | `coat_peg` | INES. i only ever wanted the chair | wall behind the coat | coataside: true | any | nothing you can use |
 | `own_hand` | you wrote this one | edge of the desk where your left hand rests | found: 20 | any | nothing you can use |
+| `under_axe` | one of the cards went down the air duct. i heard it land | under side of the axe's cabinet, from your heels |  | any | where the card PLAN is |
+| `under_fuse` | the one with no name eats seven. starve the others first | under side of the fuse box, from your heels |  | any | what the breaker without a label draws |
+| `under_shelf` | she waves six times, not very high, and she starts from nothing | under the shelf with the kettle, from your heels |  | any | the wave of 97.3 |
 <!-- /writing -->
 
 ## Notes for whoever draws it

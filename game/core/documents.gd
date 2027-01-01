@@ -187,6 +187,18 @@ const UV := {
 		text = "you wrote this one", when = {found = 20}, angle = 180,
 		place = "edge of the desk where your left hand rests", tells = "nothing you can use",
 	},
+	under_axe = {
+		text = "one of the cards went down the air duct. i heard it land", when = {}, angle = 180,
+		place = "under side of the axe's cabinet, from your heels", tells = "where the card PLAN is",
+	},
+	under_fuse = {
+		text = "the one with no name eats seven. starve the others first", when = {}, angle = 180,
+		place = "under side of the fuse box, from your heels", tells = "what the breaker without a label draws",
+	},
+	under_shelf = {
+		text = "she waves six times, not very high, and she starts from nothing", when = {}, angle = 180,
+		place = "under the shelf with the kettle, from your heels", tells = "the wave of 97.3",
+	},
 }
 
 

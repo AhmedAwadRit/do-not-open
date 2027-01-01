@@ -18,7 +18,7 @@
 - It stays from shift to shift. Saves from 2.0.1 open with everything in them. Clearing it is under Settings and asks first.
 
 **Crouching (C or left Ctrl, press or hold)**
-- Eyes, body, torch and the figure on the monitor go down together. You can't stand up under the desk. Some things can only be seen from down there.
+- Eyes, body, torch and the figure on the monitor go down together. You can't stand up under the desk. Some things can only be seen from down there: a card, and three notes in violet writing.
 
 **The room**
 - The monitor stands on a steel foot instead of sinking into the desk. The memo lies on the noticeboard instead of in it.

@@ -6,7 +6,7 @@ Version 3 is the same night with everything in it made again.
 
 - **The room.** Every wall, the door, the desk, the vending machine and everything you can hold are new models with scanned surfaces, dirt where hands and water go, and papers you can read.
 - **The desk hides things now.** Panels slide, tip and unscrew. The first time you sit down you see far fewer controls than there are.
-- **More to find.** Eleven more pieces of violet writing, binders, a parcel, a coat, wallpaper that lets go when it is hot.
+- **More to find.** Fourteen more pieces of violet writing, binders, a parcel, a coat, wallpaper that lets go when it is hot.
 - **The big monitor is a machine.** It takes punched cards. There are seven, each hidden somewhere else, and what they do reaches the telephone lines, the heating, the lift and the door.
 - **A journal (J).** It writes down what you did, asks what you haven't answered, crosses out what you're done with, and never tells you what you haven't found.
 - **Crouching (C).** Some things can only be seen from down there.
