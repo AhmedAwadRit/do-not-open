@@ -274,13 +274,14 @@ func _age(p: Person, k: float) -> void:
 
 ## Two of them, in step. You face the door the whole way.
 func letgo() -> void:
-	_lift(st); _drop(st); st.hide_hands = true; st.room.alarm_force = true; st.later(1.2, func() -> void: st.room.alarm_force = false); st.room.dim = 0.45; var from := Vector3(0.55, 1.44, 0.05); var to := Vector3(-3.10, 1.44, 0.56); var dir := (to - from).normalized(); var yaw := atan2(dir.x, dir.z); var g := []
+	_lift(st); _drop(st); st.hide_hands = true; st.room.alarm_force = true; st.later(1.2, func() -> void: st.room.alarm_force = false); st.room.dim = 0.45; var from := Vector3(0.55, 1.44, 0.05); var bend := Vector3(-1.75, 1.44, 0.95); var to := Vector3(-3.40, 1.44, 0.68); var dir := (to - from).normalized(); var yaw := atan2(dir.x, dir.z); var g := []
+	var room_for := [Vector3(-2.74, 0, 0.53), Vector3(-2.88, 0, 1.08)] # inside the car, clear of its front and of the doors
 	for i in 2: var p := _who(st, "guard_1974" if i == 0 else "guard_1961", Vector3(1.6, 0, -0.35 + 0.9 * i), yaw); g.append(p); p.pose("escort_r" if i == 0 else "escort_l")
-	st.light(0, Color(1.0, 0.86, 0.68), 1.8, Vector3(-0.2, 2.15, 0.75)); st.light(1, Color(1.0, 0.92, 0.80), 0.32, Vector3(-2.9, 1.75, 0.55)).light_specular = 0.1
-	var q := [0.0]; var aim := Vector3(0.0, 1.16, 2.0)
+	st.light(0, Color(1.0, 0.86, 0.68), 1.8, Vector3(-0.2, 2.15, 0.75)); st.light(1, Color(1.0, 0.92, 0.80), 0.34, Vector3(-3.42, 1.72, 0.62)).light_specular = 0.1
+	var q := [0.0]
 	st.every(func(t: float, _d: float) -> void: # one on each side of you, half a step nearer to the door: you see it between their shoulders
-		var k: float = q[0]; var me := from.lerp(to, k); var b := absf(sin(t * 5.4)) * 0.018; var fwd := (aim - me) * Vector3(1, 0, 1); fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var wide := lerpf(0.56, 0.40, smoothstep(0.35, 0.75, k)); var on := smoothstep(0.0, 1.0, clampf(t / 0.8, 0.0, 1.0))
-		for i in 2: var s := -1.0 if i == 0 else 1.0; g[i].position = Vector3(me.x, 0, me.z) + fwd * lerpf(0.20, 0.72, on) + side * s * (wide + 0.5 * (1.0 - on)); g[i].position.z = maxf(g[i].position.z, 0.50) if g[i].position.x < -1.9 else g[i].position.z
+		var k: float = q[0]; var me := from.lerp(bend, k).lerp(bend.lerp(to, k), k); var b := absf(sin(t * 5.4)) * 0.018; var into := smoothstep(0.80, 1.0, k); var aim := Vector3(0.0, 1.16, 2.0 - 0.5 * into); var fwd := (aim - me) * Vector3(1, 0, 1); fwd = fwd.normalized(); var side := fwd.cross(Vector3.UP); var wide := lerpf(0.56, 0.40, smoothstep(0.35, 0.75, k)); var on := smoothstep(0.0, 1.0, clampf(t / 0.8, 0.0, 1.0))
+		for i in 2: var s := -1.0 if i == 0 else 1.0; g[i].position = Vector3(me.x, 0, me.z) + fwd * lerpf(0.20, 0.72, on) + side * s * (wide + 0.5 * (1.0 - on)); g[i].position = (g[i].position as Vector3).lerp(room_for[i], into); g[i].position.x = lerpf(g[i].position.x, maxf(g[i].position.x, me.x + 0.52), smoothstep(-0.7, -1.7, me.x)); var near := smoothstep(-1.3, -1.9, g[i].position.x); g[i].position.z = lerpf(g[i].position.z, clampf(g[i].position.z, 0.53, 1.08), near) # one behind each half of the doorway
 		st.base = Stage.look(me + Vector3(0, b, 0.012 * sin(t * 5.4)), aim - Vector3(0, 0.10, 0), 0.035 * sin(t * 2.7)))
 	await st.wait(0.4); st.mark("reveal"); await st.wait(0.5); st.mark("key"); await st.tw(4.3, func(k: float) -> void: q[0] = k, Stage.LIN); st.room.lift_force = 0.0; st.sfx("ding"); await st.wait(0.35); st.mark("peak"); for p: Person in g: p.express("sad", 0.5)
 	await st.wait(0.45); (g[1] as Person).look_at_point(st.base.origin); await st.wait(0.5); st.sfx("liftmove"); st.bob = 0.4; (g[0] as Person).look_at_point(st.base * Vector3(-0.9, -1.1, -1.2)); (g[0] as Person).express("purse", 0.35); await st.wait(1.0) # one looks at you at last, the other cannot any more
