@@ -38,10 +38,13 @@ The part Detail changes single things: shadows, fog, the size of pictures in mem
 "Drawn at: half" helps most on a large screen.
 
 IF IT DOES NOT START
-It needs macOS 12 or newer. If the window stays black or closes again, open
-Terminal and start the plain version of the picture:
+It needs macOS 12 or newer. If the window stays black or closes again, start
+it once more. The game notices that it did not get as far as the menu and
+draws the room in a plainer way from then on. Everything in it still works.
+Macs with small Intel graphics get the plainer way from the beginning.
+To try the good way again, delete the file plain.cfg in the folder named
+further down. To get the plain way at once, open Terminal and type
  open -a "Do Not Open" --args --rendering-method gl_compatibility
-The room looks plainer that way, but everything in it works.
 
 LIGHT AND SOUND
 There are flashing lights and loud moments. Night mode (Settings, Sound)

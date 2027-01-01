@@ -54,6 +54,7 @@ const LEAN := {
 const UNIT_TIP := "Wheel, or click either side of a knob: turn it.   Right button: step back"
 
 func _ready() -> void:
+	if MacStart.leave(): return
 	testing = OS.get_cmdline_user_args().has("--fresh"); Store.ephemeral = testing or Store.ephemeral
 	var cl := CanvasLayer.new(); cl.layer = 20; add_child(cl); cover_ui = ColorRect.new(); cover_ui.color = Color.BLACK; cover_ui.set_anchors_preset(Control.PRESET_FULL_RECT); cover_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(cover_ui)
 	wait_label = Label.new(); wait_label.text = "Finding the light switch\n\nThe first start can take a minute or two.\nYour graphics card is getting to know the room."; wait_label.add_theme_font_override("font", load("res://assets/fonts/plex.ttf")); wait_label.add_theme_font_size_override("font_size", 24); wait_label.modulate = Color(0.55, 0.60, 0.62); wait_label.set_anchors_preset(Control.PRESET_CENTER); wait_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; wait_label.grow_horizontal = Control.GROW_DIRECTION_BOTH; cl.add_child(wait_label)
@@ -76,6 +77,7 @@ func _ready() -> void:
 	print("The room is ready.")   # the release job waits for this line
 	_log("menu, " + RenderingServer.get_video_adapter_name() + " " + RenderingServer.get_video_adapter_api_version())
 	Chamber.rehearse_quietly(self); Chamber.warm(self)
+	if OS.get_cmdline_user_args().has("--plain"): ui.system("The good picture did not come up on this Mac, so this is the plainer one")
 
 ## The journal is opened once in the dark, with a leaf turning over, so that nothing stops when somebody opens it in the middle of the night.
 func _open_once() -> void:
@@ -240,6 +242,7 @@ func shred() -> void:
 ## Everything is written down, so the program can stop at once. The long way round (get_tree().quit()) waits until the card has prepared everything that was asked for:
 ## eleven seconds with the window still standing there, over a minute on the first evening.
 func _out() -> void:
+	MacStart.well()
 	if OS.has_feature("template") and DisplayServer.get_name() != "headless": OS.kill(OS.get_process_id())
 	else: get_tree().quit()
 func keep() -> void:
@@ -320,6 +323,8 @@ func _process(dt: float) -> void:
 	if mode == LOADING: return
 	dt = minf(dt, 0.1); t += dt; if t - logged > 60.0: _log(["loading", "menu", "playing", "break", "ending", "report"][clampi(mode, 0, 5)])
 	_mouse(); _scale(); _tune(dt)
+	if MacStart.watching and mode == MENU and title.T > 6.0: MacStart.look(get_viewport())
+	elif MacStart.watching and mode == PLAY and t > 40.0: MacStart.well()
 	if sett.auto and (not testing or paced) and not (tuning and mode == MENU) and mode in [MENU, PLAY, SCENE] and not paper.shown: pace.tick(dt, int(sett.quality), int(sett.fps))
 	black = move_toward(black, black_to, dt * (1.6 if black_to < black else 2.4)); cover_ui.color.a = black
 	if mode == PLAY and focused: ui.ticking = true; g.tick(dt); ui.ticking = false # what is said in here nobody asked for just now

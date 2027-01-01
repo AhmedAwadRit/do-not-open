@@ -63,6 +63,8 @@ Before the card can draw something it needs a prepared recipe for exactly this m
 
 Vulkan goes through MoltenVK to Metal. macOS cancels a job on the card that waits too long for another job's signal, and then everything on the card is lost. During the first start that happened every time. The game's `Info.plist` therefore sets `MVK_CONFIG_VK_SEMAPHORE_SUPPORT_STYLE` to 0 (one queue, nobody waits). It only counts when the game is opened by a double click or `open`; started from the Terminal by its inner path it has to be given by hand, as `tools/mac/try.sh` does.
 
+Not every Mac manages the good renderer. With Godot 4.7 small Intel chips stay black ([issue 120897](https://github.com/godotengine/godot/issues/120897)), and macOS 12 is the last system for many of the Macs that have one. `game/view/mac_start.gd` looks at the card before anything is drawn and leaves a note until the menu has stood for six seconds. With an Intel chip, after a start that left its note behind, or when the menu is black, it writes `user://plain.cfg` (`renderer/rendering_method="gl_compatibility"`), which the engine reads first thing at every start, and opens the game again. `tools/mac/try.sh` plays that through.
+
 A shader must not set `NORMAL` to exactly `VIEW`. The engine's light then divides nothing by nothing; Nvidia's card lets that pass, Apple's does not. The point turns white-hot, the glow makes a cloud of it, and a reflection probe that sees it spoils the whole place. The sleeves did this in their deepest folds. `python tools/mac/compare.py MAC WINDOWS` compares the pictures of all endings from both systems and names those with points that are white or black on one side only.
 
 ## The pace keeper

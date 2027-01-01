@@ -3,6 +3,7 @@
 ## 3.1.0
 
 - There is a Mac version, for macOS 12 and newer, on Intel and Apple processors.
+- A Mac that does not get as far as the menu draws the room in a plainer way at the next start. Macs with small Intel graphics do so from the beginning.
 - Two fingers on a trackpad, or one on a Magic Mouse, do what the wheel does: pockets and pages go one by one, dials turn quickly.
 - On a Mac, Cmd belongs to the system: Cmd+F is full screen or window, Cmd+Q stops. Crouching is C alone, because Ctrl and a click is the right button there.
 - Where a graphics card does not say how long a picture took, as on some Macs, the game goes by the clock when it draws smaller to stay smooth.

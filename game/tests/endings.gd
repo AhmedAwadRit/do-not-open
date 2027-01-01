@@ -1,8 +1,8 @@
 extends Node
 ## Plays every ending through its own walkthrough in the real room and keeps three pictures of each.
-## godot --path game --resolution 640x360 res://tests/endings.tscn -- --fresh out=DIR [from=0] [to=156] [only=a,b,c]
+## godot --path game --resolution 640x360 res://tests/endings.tscn -- --fresh out=DIR [from=0] [to=156] [only=a,b,c] [level=1]
 func _ready() -> void:
-	Store.ephemeral = true; var out := "user://endings"; var a := 0; var b := 999; var only := PackedStringArray(); var speed := 3.0
+	Store.ephemeral = true; var out := "user://endings"; var a := 0; var b := 999; var only := PackedStringArray(); var speed := 3.0; var level := 1
 	for x in OS.get_cmdline_user_args():
 		var v := x.get_slice("=", 1)
 		if x.begins_with("out="): out = v
@@ -10,11 +10,12 @@ func _ready() -> void:
 		elif x.begins_with("to="): b = v.to_int()
 		elif x.begins_with("only="): only = v.split(",")
 		elif x.begins_with("speed="): speed = v.to_float()
+		elif x.begins_with("level="): level = v.to_int()
 	var m: Node = load("res://main.tscn").instantiate()
 	if not "mode" in m: printerr("!! main.gd does not compile, see the errors above"); get_tree().quit(1); return
 	m.testing = true; add_child(m)
 	while m.mode == m.LOADING: await get_tree().process_frame
-	m.tuning = false; m._quality(1); AudioServer.set_bus_mute(0, true); await get_tree().create_timer(0.3).timeout; m.title.leave(); Engine.time_scale = speed
+	m.tuning = false; m._quality(level); AudioServer.set_bus_mute(0, true); await get_tree().create_timer(0.3).timeout; m.title.leave(); Engine.time_scale = speed
 	var list: Array = GameRules._Endings.LIST
 	for i in list.size():
 		var id: String = list[i].id

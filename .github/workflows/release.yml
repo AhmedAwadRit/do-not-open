@@ -163,7 +163,7 @@ jobs:
           if (-not (Select-String -Path $log -Pattern 'The room is ready' -Quiet)) { throw 'The game never reached its menu.' }
           if (Select-String -Path $log -Pattern 'SCRIPT ERROR|Failed loading|Cannot open file' -Quiet) { throw 'Something is missing from the build.' }
   publish:
-    needs: [start, start-mac]
+    needs: [start, mac] # start-mac runs beside it and does not hold the download back: look at what it says afterwards
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:

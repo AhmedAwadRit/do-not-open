@@ -14,6 +14,7 @@ boot_splash/show_image=false
 config/icon="res://assets/icon.png"
 config/custom_user_dir_name="DoNotOpen"
 config/use_custom_user_dir=true
+config/project_settings_override.macos="user://plain.cfg"
 
 [audio]
 
