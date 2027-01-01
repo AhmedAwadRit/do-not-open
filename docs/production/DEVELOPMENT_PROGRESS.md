@@ -4,7 +4,7 @@ Newest first. Facts only: what is in the last commit and how it was checked.
 
 ## 1 January 2027
 
-- **Final build of the update:** `build/DoNotOpen.exe`, 05:14. Started, played with real clicks and keys (start, journal, crouch) and closed on Windows 10. Rules 4891 of 4891, every ending within reach by hand, old saves kept. Earlier builds are in `build/previous`.
+- **Final build of the update:** `build/DoNotOpen.exe`, 05:44. Started, played with real clicks and keys (start, journal, crouch) and closed on Windows 10. Rules 4891 of 4891, every ending within reach by hand, old saves kept, all 33 violet pieces readable. Earlier builds are in `build/previous`.
 
 - **Movement of people:** nobody reaches with an arm alone; the whole body goes along (`person.gd`, `_body`). Hands close with the thumb across, a pointing arm shows a thing instead of trying to touch it, heads turn as far as a neck can. All 55 endings with people were recorded as strips and read again.
 - **Two endings built again** after the owner saw them: the woman with the saucer (`throughflap`), the hand and the pizza (`extralarge`).
