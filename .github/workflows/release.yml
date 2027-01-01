@@ -28,6 +28,9 @@ jobs:
           dir=~/.local/share/godot/export_templates/$GODOT.stable
           mkdir -p "$dir" && unzip -qj templates.tpz templates/windows_release_x86_64.exe templates/macos.zip templates/version.txt -d "$dir"
           rm godot.zip templates.tpz
+          # Godot puts both kinds of Mac processor into one game only together with a second set of all pictures, made for telephones. Macs with Apple's own processor read the PC's set too.
+          # So the game is exported "for Intel", and the template has the program that knows both under that name.
+          cd "$dir" && m=macos_template.app/Contents/MacOS && unzip -q macos.zip && cp $m/godot_macos_release.universal $m/godot_macos_release.x86_64 && zip -q macos.zip $m/godot_macos_release.x86_64 && rm -r macos_template.app
       - name: Pictures that were compressed before
         id: before
         uses: actions/cache/restore@v4
@@ -66,7 +69,6 @@ jobs:
           test $(stat -c %s build/mac/raw.zip) -gt 150000000
           unzip -l build/mac/raw.zip
           unzip -p build/mac/raw.zip '*.pck' | grep -a -c "shader_cache"
-          cp ~/.local/share/godot/export_templates/$GODOT.stable/macos.zip build/mac/
       - name: Hand over what went wrong
         if: failure() && github.ref == 'refs/heads/try'
         run: |
@@ -93,14 +95,14 @@ jobs:
           sparse-checkout: |
             tools
             docs
-            art/fonts
+            art/fonts/licences
             game/assets/fonts
       - uses: actions/download-artifact@v4
         with:
           name: mac-raw
           path: raw
-      - name: Both processors, icon, papers, signature
-        run: bash tools/mac/pack.sh raw/raw.zip raw/macos.zip DoNotOpen-Mac.zip
+      - name: Icon, papers, signature
+        run: bash tools/mac/pack.sh raw/raw.zip DoNotOpen-Mac.zip
       - uses: actions/upload-artifact@v4
         with:
           name: mac

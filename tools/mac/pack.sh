@@ -1,13 +1,12 @@
 #!/bin/bash
-# tools/mac/pack.sh RAW.zip TEMPLATES/macos.zip OUT.zip     Only on a Mac (release.yml does it).
-# Takes what Godot exported on Linux and makes the download: both kinds of processor, the sharp icon, the papers, a signature without a name, a zip that keeps all of it.
+# tools/mac/pack.sh RAW.zip OUT.zip     Only on a Mac (release.yml does it).
+# Takes what Godot exported on Linux and makes the download: the sharp icon, the papers, a signature without a name, a zip that keeps all of it.
 # There is no paid Apple account, so nobody vouches for the game: the first start is Ctrl-click, Open (docs/README-MAC.txt).
 set -euo pipefail
-raw=$1; tpl=$2; out=$3; w=$(mktemp -d); here=$(cd "$(dirname "$0")/../.." && pwd)
+raw=$1; out=$2; w=$(mktemp -d); here=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir "$w/Do Not Open"; ditto -x -k "$raw" "$w/raw"; app=$(find "$w/raw" -maxdepth 2 -name "*.app" | head -1); mv "$app" "$w/Do Not Open/Do Not Open.app"; app="$w/Do Not Open/Do Not Open.app"
 bin="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")"
-# Godot packs both kinds of processor only together with a second set of all pictures for telephones. Macs with Apple's own processor read the PC's set too, so only the program itself is exchanged for the one that knows both.
-ditto -x -k "$tpl" "$w/tpl"; cp "$(find "$w/tpl" -name 'godot_macos_release.universal' | head -1)" "$bin"; chmod 755 "$bin"; lipo -info "$bin"
+chmod 755 "$bin"; lipo "$bin" -verify_arch x86_64 arm64; lipo -info "$bin"
 mkdir "$w/i.iconset"; for s in 16 32 128 256 512; do sips -z $s $s "$here/art/icon_mac.png" --out "$w/i.iconset/icon_${s}x$s.png" >/dev/null; d=$((s*2)); sips -z $d $d "$here/art/icon_mac.png" --out "$w/i.iconset/icon_${s}x$s@2x.png" >/dev/null; done
 iconutil -c icns "$w/i.iconset" -o "$app/Contents/Resources/icon.icns"
 plutil -lint "$app/Contents/Info.plist"; xattr -cr "$app"
