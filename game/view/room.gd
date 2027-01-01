@@ -195,7 +195,8 @@ func quality(q: int, refl: int, fx := -1) -> void:
 	if motes == null: _motes()
 	if mir_vp: var pm: float = [460.0, 700.0, 1000.0, 1400.0][clampi(refl, 0, 3)]; mir_vp.size = Vector2i(int(mir_size.x * pm), int(mir_size.y * pm)); mir_new = true; mir_vp.msaa_3d = Viewport.MSAA_2X if refl >= 2 else Viewport.MSAA_DISABLED
 	motes.visible = fx >= 1; motes.amount_ratio = [0.0, 0.4, 0.8, 1.0][fx]
-	env.ambient_light_energy = 0.10 if not passes_light() else 0.055
+	var haze := env.volumetric_fog_enabled # without it nothing carries the light of the screen into the corners, so the corners get a little of their own
+	env.ambient_light_energy = 0.055 if passes_light() else 0.10 if haze else 0.20; env.ambient_light_color = Color(0.22, 0.40, 0.80) if haze else Color(0.30, 0.48, 0.66)
 func _voxels() -> void:
 	if RenderingServer.get_current_rendering_method() != "forward_plus": return
 	gi = VoxelGI.new(); gi.size = Vector3(4.8, 2.9, 4.4); gi.position = Vector3(0, 1.3, 0); gi.subdiv = VoxelGI.SUBDIV_128; add_child(gi)

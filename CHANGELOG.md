@@ -30,3 +30,8 @@
 - Subtitles in four sizes and colours. Warnings that repeat are said once, and every press still counts.
 - Speech, prompts, journal notes and system notes each have their own place.
 - Every key can be changed.
+
+**The picture**
+
+- On Low the corners of the room were almost black. They now show about as much as on Medium.
+- The first start chooses the picture level more fairly: the short stutters while things are being made ready no longer count against the PC.

@@ -10,10 +10,13 @@ func watch(v: Array[RID]) -> void:
 	views = v; for r: RID in views: RenderingServer.viewport_set_measure_render_time(r, true)
 func factor() -> float: return STEPS[step]
 func reset() -> void: step = 0; over = 0.0; room = 0.0; rest = 1.5; ms = 0.0
+## Milliseconds the card needed for the last picture, 0 when it does not tell.
+func cost() -> float:
+	var now := 0.0; for i in views.size(): now += RenderingServer.viewport_get_measured_render_time_gpu(views[i]) * (1.0 if i == 0 else 0.5) # the cameras draw every other picture or less
+	return now
 ## One picture has passed. `limit`: pictures a second the player asked for (0: no limit). True when the size has changed.
 func tick(dt: float, level: int, limit := 0) -> bool:
-	if views.is_empty(): return false
-	var now := 0.0; for i in views.size(): now += RenderingServer.viewport_get_measured_render_time_gpu(views[i]) * (1.0 if i == 0 else 0.5) # the cameras draw every other picture or less
+	var now := cost()
 	if now <= 0.0: return false # this card does not tell
 	return judge(now, dt, level, limit)
 func judge(now: float, dt: float, level: int, limit := 0) -> bool:

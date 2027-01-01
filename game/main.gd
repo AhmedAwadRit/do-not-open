@@ -38,7 +38,7 @@ var focused := true
 var from_where := "" ## which paper to go back to
 var hint_left := 0.0
 var hint_text := ""
-var frames := 0
+var spans: Array[float] = [] ## what the last pictures took, while the menu finds out what this PC can do
 var frame_sum := 0.0
 var tuning := false
 var pace = preload("res://view/pace.gd").new() ## draws smaller when the card cannot keep up
@@ -176,7 +176,7 @@ func _mouse() -> void:
 
 func go_home() -> void:
 	stage.stop(); snd.stop_loops(); g.reset(); room.reset(); g.state.flash = true; mode = MENU; paper.close(); ui.clear(); ui.keys_hint = ""; ending = {}; you.enabled = false; you.rig.visible = true; term_log.clear(); intro = 0.0; for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
-	title.enter(); black = 1.0; black_to = 0.0; aim = Vector2(0.5, 0.42); after_card = false; if tuning: pace.reset(); frames = 0; frame_sum = 0.0
+	title.enter(); black = 1.0; black_to = 0.0; aim = Vector2(0.5, 0.42); after_card = false; if tuning: pace.reset(); spans.clear(); frame_sum = 0.0
 func start_shift() -> void: ## from the control box: the camera turns round to the desk without a cut
 	intro = 0.001; snd.one("alarm" if false else "stinger", -8); room.flicker = 0.4
 	await get_tree().create_timer(0.55, false).timeout
@@ -296,9 +296,10 @@ func _scale() -> void:
 ## The first time, look at how the menu runs and step down until it runs well.
 func _tune(dt: float) -> void:
 	if not tuning or mode != MENU or title.T < 2.0: return
-	frames += 1; frame_sum += dt
-	if frame_sum < 1.6: return
-	var ms := frame_sum / frames * 1000.0; frames = 0; frame_sum = 0.0
+	# The card says what a picture costs it. The clock counts for less: on the first evening it also measures the stutter of things being made ready. The middle value, so that a few long ones do not decide.
+	var card := pace.cost(); spans.append(maxf(card, dt * 500.0) if card > 0.0 else dt * 1000.0); frame_sum += dt
+	if frame_sum < 1.6 or spans.size() < 12: return
+	spans.sort(); var ms := spans[spans.size() / 2]; spans.clear(); frame_sum = 0.0
 	if ms > 21.5: ui.system("The picture is made simpler, so that it runs well")
 	if ms > 21.5 and int(sett.quality) > 0: _quality(int(sett.quality) - (2 if ms > 45.0 and int(sett.quality) > 1 else 1)); title.T = 0.8
 	elif ms > 26.0 and not sett.get("low", false): sett.low = true; _quality(0); title.T = 0.8
