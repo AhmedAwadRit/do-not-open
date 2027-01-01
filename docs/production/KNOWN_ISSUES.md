@@ -13,6 +13,10 @@ What is not right yet, and what was decided to leave. Anything that is fixed lea
 | The inspector's grey hair looks speckled from close by | people | small |
 | The shadow of the torch has steps on shoulders at Low and Medium | light | accepted at these levels |
 | The card and the form look the same in your pocket before and after signing | pocket pictures | the words beside them say which one it is |
+| The new controls under the monitor, the card slot and crouching borrow existing recordings | sound | fit by name and length; nobody has listened |
+| The three violet notes under furniture can be half behind the prompt of the thing above them | prompts | small; look a little to the side |
+| A subtitle can cover the heading of a monitor program for as long as it is up | big monitor | small |
+| The picture was not measured for speed after the changes of 1 January | everywhere | see `PERFORMANCE_REPORT.md` |
 | Nobody has listened to the sound: levels, lengths and loudness were measured, timing was set by script | everywhere | the first thing to do |
 | Endings were judged from strips of three pictures a second, not at full speed | `VISUAL_QA.md` | the second |
 | People are good, not flawless: skin and cloth do not crease where a body bends, faces show few feelings from close by | everywhere | the limit of this kind of figure |
