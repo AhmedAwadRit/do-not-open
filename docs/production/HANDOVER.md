@@ -41,9 +41,11 @@ What somebody needs who takes this project over tomorrow.
 
 1. All tests above pass; `review.sh all` has been looked at.
 2. `python tools/textures.py fine`, then import (takes long the first time).
-3. `config/version` in `game/project.godot`, `docs/RELEASE.md`, size on `site/index.html`.
+3. `config/version` in `game/project.godot`, the versions of both presets in `game/export_presets.cfg` (Windows and macOS), `docs/RELEASE.md`, size on `site/index.html`.
 4. Export **with** a picture, otherwise the shaders are not compiled into the build and first doors stop the game: `GD_TIME=900 bash tools/gd.sh --windowed --resolution 640x360 --export-release Windows "$PWD/build/DoNotOpen.exe"`. The editor then writes its own version of `game/project.godot`: put the old one back (`git show HEAD:game/project.godot > game/project.godot`). Start the build on a real Windows PC, not only headless.
-5. Push `main`, then a tag such as `v3.0.0`: GitHub builds it again, starts it on Windows and puts it on the Releases page. The page lives in the branch `gh-pages` (`site/` copied there).
+5. Push `main`, then a tag such as `v3.0.0`: GitHub builds it again for Windows and for the Mac, starts both and puts them on the Releases page. The page lives in the branch `gh-pages` (`site/` copied there).
+
+**The Mac version** cannot be made or tried on Windows. Push to a branch called `try`: GitHub builds everything, `tools/mac/pack.sh` packs it, `tools/mac/try.sh` starts and plays it (`tools/mac/play.gd`) on three kinds of Mac, and pictures and logs come back as the branches `try-out-*`. Nothing is published from there. Delete the branches afterwards. GitHub's Intel Macs have no card that draws, so the Intel program is also played on an Apple processor through the translator.
 
 ## Where to look first
 
