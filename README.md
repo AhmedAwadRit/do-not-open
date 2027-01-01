@@ -2,7 +2,7 @@
 
 You are a guard. There is a door. Do not open it.
 
-**[Download for Windows](https://github.com/AhmedAwadRit/do-not-open/releases/latest/download/DoNotOpen-Windows.zip)** · [Web page](https://ahmedawadrit.github.io/do-not-open/) · [All endings, spoiled](docs/WALKTHROUGH.md)
+**[Download for Windows](https://github.com/AhmedAwadRit/do-not-open/releases/latest/download/DoNotOpen-Windows.zip)** · **[Download for Mac](https://github.com/AhmedAwadRit/do-not-open/releases/latest/download/DoNotOpen-Mac.zip)** · [Web page](https://ahmedawadrit.github.io/do-not-open/) · [All endings, spoiled](docs/WALKTHROUGH.md)
 
 ![The guard room in the dark, lit green by the monitor, with a torch beam across the console](docs/img/room.jpg)
 
@@ -15,9 +15,11 @@ One room, one night shift, 156 endings. The console is in front of you and the d
 
 ## Play
 
-Unzip it and double-click `DoNotOpen.exe`. There is nothing to install. Windows 10 or 11, 64-bit.
+**Windows 10 or 11, 64-bit.** Unzip it and double-click `DoNotOpen.exe`. There is nothing to install.
 
 Windows may say it "protected your PC", because the game is not signed with a paid publisher certificate. Click **More info**, then **Run anyway**.
+
+**macOS 12 or newer, Intel or Apple processor.** Unzip it, hold Ctrl, click `Do Not Open`, choose **Open**, then **Open** again. Only the first time: the game is not signed by a paid Apple account. From macOS 15 on, double-click it and then press **Open Anyway** under System Settings, Privacy & Security.
 
 The game measures your computer in the main menu the first time and picks one of four levels of picture quality. Under Settings you can choose another, or change single things such as shadows, fog and the size of the pictures in memory.
 
@@ -26,12 +28,12 @@ The game measures your computer in the main menu the first time and picks one of
 | W A S D, Shift | walk, hurry |
 | Mouse | look, and point the torch |
 | Left button or E | use, press, pick up, answer |
-| Right button | lean in to something, or step back |
+| Right button, or a click with two fingers | lean in to something, or step back |
 | F | torch on and off |
-| C or left Ctrl | crouch, and stand up again |
+| C (on Windows also left Ctrl) | crouch, and stand up again |
 | J or N | your journal: what you have learned so far |
 | T | any paper in plain type |
-| 1 to 9, wheel, Tab | choose what you are holding, show your pockets |
+| 1 to 9, wheel or two fingers, Tab | choose what you are holding, show your pockets |
 | R | use what you are holding on yourself |
 | Esc | pause |
 
@@ -59,7 +61,7 @@ bash art/run.sh art/build_all.py
 
 The first import takes several minutes. The second line plays one solution for every ending against the rules. The third plays endings in the real room and puts pictures of them on one sheet; `all` plays all of them. The last rebuilds every model, which takes hours; give it names, such as `-- door west`, to rebuild only those.
 
-Pushing a tag such as `v3.0.0` builds the Windows game and puts it on the Releases page.
+Pushing a tag such as `v3.0.0` builds the game for Windows and for the Mac, starts both and puts them on the Releases page. A push to a branch called `try` does the same without publishing. `tools/mac/` packs the Mac version and plays it there.
 
 [docs/DESIGN.md](docs/DESIGN.md) explains the room and the console.
 

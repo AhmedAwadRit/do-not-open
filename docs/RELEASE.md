@@ -1,8 +1,10 @@
-Unzip `DoNotOpen-Windows.zip` and double-click `DoNotOpen.exe`. Nothing to install. Windows 10 or 11, 64-bit, and a graphics card that knows Vulkan or Direct3D 12.
+**Windows.** Unzip `DoNotOpen-Windows.zip` and double-click `DoNotOpen.exe`. Nothing to install. Windows 10 or 11, 64-bit, and a graphics card that knows Vulkan or Direct3D 12.
 
 Windows may say it "protected your PC", because the game is not signed with a paid publisher certificate. Click **More info**, then **Run anyway**.
 
-**New in 3.0.1:** a crash on PCs without a separate graphics card is fixed, and the arm of the guard on the monitor is attached again.
+**Mac.** Unzip `DoNotOpen-Mac.zip`, hold Ctrl, click `Do Not Open`, choose **Open**, then **Open** again. Only the first time: the game is not signed by a paid Apple account. From macOS 15 on, double-click it and then press **Open Anyway** under System Settings, Privacy & Security. macOS 12 or newer, on an Intel or an Apple processor.
+
+**New in 3.1:** the game runs on Macs. On a trackpad, two fingers turn dials and pages, and a click with two fingers leans in. Nothing has changed for Windows since 3.0.1, which fixed a crash on PCs without a separate graphics card.
 
 Version 3 is the same night with everything in it made again.
 
