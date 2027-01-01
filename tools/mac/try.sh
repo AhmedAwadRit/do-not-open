@@ -1,0 +1,22 @@
+#!/bin/bash
+# [ARCH=arm64|x86_64] [PICTURE=0: this Mac cannot draw] [ALL=1: every ending] tools/mac/try.sh GAME.zip OUT_DIR     Only on a Mac (release.yml does it): unzips the download as a player would, starts it, stops it, then plays it with play.gd and endings. What came of it is in OUT_DIR.
+set -u; zip=$1; out=$2; mkdir -p "$out"; out=$(cd "$out" && pwd); here=$(cd "$(dirname "$0")" && pwd); w=$(mktemp -d); A=${ARCH:-$(uname -m)}
+[ "$A" = x86_64 ] && [ "$(uname -m)" = arm64 ] && ! arch -x86_64 /usr/bin/true 2>/dev/null && softwareupdate --install-rosetta --agree-to-license
+{ sw_vers; uname -m; system_profiler SPDisplaysDataType | head -20; } > "$out/mac.txt" 2>&1
+ditto -x -k "$zip" "$w"; app="$w/Do Not Open/Do Not Open.app"; bin="$app/Contents/MacOS/Do Not Open"; ls "$w/Do Not Open" > "$out/files.txt"; codesign -dv "$app" >> "$out/files.txt" 2>&1; lipo -info "$bin" >> "$out/files.txt"
+lim() { s=$1; shift; perl -e 'alarm shift; exec @ARGV' $s arch -$A "$@"; }
+# as the release job does it on Windows: no picture, 900 steps
+lim 300 "$bin" --headless --quit-after 900 --log-file "$out/headless.txt" -- --fresh > /dev/null 2>&1; echo "headless exit $?" | tee -a "$out/result.txt"
+grep -q "The room is ready" "$out/headless.txt" && ! grep -qE "SCRIPT ERROR|Failed loading|Cannot open file" "$out/headless.txt" && echo "GOOD  starts without a picture" | tee -a "$out/result.txt" || echo "BAD   did not start without a picture" | tee -a "$out/result.txt"
+if [ "${PICTURE:-1}" = 1 ]; then
+# as a player: opened by the Finder, waits in the menu, Cmd+Q
+open -n --arch $A "$app" --args --log-file "$out/start.txt"; for i in $(seq 1 ${WAIT:-240}); do grep -q "The room is ready" "$out/start.txt" 2>/dev/null && break; sleep 1; done; echo "menu after $i s" | tee -a "$out/result.txt"; sleep 8; screencapture -x "$out/start.png"
+osascript -e 'tell application id "io.github.ahmedawadrit.donotopen" to quit' 2>&1 | tail -1; sleep 6; if pgrep -x "Do Not Open" > /dev/null; then echo "BAD   still open after Cmd+Q" | tee -a "$out/result.txt"; pkill -9 -x "Do Not Open"; else echo "GOOD  closed by Cmd+Q" | tee -a "$out/result.txt"; fi
+# play.gd from the disk: the game takes its first scene from a small file beside the program
+play() { n=$1; printf '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="%s" id="1"]\n\n[node name="a" type="Node"]\nscript = ExtResource("1")\n' "$2" > "$w/$n.tscn"; printf '[application]\n\nrun/main_scene="%s"\n' "$w/$n.tscn" > "$app/Contents/MacOS/override.cfg"; shift 2; mkdir -p "$out/$n"; OUT="$out/$n" lim ${LIMIT:-900} "$bin" --windowed --resolution 1280x800 --log-file "$out/$n.txt" -- --fresh "$@" > /dev/null 2>&1; echo "$n exit $?" | tee -a "$out/result.txt"; }
+play play "$here/play.gd"
+grep -q "PLAY finished, 0 bad" "$out/play.txt" || echo "BAD   play.gd" | tee -a "$out/result.txt"
+[ -n "${ALL:-}" ] && play endings "$here/../../game/tests/endings.gd" "out=$out/endings" from=${FROM:-0} to=${TO:-156} speed=${SPEED:-6}
+fi
+cp ~/Library/Logs/DiagnosticReports/Do*.ips "$out/" 2>/dev/null; grep -hE "^(GOOD|BAD)|finished|ready after|^level|the card says" "$out"/*.txt | sort -u; rm -rf "$w"
+! grep -q "^BAD" "$out/result.txt"

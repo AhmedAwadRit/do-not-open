@@ -572,9 +572,24 @@ func _input(e: InputEvent) -> void:
 		elif e.pressed and e.button_index == MOUSE_BUTTON_WHEEL_DOWN: wheel(1)
 		elif Keys.of(-e.button_index): var k := InputEventKey.new(); k.pressed = e.pressed; _key(k, -e.button_index) # the other buttons are keys like any other
 	elif e is InputEventKey: _key(e)
+	elif e is InputEventPanGesture: _pan(e.delta.y)
+
+## Two fingers on a trackpad, or one on the back of a Magic Mouse: a stream of small moves that runs on for a while by itself. It becomes steps of the wheel, never faster than a hand can follow.
+var panned := 0.0
+var pan_at := 0
+var pan_step := 0
+func _pan(d: float) -> void:
+	var now := Time.get_ticks_msec(); if now - pan_at > 250 or d * panned < 0.0: panned = 0.0
+	pan_at = now; panned += d
+	if absf(panned) < 1.0: return
+	if now - pan_step < (350 if paper.shown or you.focus_id == "" else 60): panned = signf(panned); return # leaves and pockets one by one, dials quickly
+	pan_step = now; var to := int(signf(panned)); panned = 0.0; wheel(to)
 
 func _key(e: InputEventKey, code := 0) -> void:
 	var c := code if code else int(e.physical_keycode); var s := g.state; var act := Keys.of(c)
+	if Keys.mac and e.pressed and e.meta_pressed: # with Cmd nothing is meant for the room
+		if c == KEY_F and not e.echo: set_opt("fullscreen", DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN) # (the green button may have changed it)
+		return
 	if e.pressed and not e.echo and forms.asking: forms.answer(c); return
 	if mode == PAUSE and paper.shown and forms.book_key(e, c, act): return
 	if e.pressed and (c == KEY_F11 or e.alt_pressed and c == KEY_ENTER):

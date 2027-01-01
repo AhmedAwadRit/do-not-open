@@ -1,31 +1,32 @@
-# Push a tag such as v2.0.0 and this tests the rules, builds the game, starts it on Windows and then puts it on the Releases page.
-# A push to main with [build] in its message does everything except the last step.
+# Push a tag such as v2.0.0 and this tests the rules, builds the game for Windows and for the Mac, starts both and then puts them on the Releases page.
+# A push to main with [build] in its message, or to a branch called try, does everything except the last step.
+# From try, what the Macs saw comes back as the branches try-out-*: pictures and logs. Delete them when they have been looked at.
 name: Release
 on:
   push:
     tags: ["v*"]
-    branches: [main]
+    branches: [main, try]
 permissions:
   contents: write
 env:
   GODOT: "4.7.2"
 jobs:
   build:
-    if: startsWith(github.ref, 'refs/tags/') || contains(github.event.head_commit.message, '[build]')
+    if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/try' || contains(github.event.head_commit.message, '[build]')
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - name: Make room on the disk
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h / | tail -1
-      - name: Get Godot and its Windows template
+      - name: Get Godot and its templates
         run: |
           base=https://github.com/godotengine/godot/releases/download/$GODOT-stable
           curl -fsSL -o godot.zip $base/Godot_v$GODOT-stable_linux.x86_64.zip
           curl -fsSL -o templates.tpz $base/Godot_v$GODOT-stable_export_templates.tpz
           unzip -q godot.zip && mv Godot_v$GODOT-stable_linux.x86_64 godot && chmod +x godot
           dir=~/.local/share/godot/export_templates/$GODOT.stable
-          mkdir -p "$dir" && unzip -qj templates.tpz templates/windows_release_x86_64.exe templates/version.txt -d "$dir"
+          mkdir -p "$dir" && unzip -qj templates.tpz templates/windows_release_x86_64.exe templates/macos.zip templates/version.txt -d "$dir"
           rm godot.zip templates.tpz
       - name: Pictures that were compressed before
         uses: actions/cache@v4
@@ -49,14 +50,79 @@ jobs:
           mkdir build/Licences
           cp CREDITS.md build/Licences/CREDITS.txt && cp LICENSE build/Licences/DO-NOT-OPEN.txt && cp docs/licences/GODOT.txt build/Licences/
           mkdir build/Licences/Fonts && cp art/fonts/licences/* build/Licences/Fonts/ && cp game/assets/fonts/OFL.txt "build/Licences/Fonts/ALL FONTS.txt"
-          cd build && zip -r -9 DoNotOpen-Windows.zip DoNotOpen.exe "READ ME.txt" Licences
+          cd build && zip -r -9 DoNotOpen-Windows.zip DoNotOpen.exe "READ ME.txt" Licences && rm DoNotOpen.exe
           ls -l
+      - name: Export for the Mac
+        run: |
+          mkdir -p build/mac
+          xvfb-run -a ./godot --path game --rendering-driver vulkan --audio-driver Dummy --export-release macOS "$PWD/build/mac/raw.zip"
+          test $(stat -c %s build/mac/raw.zip) -gt 150000000
+          unzip -l build/mac/raw.zip
+          unzip -p build/mac/raw.zip '*.pck' | grep -a -c "shader_cache"
+          cp ~/.local/share/godot/export_templates/$GODOT.stable/macos.zip build/mac/
       - uses: actions/upload-artifact@v4
         with:
           name: game
           path: build/DoNotOpen-Windows.zip
           compression-level: 0
           retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-raw
+          path: build/mac/
+          compression-level: 0
+          retention-days: 1
+  mac:
+    needs: build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools
+            docs
+            art/fonts
+            game/assets/fonts
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-raw
+          path: raw
+      - name: Both processors, icon, papers, signature
+        run: bash tools/mac/pack.sh raw/raw.zip raw/macos.zip DoNotOpen-Mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: DoNotOpen-Mac.zip
+          compression-level: 0
+          retention-days: 3
+  start-mac:
+    needs: mac
+    strategy:
+      fail-fast: false
+      matrix:
+        include: # GitHub's Intel Macs have no graphics card that can draw. So the Intel program is also played on Apple's own processor, through the translator that comes with it.
+          - { name: apple, os: macos-15, arch: arm64, picture: 1 }
+          - { name: intel-translated, os: macos-15, arch: x86_64, picture: 1 }
+          - { name: intel, os: macos-15-intel, arch: x86_64, picture: 0 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools
+            game/tests
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
+      - name: Unzip it, start it, play it, close it
+        env: { ARCH: "${{ matrix.arch }}", PICTURE: "${{ matrix.picture }}", LEVELS: "0,1,2", ENDS: "exemplary,throughflap,planetarium" }
+        run: bash tools/mac/try.sh DoNotOpen-Mac.zip seen
+      - name: Hand over what it saw
+        if: always() && github.ref == 'refs/heads/try'
+        run: |
+          cd seen && git init -q -b r && git config user.name try && git config user.email try@users.noreply.github.com && git add -A && git commit -q -m "${{ matrix.name }}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} r:refs/heads/try-out-${{ matrix.name }}
   start:
     needs: build
     runs-on: windows-latest
@@ -77,7 +143,7 @@ jobs:
           if (-not (Select-String -Path $log -Pattern 'The room is ready' -Quiet)) { throw 'The game never reached its menu.' }
           if (Select-String -Path $log -Pattern 'SCRIPT ERROR|Failed loading|Cannot open file' -Quiet) { throw 'Something is missing from the build.' }
   publish:
-    needs: start
+    needs: [start, start-mac]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
@@ -85,7 +151,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: game
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" DoNotOpen-Windows.zip --title "Do Not Open ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md
+        run: gh release create "$GITHUB_REF_NAME" DoNotOpen-Windows.zip DoNotOpen-Mac.zip --title "Do Not Open ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md

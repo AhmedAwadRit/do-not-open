@@ -9,7 +9,7 @@ var views: Array[RID] = []
 func watch(v: Array[RID]) -> void:
 	views = v; for r: RID in views: RenderingServer.viewport_set_measure_render_time(r, true)
 func factor() -> float: return STEPS[step]
-func reset() -> void: step = 0; over = 0.0; room = 0.0; rest = 1.5; ms = 0.0
+func reset() -> void: step = 0; over = 0.0; room = 0.0; rest = 1.5; ms = 0.0; slow = 0.0; fine = 0.0; wait = 30.0; tried = false
 ## Milliseconds the card needed for the last picture, 0 when it does not tell.
 func cost() -> float:
 	var now := 0.0; for i in views.size(): now += RenderingServer.viewport_get_measured_render_time_gpu(views[i]) * (1.0 if i == 0 else 0.5) # the cameras draw every other picture or less
@@ -17,8 +17,22 @@ func cost() -> float:
 ## One picture has passed. `limit`: pictures a second the player asked for (0: no limit). True when the size has changed.
 func tick(dt: float, level: int, limit := 0) -> bool:
 	var now := cost()
-	if now <= 0.0: return false # this card does not tell
-	return judge(now, dt, level, limit)
+	if now > 0.0: silent = 0.0; return judge(now, dt, level, limit)
+	silent += dt; if silent < 2.0: return false
+	return by_clock(dt, level, limit) # this card does not tell: some Macs
+## Without the card's word there is only the clock. It cannot show how much room is left, so a step back up is a try, and a try that fails waits twice as long before the next.
+var silent := 0.0; var slow := 0.0; var clock := 0.0; var wait := 30.0; var fine := 0.0
+func by_clock(dt: float, level: int, limit := 0) -> bool:
+	if rest > 0.0: rest -= dt; clock = dt * 1000.0; return false
+	clock = lerpf(clock, dt * 1000.0, 1.0 - exp(-dt * 3.0)); ms = clock; var want := maxf(WANT[clampi(level, 0, 3)] * 1.3, 1100.0 / limit if limit > 0 else 0.0)
+	if clock > want: slow += dt; fine = 0.0
+	else: slow = maxf(0.0, slow - dt * 2.0); fine += dt
+	if slow > 1.2 and step < STEPS.size() - 1:
+		if tried: wait = minf(wait * 2.0, 480.0)
+		tried = false; step += 2 if clock > want * 2.0 and step < STEPS.size() - 2 else 1; slow = 0.0; rest = 0.8; return true
+	if fine > wait and step > 0: step -= 1; fine = 0.0; rest = 0.8; tried = true; return true
+	return false
+var tried := false
 func judge(now: float, dt: float, level: int, limit := 0) -> bool:
 	if rest > 0.0: rest -= dt; ms = now; return false
 	ms = lerpf(ms, now, 1.0 - exp(-dt * 4.0)); var want := WANT[clampi(level, 0, 3)]; if limit > 0: want = maxf(want, 900.0 / limit)

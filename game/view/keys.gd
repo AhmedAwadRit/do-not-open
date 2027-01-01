@@ -13,10 +13,12 @@ const FIXED := [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER, KEY_BACKSPACE, KEY_F11, KEY
 const SHORT := {KEY_CTRL: "Ctrl", KEY_SHIFT: "Shift", KEY_TAB: "Tab", KEY_ESCAPE: "Esc", KEY_SPACE: "Space", KEY_UP: "Up", KEY_DOWN: "Down", KEY_LEFT: "Left", KEY_RIGHT: "Right", KEY_CAPSLOCK: "Caps", KEY_PAGEUP: "Page up", KEY_PAGEDOWN: "Page down", KEY_INSERT: "Ins", KEY_DELETE: "Del",
 	-3: "Wheel button", -8: "Side button 1", -9: "Side button 2"}
 
+static var mac := OS.has_feature("macos") ## Cmd belongs to the system there
 static var now := standard() ## id -> [key, another key]
 
 static func standard() -> Dictionary:
 	var d := {}; for q: Array in LIST: d[q[0]] = (q[2] as Array).duplicate()
+	if mac: d.crouch[1] = 0 # on a Mac, Ctrl and a click is the right button
 	return d
 ## What a save says, on top of what is usual. Only what was changed is kept in the file.
 static func take(from: Variant) -> void:
