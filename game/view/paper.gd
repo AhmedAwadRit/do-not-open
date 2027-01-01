@@ -75,7 +75,7 @@ func build(cam: Camera3D) -> void:
 	vp = SubViewport.new(); vp.size = PX; vp.disable_3d = true; vp.transparent_bg = true; vp.msaa_2d = Viewport.MSAA_4X; vp.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(vp)
 	pad = Control.new(); pad.size = PX; pad.draw.connect(_paint); vp.add_child(pad); vps = [vp]; pads = [pad]
 	var s: Node3D = load("res://assets/models/clipboard.glb").instantiate(); Mats.dress(s); board = Node3D.new(); card = Node3D.new(); add_child(board); add_child(card)
-	mat.albedo_texture = vp.get_texture(); mat.roughness = 0.9; mat.emission_enabled = true; mat.emission_texture = vp.get_texture(); mat.emission_energy_multiplier = 0.10; mat.albedo_color = Color(0.92, 0.89, 0.84); mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS; mat.normal_scale = 0.8
+	mat.albedo_texture = vp.get_texture(); mat.roughness = 0.9; mat.emission_enabled = true; mat.emission_texture = vp.get_texture(); mat.emission_energy_multiplier = 0.10; mat.albedo_color = Color(0.92, 0.89, 0.84); mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS; mat.normal_scale = 0.8; mat.use_z_clip_scale = true; mat.z_clip_scale = FRONT # from the start: a material that changes a switch after it hangs somewhere costs one more shader
 	Mats.swap(s, "m_sheet", mat); Mats.swap(s, "m_card", mat)
 	for c: Node3D in s.get_children():
 		var n := String(c.name); var into := card if n.begins_with("card") else board; c.owner = null; s.remove_child(c); into.add_child(c); var y := 0.0024 if n == "sheet" else 0.0; c.position = Vector3(0, -0.012, y) if n == "sheet" else Vector3(0, 0, 0.0004 if n == "card_face" else 0.0)

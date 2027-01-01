@@ -64,11 +64,17 @@ jobs:
           ls -l
       - name: Export for the Mac
         run: |
+          python3 tools/packlist.py build/DoNotOpen-Windows.zip > windows.txt; tail -12 windows.txt
+          # Godot notes which files it has looked through for an export, and skips them in the next one. Then their shaders are missing from it: forget the notes.
+          rm -rf game/.godot/exported
           mkdir -p build/mac
           xvfb-run -a ./godot --path game --rendering-driver vulkan --audio-driver Dummy --export-release macOS "$PWD/build/mac/raw.zip" 2>&1 | tee mac-export.log | tail -40
           test $(stat -c %s build/mac/raw.zip) -gt 150000000
           unzip -l build/mac/raw.zip
-          unzip -p build/mac/raw.zip '*.pck' | grep -a -c "shader_cache"
+          python3 tools/packlist.py build/mac/raw.zip > mac.txt; tail -12 mac.txt
+          # Every shader in both, and as many as view/sets/rehearse.scn and standing.scn ask for: one that is missing can stop the game for good on a computer with few cores (see standing.gd).
+          diff <(grep "^Scene" windows.txt) <(grep "^Scene" mac.txt)
+          test $(grep -c "^SceneForward" mac.txt) -ge 240
       - name: Hand over what went wrong
         if: failure() && github.ref == 'refs/heads/try'
         run: |
@@ -115,11 +121,11 @@ jobs:
       fail-fast: false
       matrix:
         include: # GitHub's Intel Macs have no graphics card that can draw. So the Intel program is also played on Apple's own processor, through the translator that comes with it.
-          - { name: apple, os: macos-15, arch: arm64, picture: 1 }
+          - { name: apple, os: macos-15, arch: arm64, picture: 1, all: 1 }
           - { name: intel-translated, os: macos-15, arch: x86_64, picture: 1 }
           - { name: intel, os: macos-15-intel, arch: x86_64, picture: 0 }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
         with:
@@ -130,7 +136,7 @@ jobs:
         with:
           name: mac
       - name: Unzip it, start it, play it, close it
-        env: { ARCH: "${{ matrix.arch }}", PICTURE: "${{ matrix.picture }}", LEVELS: "0,1,2", ENDS: "exemplary,throughflap,planetarium" }
+        env: { ARCH: "${{ matrix.arch }}", PICTURE: "${{ matrix.picture }}", LEVELS: "0,1,2,3", ENDS: "exemplary,throughflap,planetarium", ALL: "${{ github.ref == 'refs/heads/try' && matrix.all || '' }}" }
         run: bash tools/mac/try.sh DoNotOpen-Mac.zip seen
       - name: Hand over what it saw
         if: always() && github.ref == 'refs/heads/try'
