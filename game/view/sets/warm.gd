@@ -8,8 +8,9 @@ var steps: Array[Callable] = []
 var asked := ""
 var kept := {}
 var pause := 0
+var sounds: Node ## whose files come first
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS; Chamber.mats.kept = kept
+	process_mode = Node.PROCESS_MODE_ALWAYS; Chamber.mats.kept = kept; if "snd" in get_parent(): sounds = get_parent().snd
 	for s: String in Chamber.LIBS: todo.append("res://view/sets/%s.gd" % s) # the scripts of the places themselves: reading them took more than a second
 	for s: String in ["place", "place_sky", "place_ball", "place_tea", "place_fire", "face", "tooth", "wet", "eye"]: todo.append("res://shaders/%s.gdshader" % s)
 	for s: String in Chamber.SHEETS: todo.append("res://assets/models/%s.glb" % s)
@@ -26,6 +27,7 @@ func _process(_dt: float) -> void:
 	if asked:
 		if ResourceLoader.load_threaded_get_status(asked) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
 		kept[asked] = ResourceLoader.load_threaded_get(asked); asked = ""; return
+	if todo.size() and (Chamber.reading or sounds and sounds.queue.size()): return
 	while todo.size():
 		var p: String = todo.pop_front(); if not ResourceLoader.exists(p): continue
 		if ResourceLoader.has_cached(p): kept[p] = load(p); continue

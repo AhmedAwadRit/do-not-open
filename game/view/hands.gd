@@ -78,7 +78,7 @@ static func _off(b: Vector3, a: Vector3) -> Vector3:
 
 func build(room_: Room, player: Node3D) -> Hands:
 	room = room_; you = player; right = Arm.new(); add_child(right); right.build(false); hand = Arm.new(); add_child(hand); hand.build(true); add_child(left); left.position = HOME
-	for a: Arm in [right, hand]: a.layer(1 | Player.IN_HAND)
+	for a: Arm in [right, hand]: a.layer(Player.HANDS | Player.IN_HAND)
 	_r_pose = shape("rest"); _l_pose = shape("rest"); _l_now = Transform3D(Basis(), HOME + Vector3(0, -0.3, 0.1)); return self
 
 # ------------------------------------------------------------------ taking hold
@@ -181,7 +181,7 @@ func hold(i: String, o: Node3D) -> void:
 	id = i; for c in left.get_children(): c.queue_free()
 	if o == null: return
 	left.add_child(o); o.transform = lie(i)
-	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; Mats.relayer(mi, 1 | Player.IN_HAND)
+	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; Mats.relayer(mi, Player.HANDS | Player.IN_HAND)
 	if not _grips.has(i): var t0 := Time.get_ticks_usec(); _grips[i] = grip_of(i, o); cost = (Time.get_ticks_usec() - t0) / 1000.0
 	_l_grip = _grips[i][0]; _l_pose = _grips[i][1]; _up = 0.0; _mid = box(o)[0]
 var _up := 1.0 ## 0 just picked up, 1 in its place

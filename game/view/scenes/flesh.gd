@@ -73,7 +73,7 @@ func _through(h: GapHand, shoulder: Vector3) -> void:
 ## Your arm, on the button, for good.
 func deadman() -> void:
 	st.room.red_down = true; st.undo.append(func() -> void: st.room.red_down = false); st.hide_hands = true; var b := st.pos("redbutton"); _on_desk(b, "mug_tea", -0.205, 0.155, 0.9)
-	var a := Arm.new(); st.D.add_child(a); a.build(false); a.layer(1 | Player.IN_HAND); a.set_pose(Hands.shape("flat")); var w := Transform3D(Hands.lay(Vector3.FORWARD, Vector3.UP, Vector3(-0.30, -0.10, -1.0), Vector3(0.10, 1.0, -0.12)), Vector3.ZERO); w.origin = b + Vector3(0, 0.012, 0) - w.basis * Vector3(0, -0.030, -0.085)
+	var a := Arm.new(); st.D.add_child(a); a.build(false); a.layer(Player.HANDS | Player.IN_HAND); a.set_pose(Hands.shape("flat")); var w := Transform3D(Hands.lay(Vector3.FORWARD, Vector3.UP, Vector3(-0.30, -0.10, -1.0), Vector3(0.10, 1.0, -0.12)), Vector3.ZERO); w.origin = b + Vector3(0, 0.012, 0) - w.basis * Vector3(0, -0.030, -0.085)
 	st.every(func(t: float, _d: float) -> void: var x := w; x.origin.y += sin(t * 1.3) * 0.0006 + sin(t * 23.0) * 0.0002; a.put(x, b + Vector3(0.50, 0.26, 0.36), Vector3(0.5, -0.8, 0.3))) # it leaves the picture on the right, where you are
 	st.g.state.flash = false; st.undo.append(func() -> void: st.g.state.flash = true); var lamp := st.D.lamp(Color(0.80, 0.95, 1.0), 0.55, Vector3(-0.35, 2.05, -0.55), 3.2, true)
 	st.tw(1.3, func(k: float) -> void: st.fov = -14.0 * k); await st.move(b + Vector3(-0.13, 0.38, 0.40), b + Vector3(-0.08, 0.0, 0.03), 1.3); st.mark("reveal"); await st.wait(1.1)
@@ -98,7 +98,7 @@ func simondidnt() -> void:
 	st.hide_hands = true; st.sfx("note", 1); var C := (st.pos("colour_0") + st.pos("colour_1") + st.pos("colour_2") + st.pos("colour_3")) / 4.0; var th := Mats.flat(Color(0.90, 0.88, 0.80), 0.7, 0, 0.55, Color(1.0, 0.95, 0.82)); var glow := st.light(1, Color.WHITE, 0.0, C + Vector3(0, 0.30, 0.10)); glow.light_specular = 0.1; st.undo.append(func() -> void: glow.light_specular = 0.5)
 	st.light(0, Color(0.80, 0.92, 1.0), 0.55, C + Vector3(0.25, 0.95, 0.70)).light_specular = 0.15; var arms := []; var g := {on = 0.0, down = {}, play = 0.0, lit = 0.0}
 	for sx: float in [-1.0, 1.0]:
-		var a := Arm.new(); st.D.add_child(a); a.build(sx < 0.0); a.layer(1 | Player.IN_HAND); var s := []; for i in 5: s.append(st.D.cyl(th, 0.0015, 3.0, Vector3.ZERO)); s[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := Arm.new(); st.D.add_child(a); a.build(sx < 0.0); a.layer(Player.HANDS | Player.IN_HAND); var s := []; for i in 5: s.append(st.D.cyl(th, 0.0015, 3.0, Vector3.ZERO)); s[i].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var q := {k = 0.0, v = 0.0, to = 0.0}; arms.append(q)
 		st.every(func(t: float, d: float) -> void: # hung up by the fingertips: it is pulled up with a jerk, swings a little and falls when it is let go
 			var n := 4; for i in n: q.v += ((float(q.to) - float(q.k)) * 210.0 - float(q.v) * 13.0) * d / n; q.k += float(q.v) * d / n

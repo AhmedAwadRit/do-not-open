@@ -55,10 +55,10 @@ func build(room_: Room, rules: GameRules) -> void:
 	room = room_; g = rules
 	collision_layer = 0; collision_mask = Room.L_WORLD; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.19; cy.height = 1.2; cs.shape = cy; cs.position.y = 0.75; add_child(cs); legs = cs
-	cam = Camera3D.new(); cam.fov = base_fov; cam.near = 0.02; cam.far = 40.0; cam.cull_mask = Room.V_NORMAL | Paper.PAGE; cam.top_level = true; add_child(cam)
+	cam = Camera3D.new(); cam.fov = base_fov; cam.near = 0.02; cam.far = 40.0; cam.cull_mask = Room.V_NORMAL | Paper.PAGE | HANDS; cam.top_level = true; add_child(cam)
 	glow = OmniLight3D.new(); glow.light_color = Color(1.0, 0.93, 0.82); glow.omni_range = 1.4; glow.light_cull_mask = IN_HAND; glow.light_specular = 0.3; glow.light_volumetric_fog_energy = 0.0; glow.position = Vector3(0.05, 0.12, -0.05); cam.add_child(glow)
 	rig = Node3D.new(); cam.add_child(rig)
-	torch = Torch.new(); rig.add_child(torch); torch.build(room.item("flashlight"))
+	torch = Torch.new(); rig.add_child(torch); torch.build(room.item("flashlight")); for mi: MeshInstance3D in torch.find_children("*", "MeshInstance3D", true, false): Mats.relayer(mi, HANDS)
 	both = Hands.new(); rig.add_child(both); both.build(room, self); both.torch_grip(torch.body); left = both.left
 	ink.build(room, cam)
 
@@ -179,6 +179,7 @@ func hands(dt: float, t: float, speed: float) -> void:
 	ink.update(g, dt, cam, violet, ad)
 	var vm: StandardMaterial3D = Mats.get_mat("m_violet"); vm.emission_enabled = true; vm.emission = Color(0.45, 0.15, 1.0); vm.emission_energy_multiplier = 5.0 * ink.strength
 
+const HANDS := 1 << 10 ## your own hands, the torch and what you hold, as you see them yourself. No other camera draws this layer: an arm that begins at the elbow hung in the air beside you on the monitor
 const IN_HAND := 1 << 12 ## what you hold is lit by the light that comes back off the walls
 func _take(id: String) -> void: left_id = id; both.hold(id, room.item(id) if id != "" else null)
 

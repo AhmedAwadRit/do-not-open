@@ -60,6 +60,8 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	await get_tree().process_frame; await get_tree().process_frame
 	var d := Store.read(); sett = d.set; g = GameRules.new(d.save)
+	TexSize.reserve(); await TexSize.ahead(_own("textures", _level()), get_tree()); TexSize.release()
+	for i in 4: await get_tree().process_frame # the card gets it back some pictures later
 	room = Room.new(); add_child(room); room.build(g); await get_tree().process_frame
 	we = WorldEnvironment.new(); we.environment = room.env; add_child(we)
 	you = Player.new(); add_child(you); you.build(room, g); you.cam.make_current(); you.stepped = func(): snd.play("step")
@@ -72,7 +74,8 @@ func _ready() -> void:
 	wait_label.queue_free()
 	ui.load_icons()
 	print("The room is ready.")   # the release job waits for this line
-	Chamber.warm(self); Chamber.rehearse_quietly(self)
+	_log("menu, " + RenderingServer.get_video_adapter_name() + " " + RenderingServer.get_video_adapter_api_version())
+	Chamber.rehearse_quietly(self); Chamber.warm(self)
 
 ## The journal is opened once in the dark, with a leaf turning over, so that nothing stops when somebody opens it in the middle of the night.
 func _open_once() -> void:
@@ -181,11 +184,16 @@ func start_shift() -> void: ## from the control box: the camera turns round to t
 	intro = 0.001; snd.one("alarm" if false else "stinger", -8); room.flicker = 0.4
 	await get_tree().create_timer(0.55, false).timeout
 	_start(); intro = 0.001; you.free = true
+## The log keeps what was going on, so that after a crash somebody can tell. It stays on this PC (%APPDATA%/DoNotOpen/logs).
+var logged := 0.0
+func _log(what: String) -> void:
+	logged = t; var RS := RenderingServer
+	print("%.0f s: %s (level %d, %s, card %d MB, pc %d MB, %d things)" % [Time.get_ticks_msec() / 1000.0, what, int(sett.quality), str(get_window().size), RS.get_rendering_info(RS.RENDERING_INFO_VIDEO_MEM_USED) >> 20, OS.get_static_memory_usage() >> 20, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))])
 func begin() -> void: ## from a report or a break
 	paper.close(); stage.stop(); intro = 0.0; _start(); you.place(Vector3(0.05, 0, 0.02), 0.0, -0.12); black = 1.0; black_to = 0.0
 func _start() -> void:
 	snd.stop_loops(); ui.clear(); room.reset(); term_log.clear(); term_buf = ""; _dots(); g.start(); for l in GameRules._World.term_greeting(g): term_log.append(l)
-	mode = PLAY; you.enabled = true; low = false; ending = {}; hover = {}; held_btn = {}; aim = Vector2(0.5, 0.5); thuds.clear(); spin = 0.0; for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
+	_log("night"); mode = PLAY; you.enabled = true; low = false; ending = {}; hover = {}; held_btn = {}; aim = Vector2(0.5, 0.5); thuds.clear(); spin = 0.0; for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
 	if intro == 0.0: title.leave()
 	if not g.save.seen_intro: g.save.seen_intro = true; tip("%s: walk     Mouse: look     %s: use     Right button: lean in     %s: torch     %s: crouch     %s: journal     Esc: stop" % [Keys.walk(), Keys.label("use"), Keys.label("torch"), Keys.label("crouch"), Keys.label("journal")], 16.0); keep()
 func tip(s: String, sec: float) -> void: hint_text = s; hint_left = sec
@@ -243,11 +251,11 @@ func _ended(id: String, is_new: bool, e: Dictionary) -> void:
 	snd.stop_loops(); for k in ["slats", "peep"]: ui.set_fx(k, 0.0)
 	ui.cut_short()
 	ui.notes.clear()
-	mode = SCENE; ending = e; ending_new = is_new; hover = {}; held_btn = {}; room.red_down = false; intro = 0.0; title.leave(); you.torch.flick = 0.0
+	_log("ending " + id); mode = SCENE; ending = e; ending_new = is_new; hover = {}; held_btn = {}; room.red_down = false; intro = 0.0; title.leave(); you.torch.flick = 0.0
 	before = {cam = you.cam.global_transform, room = room.remember()}; stage.play(e, func(): _card(e, is_new))
 	if id == "nothingleft": snd.warm = true
 func _card(e: Dictionary, is_new: bool) -> void:
-	paper.more = stage.settle(); mode = CARD; aim = Vector2(0.5, 0.5); paper.open(func(p): forms.report(p, e, is_new), true); ui.lines.clear()
+	_log("report"); paper.more = stage.settle(); mode = CARD; aim = Vector2(0.5, 0.5); paper.open(func(p): forms.report(p, e, is_new), true); ui.lines.clear()
 	var fx: String = e.scene.get("fx", ""); var dr: String = e.scene.get("door", ""); var dark := fx in ["darkguards", "blackout", "off", "alarm", "static", "behind", "reflection", "drill"] or dr in ["dark", "hell", "mouth", "grin", "void"]; var warm := fx in ["confetti", "daylight", "plant", "fish"] or dr in ["light", "party", "cats", "bedroom", "cosy", "hallway", "nook", "outside"]
 	snd.one("end_" + ("warm" if warm else "dark" if dark else "flat" if e.scene.has("fade") else "odd"), -3); snd.one("stampdown", -2, 1.0 if is_new else 0.86, Vector3.INF, 1.08); if is_new: snd.one("newending", -8, 1, Vector3.INF, 1.3)
 
@@ -269,9 +277,11 @@ func apply(k := "") -> void:
 	if k in ["", "vsync"] and not testing: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if sett.vsync else DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = int(sett.fps)
 	if k == "quality": for o in ["shadows", "reflections", "fog", "textures", "light", "ao", "aa", "torch", "fx"]: sett[o] = -1 # a new level starts clean
-	if k in ["", "quality", "shadows", "reflections", "fog", "textures", "light", "ao", "aa", "torch", "fx"]: _quality(int(sett.quality) if int(sett.quality) >= 0 else 2)
+	if k in ["", "quality", "shadows", "reflections", "fog", "textures", "light", "ao", "aa", "torch", "fx"]: _quality(_level())
 
 ## Low, Medium, High, Ultra. Each single choice can overrule its level. docs/production/GRAPHICS_PIPELINE.md has the table.
+## The level to begin with. Graphics built into the processor share the memory of the PC and begin one lower; the menu then looks how it runs.
+func _level() -> int: return int(sett.quality) if int(sett.quality) >= 0 else 1 if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU else 2
 func _own(k: String, q: int) -> int: return level_of(k, q) if int(sett.get(k, -1)) < 0 else clampi(int(sett[k]), 0, 3)
 ## What a level chooses for one line of the form. Only the edges differ: fourfold edges take more than a gigabyte of the card at full screen size, so even Ultra leaves them to you.
 static func level_of(k: String, q: int) -> int: return mini(q, 2) if k == "aa" else q
@@ -281,7 +291,7 @@ func _quality(q: int) -> void:
 	var sh := _own("shadows", q); var rf := _own("reflections", q); var fg := _own("fog", q); var tx := _own("textures", q); var li := _own("light", q); var ao := _own("ao", q); var aa := _own("aa", q)
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][aa]; ProjectSettings.set_setting("rendering/anti_aliasing/quality/msaa_3d", vp.msaa_3d); Chamber.msaa = vp.msaa_3d; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 0 else Viewport.SCREEN_SPACE_AA_SMAA # after the exposure: hair-thin bright edges come out whole
 	RS.screen_space_roughness_limiter_set_active(true, 1.0, 0.35)
-	preload("res://view/texsize.gd").keep(tx); vp.texture_mipmap_bias = [0.4, 0.2, 0.0, -0.25][tx]; vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tx]; RS.global_shader_parameter_set("detail_amount", 0.0 if tx == 0 else 1.0)
+	TexSize.keep(tx, get_tree()); vp.texture_mipmap_bias = [0.4, 0.2, 0.0, -0.25][tx]; vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_2X, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_8X, Viewport.ANISOTROPY_16X][tx]; RS.global_shader_parameter_set("detail_amount", 0.0 if tx == 0 else 1.0)
 	e.volumetric_fog_enabled = fg >= 1; RS.environment_set_volumetric_fog_volume_size([32, 48, 64, 96][fg], [32, 48, 64, 64][fg])
 	e.ssao_enabled = ao >= 1; RS.environment_set_ssao_quality([RS.ENV_SSAO_QUALITY_VERY_LOW, RS.ENV_SSAO_QUALITY_LOW, RS.ENV_SSAO_QUALITY_MEDIUM, RS.ENV_SSAO_QUALITY_HIGH][ao], ao < 3, 0.5, 2, 50, 300)
 	RS.gi_set_use_half_resolution(li < 3); RS.voxel_gi_set_quality(RS.VOXEL_GI_QUALITY_LOW); e.glow_enabled = q >= 1; e.ssr_enabled = rf >= 3
@@ -308,7 +318,8 @@ func _tune(dt: float) -> void:
 # ------------------------------------------------------------------ every frame
 func _process(dt: float) -> void:
 	if mode == LOADING: return
-	dt = minf(dt, 0.1); t += dt; _mouse(); _scale(); _tune(dt)
+	dt = minf(dt, 0.1); t += dt; if t - logged > 60.0: _log(["loading", "menu", "playing", "break", "ending", "report"][clampi(mode, 0, 5)])
+	_mouse(); _scale(); _tune(dt)
 	if sett.auto and (not testing or paced) and not (tuning and mode == MENU) and mode in [MENU, PLAY, SCENE] and not paper.shown: pace.tick(dt, int(sett.quality), int(sett.fps))
 	black = move_toward(black, black_to, dt * (1.6 if black_to < black else 2.4)); cover_ui.color.a = black
 	if mode == PLAY and focused: ui.ticking = true; g.tick(dt); ui.ticking = false # what is said in here nobody asked for just now
@@ -411,7 +422,7 @@ func primary() -> void:
 func _on_paper() -> void: if not paper.press() and (mode == MENU or mode == PAUSE and paper.as_book) and paper.beside(): paper_back()
 
 func use(h: Dictionary) -> void:
-	var s := g.state; var id: String = h.id; var a = h.arg; var p := g.prompt(id)
+	var s := g.state; var id: String = h.id; var a = h.arg; var p := g.prompt(id); print("  ", id, "" if a == null else " " + str(a), "" if s.held == null else "  with " + str(s.held))
 	if p.is_empty(): return
 	you.touch(h)
 	if p.use and not (you.focus_id == id and a != null and str(a) not in ["cover", "knob", "dial"]):

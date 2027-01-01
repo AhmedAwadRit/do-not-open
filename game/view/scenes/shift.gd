@@ -104,7 +104,7 @@ static func _own_body(s: Stage, kind: String, eye: Vector3, yaw: float) -> Perso
 	return p
 
 ## An arm of your own in the picture. It is lit like everything you hold.
-static func _mine(s: Stage, left := false) -> Arm: var a := Arm.new(); s.D.add_child(a); a.build(left); a.layer(1 | Player.IN_HAND); return a
+static func _mine(s: Stage, left := false) -> Arm: var a := Arm.new(); s.D.add_child(a); a.build(left); a.layer(Player.HANDS | Player.IN_HAND); return a
 ## A soft band along points of `into`: a scarf. out: where its broad side looks at each point. w, th: how broad, how thick
 static func _band(s: Stage, into: Node3D, m: Material, p: PackedVector3Array, out: PackedVector3Array, w: float, th: float) -> MeshInstance3D:
 	var V := PackedVector3Array(); var N := PackedVector3Array(); var I := PackedInt32Array(); var n := p.size(); const S := 14

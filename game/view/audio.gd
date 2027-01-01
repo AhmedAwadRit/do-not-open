@@ -227,6 +227,7 @@ func _pick(n: String) -> AudioStream:
 
 ## A few files each frame while the title is on, so that nothing has to be read when it is needed.
 func _read_ahead() -> void:
+	if Chamber.reading: return
 	for p: String in queue.slice(0, 8): # eight on their way at any time
 		if cache.has(p): queue.erase(p); continue
 		match ResourceLoader.load_threaded_get_status(p):

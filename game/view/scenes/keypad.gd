@@ -334,7 +334,7 @@ func numberslady() -> void:
 	await st.wait(0.4); st.move(Vector3(0.12, 1.58, 0.35), Vector3(0.0, 1.35, 2.3), 1.5); await st.wait(0.5); st.room.unbolt(0.7); st.swing(1.95, 2.8, Stage.OUT); await st.wait(1.1); st.mark("reveal"); await st.move(Vector3(0.0, 1.50, 1.90), her.bone_at("head"), 1.8); _snd(st, "v_radio", -4, 1.1, mic); await st.move(Vector3(-0.02, 1.42, 3.12), her.bone_at("head"), 1.7)
 	her.pose(""); her.look_at_point(st.base.origin); await st.wait(0.8); her.express("smile", 0.45); var t0 := her.act("cap_off"); await st.wait(t0); her.hold(hp, "r"); _snd(st, "cloth", -8, 1.3, st.base.origin); her.hand_to("r", st.base * Vector3(0.10, -0.16, -0.70)); st.hide_hands = true; await st.wait(0.55); var from := hp.global_transform; hp.reparent(st.D)
 	# you take them with both hands, by the cups
-	var mine := [_arm(st, true), _arm(st, false)]; var reach_ := {k = 0.0}; for x: Arm in mine: x.layer(1 | Player.IN_HAND); x.visible = false
+	var mine := [_arm(st, true), _arm(st, false)]; var reach_ := {k = 0.0}; for x: Arm in mine: x.layer(Player.HANDS | Player.IN_HAND); x.visible = false
 	st.every(func(_t: float, _d: float) -> void:
 		for i in 2: # the cup on your left has x > 0 in their own measures: they look back at you
 			var x: Arm = mine[i]; var sx := -1.0 if i == 0 else 1.0; var g := hp.global_transform; var cup := g * Vector3(-sx * 0.098, 0.066, 0); var out := (st.base.basis * Vector3(sx, 0.0, 0.10)).normalized(); var f := (st.base.basis * Vector3(-sx * 0.10, 0.95, -0.30)).normalized(); var at := cup + out * 0.034 - f * 0.088; var low := st.base * Vector3(sx * 0.26, -0.55, -0.25)

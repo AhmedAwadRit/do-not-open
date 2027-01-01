@@ -228,12 +228,30 @@ func _screen() -> void:
 	screen_mat = ShaderMaterial.new(); screen_mat.shader = load("res://shaders/screen.gdshader"); screen_mat.set_shader_parameter("feed", mon.get_texture())
 	Mats.swap(n.screen, "screen", screen_mat)
 	body = Person.new(); add_child(body); body.build("guard"); body.layers(V_BODY)
+	body_lamp = Node3D.new(); var lamp := item("flashlight"); body_lamp.add_child(lamp); lamp.rotation.y = PI; body.hold(body_lamp); _layer(body_lamp, V_BODY); body_lamp.visible = false
 	figure = Person.new(); add_child(figure); figure.build("figure"); figure.layers(V_FIGURE); figure.visible = false
 
 func _mon_text(f: Font, size: int, at: Vector2) -> Label:
 	var l := Label.new(); l.add_theme_font_override("font", f); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", Color(1, 1, 1)); l.add_theme_color_override("font_shadow_color", Color.BLACK); l.position = at; mon.add_child(l)
 	return l
 
+var body_lamp: Node3D
+var body_thing: Node3D
+## What you hold, in the hands of the one the cameras and the mirror see. Your own hands are for your own eyes only.
+func _body_holds(s: Dictionary) -> void:
+	body_lamp.visible = body.lit > 0.02
+	var id := str(s.held) if s.held else ""
+	if id: # before the chest, the elbow bent, lower when crouching
+		var f := Basis(Vector3.UP, body.facing); body.hand_to("l", body.global_position + f * Vector3(0.15, 0.72 if body.low else 0.98 if s.sitting else 1.14, 0.36))
+	if id == k.get("body_held", ""): return
+	k.body_held = id
+	if body_thing: body_thing.get_parent().queue_free(); body_thing = null
+	if id:
+		var o := item(id); body_thing = Node3D.new(); body_thing.add_child(o); var b := Hands.box(o); var y := (b[2] as Vector3).length()
+		if y > 0.8 * maxf((b[1] as Vector3).length(), (b[3] as Vector3).length()): o.rotation.x = -PI / 2; o.position = -(o.basis * (b[0] as Vector3)) # what stands on a table stands in the hand
+		body.hold(body_thing, "l"); _layer(body_thing, V_BODY)
+	body.pose("offer_l" if id else "")
+	if id == "": body.hand_to("l", Vector3.INF)
 func _layer(o: Node, layer: int) -> void:
 	for mi: MeshInstance3D in o.find_children("*", "MeshInstance3D", true, false):
 		mi.layers = layer
@@ -666,7 +684,7 @@ func _cctv(dt: float, s: Dictionary, cam: Camera3D) -> void:
 	cctv_wait -= dt
 	if cam and dt > 0.0:
 		var p := Vector3(cam.global_position.x, 0.0, cam.global_position.z + k.get("mirror_shift", 0.0)); var yaw := cam.global_rotation.y + PI; body.sit(s.sitting); body.crouch(cam.global_position.y < 1.25 and not s.sitting)
-		p += Vector3(sin(yaw), 0, cos(yaw)) * (-0.02 if s.sitting else -0.11); body.position = p; body.drive((p - k.get("body_was", p)) / dt, yaw, cam.global_rotation.x - k.get("nod", 0.0), dt); k.body_was = p; body.torch(s.flash and not s.sitting)
+		p += Vector3(sin(yaw), 0, cos(yaw)) * (-0.02 if s.sitting else -0.11); body.position = p; body.drive((p - k.get("body_was", p)) / dt, yaw, cam.global_rotation.x - k.get("nod", 0.0), dt); k.body_was = p; body.torch(s.flash and not s.sitting); _body_holds(s)
 		if visitor: visitor.look_at_point(cam.global_position)
 	body.visible = not s.hiding
 	if not g.monitor_on(): return

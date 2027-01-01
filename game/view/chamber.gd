@@ -231,9 +231,9 @@ static func rehearse(under: Node, cam: Camera3D) -> void:
 ## This works only while the project setting for smooth edges names the kind in use (main.gd, _quality): before 31 December it did not, and the first door stopped for up to nine seconds on every PC.
 static func rehearse_quietly(under: Node) -> void:
 	var p := "res://view/sets/rehearse.scn"; if rehearsing or DisplayServer.get_name() == "headless" or not ResourceLoader.exists(p): return
-	var tree := under.get_tree(); var t0 := Time.get_ticks_msec(); ResourceLoader.load_threaded_request(p)
+	var tree := under.get_tree(); var t0 := Time.get_ticks_msec(); reading = true; ResourceLoader.load_threaded_request(p)
 	while ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: await tree.process_frame
-	var made := ResourceLoader.load_threaded_get(p) as PackedScene
+	var made := ResourceLoader.load_threaded_get(p) as PackedScene; reading = false
 	if made == null: return # the list names something that is gone: play without it
 	var o: Node3D = made.instantiate(); var kids := o.get_children(); for v in kids: v.owner = null; o.remove_child(v)
 	o.name = "rehearse"; o.position = Vector3(0, -80, 0); under.add_child(o); var all := kids.size()
@@ -244,6 +244,8 @@ static func rehearse_quietly(under: Node) -> void:
 		o.add_child(v); await tree.create_timer(rehearse_pause, true, false, true).timeout
 	mats.rehearsal = "%d pieces, %.1f s in the background" % [all, (Time.get_ticks_msec() - t0) / 1000.0]
 static var rehearse_pause := 0.1
+## Somebody is reading from the disk in the background. These pieces first, then the sounds, then the places (warm.gd): all at once, they waited for each other's files twice and the engine complained ("Invalid Task ID").
+static var reading := false
 static var msaa := Viewport.MSAA_DISABLED ## the edges of the main picture; every small second picture uses the same, or its materials would have to be prepared once more
 ## Reads everything the places need in the background. main.gd calls it once, when the menu stands.
 static func warm(under: Node) -> void: under.add_child(load("res://view/sets/warm.gd").new())
