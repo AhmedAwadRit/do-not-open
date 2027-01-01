@@ -19,7 +19,7 @@ play() { n=$1; printf '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="S
 play play "$here/play.gd"
 grep -q "PLAY finished, 0 bad" "$out/play.txt" || echo "BAD   play.gd" | tee -a "$out/result.txt"
 if [ -n "${ALL:-}" ]; then LIMIT=2700; play endings "$here/../../game/tests/endings.gd" "out=$out/endings" from=${FROM:-0} to=${TO:-156} speed=${SPEED:-6}; n=$(grep -c "^  T " "$out/endings.txt"); x=$(grep -c "!!" "$out/endings.txt"); [ "$n" = $((${TO:-156} - ${FROM:-0})) ] && [ "$x" = 0 ] && echo "GOOD  $n endings" | tee -a "$out/result.txt" || echo "BAD   endings: $n played, $x wrong" | tee -a "$out/result.txt"
-for f in "$out"/endings/*_1.png; do sips -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" > /dev/null 2>&1; done; rm -f "$out"/endings/*.png; fi
+for f in "$out"/endings/*.png; do sips -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" > /dev/null 2>&1; done; rm -f "$out"/endings/*.png; fi
 fi
 find ~/Library/Application\ Support/DoNotOpen -path "*shader_cache*" -name "*.cache" | sed "s/.*shader_cache.//" > "$out/made.txt"; n=$(grep SceneForward "$out/made.txt" | awk -F/ '{print $3}' | sort -u | wc -l | tr -d ' '); [ "$n" -gt 3 ] && echo "BAD   the game had to make $n shaders of the room itself" | tee -a "$out/result.txt" # see tools/shaders.sh. Three are always there: the engine's own for a thing without a material, which it writes differently on a Mac
 cp ~/Library/Logs/DiagnosticReports/Do*.ips "$out/" 2>/dev/null; grep -hE "^(GOOD|BAD)|finished|ready after|^level|the card says" "$out"/*.txt | sort -u; rm -rf "$w"
