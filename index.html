@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Do Not Open</title>
-<meta name="description" content="A horror game for Windows about one room, one night shift and one door. 156 endings.">
+<meta name="description" content="A horror game for Windows and Mac about one room, one night shift and one door. 156 endings.">
 <meta property="og:title" content="Do Not Open">
 <meta property="og:description" content="You are a guard. There is a door. Do not open it.">
 <meta property="og:image" content="https://ahmedawadrit.github.io/do-not-open/img/menu-open.jpg">
@@ -61,11 +61,12 @@ table { border-collapse: collapse; width: 100%; font-size: 1rem } td { padding: 
     <img src="img/menu-dark.jpg" alt="A steel door in the dark. The sign on it says DO NOT OPEN. A yellow control box with a caged red button hangs in front of it.">
     <img class="lamp shut" src="img/menu-lit.jpg" alt="">
     <img class="lamp open" src="img/menu-open.jpg" alt="">
-    <a class="button" href="https://github.com/AhmedAwadRit/do-not-open/releases/latest/download/DoNotOpen-Windows.zip" aria-label="The red button: download the game for Windows"></a>
+    <a class="button" id="red" href="https://github.com/AhmedAwadRit/do-not-open/releases/latest/download/DoNotOpen-Windows.zip" aria-label="The red button: download the game for Windows"></a>
   </div>
   <div class="foot">
     <a class="tape" href="https://github.com/AhmedAwadRit/do-not-open/releases/latest/download/DoNotOpen-Windows.zip">Download for Windows</a>
-    <span class="tape">Free, 697 MB</span>
+    <a class="tape" href="https://github.com/AhmedAwadRit/do-not-open/releases/latest/download/DoNotOpen-Mac.zip">Download for Mac</a>
+    <span class="tape">Free, about 750 MB</span>
   </div>
 </header>
 
@@ -98,8 +99,9 @@ table { border-collapse: collapse; width: 100%; font-size: 1rem } td { padding: 
   <section class="two">
     <div>
       <h2>Starting your shift</h2>
-      <p>Unzip the file and double-click <b>DoNotOpen.exe</b>. There is nothing to install. It needs Windows 10 or 11, 64-bit, about 1.4 GB of space and 4 GB of free memory.</p>
+      <p><b>Windows:</b> unzip the file and double-click <b>DoNotOpen.exe</b>. There is nothing to install. It needs Windows 10 or 11, 64-bit, about 1.4 GB of space and 4 GB of free memory.</p>
       <p>Windows may say it "protected your PC". It says that about any game without a paid publisher certificate. Click <b>More info</b>, then <b>Run anyway</b>.</p>
+      <p><b>Mac:</b> unzip the file, hold Ctrl, click <b>Do Not Open</b> and choose <b>Open</b>, then <b>Open</b> again. Only the first time: the game is not signed by a paid Apple account. From macOS 15 on, double-click it and then press <b>Open Anyway</b> under System Settings, Privacy &amp; Security. It needs macOS 12 or newer, on an Intel or an Apple processor.</p>
       <p>The first time you open it, the game measures your computer in the main menu and picks one of four levels of picture quality. You can change it under Settings, and switch every effect by itself.</p>
       <p>Headphones help. There are flashing lights in some endings, and some loud ones. Settings has a softer version of both.</p>
     </div>
@@ -107,9 +109,9 @@ table { border-collapse: collapse; width: 100%; font-size: 1rem } td { padding: 
       <tr><td>W A S D, Shift</td><td>walk, hurry</td></tr>
       <tr><td>Mouse</td><td>look, and point the torch</td></tr>
       <tr><td>Left button or E</td><td>use, press, pick up, answer</td></tr>
-      <tr><td>Right button</td><td>lean in to something, or step back</td></tr>
+      <tr><td>Right button, or two fingers</td><td>lean in to something, or step back</td></tr>
       <tr><td>F</td><td>torch on and off</td></tr>
-      <tr><td>C or left Ctrl</td><td>crouch, and stand up again</td></tr>
+      <tr><td>C</td><td>crouch, and stand up again</td></tr>
       <tr><td>J or N</td><td>your journal: what you have learned so far</td></tr>
       <tr><td>T</td><td>any paper in plain type</td></tr>
       <tr><td>1 to 9, wheel, Tab</td><td>choose what you are holding, show your pockets</td></tr>
@@ -125,6 +127,8 @@ table { border-collapse: collapse; width: 100%; font-size: 1rem } td { padding: 
 </main>
 
 <script>
+// On a Mac the red button is the Mac's.
+if (/Mac/.test(navigator.platform) && !navigator.maxTouchPoints) { const r = document.getElementById('red'); r.href = r.href.replace('Windows', 'Mac'); r.ariaLabel = r.ariaLabel.replace('Windows', 'Mac'); }
 // The lamp follows the pointer a little late, as a hand does. With no pointer it wanders by itself.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 for (const wall of document.querySelectorAll('.wall')) {
