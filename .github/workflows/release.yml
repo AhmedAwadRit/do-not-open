@@ -29,13 +29,20 @@ jobs:
           mkdir -p "$dir" && unzip -qj templates.tpz templates/windows_release_x86_64.exe templates/macos.zip templates/version.txt -d "$dir"
           rm godot.zip templates.tpz
       - name: Pictures that were compressed before
-        uses: actions/cache@v4
+        id: before
+        uses: actions/cache/restore@v4
         with:
           path: game/.godot/imported
           key: imported-${{ hashFiles('game/assets/**') }}
           restore-keys: imported-
       - name: Import
         run: ./godot --headless --path game --import
+      - name: Keep them, whatever happens next
+        if: steps.before.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: game/.godot/imported
+          key: imported-${{ hashFiles('game/assets/**') }}
       - name: Play every ending against the rules
         run: ./godot --headless --path game --script res://tests/run.gd
       - name: Export
@@ -55,11 +62,16 @@ jobs:
       - name: Export for the Mac
         run: |
           mkdir -p build/mac
-          xvfb-run -a ./godot --path game --rendering-driver vulkan --audio-driver Dummy --export-release macOS "$PWD/build/mac/raw.zip"
+          xvfb-run -a ./godot --path game --rendering-driver vulkan --audio-driver Dummy --export-release macOS "$PWD/build/mac/raw.zip" 2>&1 | tee mac-export.log | tail -40
           test $(stat -c %s build/mac/raw.zip) -gt 150000000
           unzip -l build/mac/raw.zip
           unzip -p build/mac/raw.zip '*.pck' | grep -a -c "shader_cache"
           cp ~/.local/share/godot/export_templates/$GODOT.stable/macos.zip build/mac/
+      - name: Hand over what went wrong
+        if: failure() && github.ref == 'refs/heads/try'
+        run: |
+          mkdir seen && { ls -l build build/mac; df -h /; grep -vE "Storing File" mac-export.log | tail -200; } > seen/export.txt 2>&1; cd seen && git init -q -b r && git config user.name try && git config user.email try@users.noreply.github.com && git add -A && git commit -q -m build
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} r:refs/heads/try-out-build
       - uses: actions/upload-artifact@v4
         with:
           name: game
