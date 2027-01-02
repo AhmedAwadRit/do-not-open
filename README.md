@@ -61,7 +61,7 @@ bash art/run.sh art/build_all.py
 
 The first import takes several minutes. The second line plays one solution for every ending against the rules. The third plays endings in the real room and puts pictures of them on one sheet; `all` plays all of them. The last rebuilds every model, which takes hours; give it names, such as `-- door west`, to rebuild only those.
 
-Pushing a tag such as `v3.0.0` builds the game for Windows and for the Mac, starts both and puts them on the Releases page. A push to a branch called `try` does the same without publishing. `tools/mac/` packs the Mac version and plays it there.
+Pushing a tag such as `v3.0.0` builds the game for Windows and for the Mac, starts both and puts them on the Releases page. Then the patch notes from `CHANGELOG.md` go to Discord. A push to a branch called `try` does the same without publishing. `tools/mac/` packs the Mac version and plays it there.
 
 [docs/DESIGN.md](docs/DESIGN.md) explains the room and the console.
 

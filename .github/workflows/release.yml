@@ -1,5 +1,6 @@
 # Push a tag such as v2.0.0 and this tests the rules, builds the game for Windows and for the Mac, starts both and then puts them on the Releases page.
 # A push to main with [build] in its message, or to a branch called try, does everything except the last step.
+# Every release is then posted to Discord with its part of CHANGELOG.md (tools/announce.py, the address is the secret DO_NOT_OPEN). A push to main with [announce] in its message posts the newest release again.
 # From try, what the Macs saw comes back as the branches try-out-*: pictures and logs. Delete them when they have been looked at.
 name: Release
 on:
@@ -178,3 +179,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" DoNotOpen-Windows.zip DoNotOpen-Mac.zip --title "Do Not Open ${GITHUB_REF_NAME#v}" --notes-file docs/RELEASE.md
+  announce:
+    needs: publish
+    if: always() && (needs.publish.result == 'success' || (github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[announce]')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tell Discord, with the patch notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          WEBHOOK: ${{ secrets.DO_NOT_OPEN }}
+        run: |
+          gh release view $TAG --json tagName,url,assets > release.json
+          python3 tools/announce.py release.json
